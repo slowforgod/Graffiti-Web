@@ -347,7 +347,7 @@ describe('CanvasScreen', () => {
       dragHandle(-1500, 0);
       const before = guide()!;
       const [x] = before.split(',').map(Number);
-      expect(x! + TEST_CONFIG.maxBbox).toBeLessThan(3800);
+      expect(x! + TEST_CONFIG.maxDrawingBbox).toBeLessThan(3800);
 
       act(() => screen.getByRole('button', { name: 'down' }).click());
       act(() => screen.getByRole('button', { name: 'drag' }).click());
@@ -356,7 +356,7 @@ describe('CanvasScreen', () => {
       act(() => screen.getByRole('button', { name: 'up' }).click());
       const [after] = guide()!.split(',').map(Number);
       // Just far enough right to take in the stroke's right edge (3810 + half of 4px).
-      expect(after).toBe(3812 - TEST_CONFIG.maxBbox);
+      expect(after).toBe(3812 - TEST_CONFIG.maxDrawingBbox);
     });
 
     it('rests the size square after the drawing is cancelled until the pen is picked again', async () => {

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class DraftRulesTest {
 
     private static final DraftRules.Limits LIMITS =
-            new DraftRules.Limits(7680, 4320, 480, 12, 2, 16, 1024);
+            new DraftRules.Limits(7680, 4320, 480, 12, 2, 16, 1024, 512);
     private static final String ID = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
 
     @Test
@@ -24,9 +24,10 @@ class DraftRulesTest {
 
     @Test
     void aBatchMayNotBeWiderThanTheBboxLimitIncludingTheStrokeWidth() {
-        assertThat(DraftRules.check(points(0, 0, 2, 100, 100, 1122, 100), LIMITS)).isInstanceOf(DraftRules.Points.class);
+        // The drawing limit (D-48), not the text one: 99 .. 611 is 512 wide.
+        assertThat(DraftRules.check(points(0, 0, 2, 100, 100, 610, 100), LIMITS)).isInstanceOf(DraftRules.Points.class);
 
-        assertThatThrownBy(() -> DraftRules.check(points(0, 0, 4, 100, 100, 1122, 100), LIMITS))
+        assertThatThrownBy(() -> DraftRules.check(points(0, 0, 4, 100, 100, 610, 100), LIMITS))
                 .hasMessage("points");
     }
 
@@ -85,6 +86,9 @@ class DraftRulesTest {
     void textBoxesStayOnTheCanvasAndUnderTheLimit() {
         assertThat(DraftRules.check(text(7680 - 52, 4320 - 34, 52, 34), LIMITS))
                 .isEqualTo(new DraftRules.Text(new DraftRules.Rect(7628, 4286, 52, 34)));
+
+        // A text box keeps the larger text limit (D-48).
+        assertThat(DraftRules.check(text(0, 0, 1024, 1024), LIMITS)).isInstanceOf(DraftRules.Text.class);
 
         for (DraftMessage bad : List.of(text(-1, 0, 10, 10), text(0, 0, 0, 10), text(0, 0, 1025, 10),
                 text(0, 0, 10, 1025), text(7679, 0, 2, 10), text(0, 4311, 10, 10),

@@ -19,6 +19,7 @@ export const TEST_CONFIG: ClientConfig = {
   textWidthPercent: 125,
   textMaxLength: 50,
   maxBbox: 1024,
+  maxDrawingBbox: 512,
   maxChunks: 60,
   postCooldownSec: 1800,
   countdownWarningSec: 300,

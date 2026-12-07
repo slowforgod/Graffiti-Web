@@ -24,7 +24,7 @@ public final class DoodleValidator {
      * may be, in percent of the font size (D-31, 13).
      */
     public record Limits(CellGeometry geometry, int chunkSize, int paletteSize, int minStrokeWidth,
-            int maxStrokeWidth, List<Integer> fontSizes, int maxBbox, int textMaxLength, List<String> fonts,
+            int maxStrokeWidth, List<Integer> fontSizes, int maxBbox, int maxDrawingBbox, int textMaxLength, List<String> fonts,
             int textWidthPercent) {
     }
 
@@ -119,7 +119,7 @@ public final class DoodleValidator {
             }
             footprint.add(new Footprint.Stroke(s.w(), p));
         }
-        if (maxX - minX > limits.maxBbox() || maxY - minY > limits.maxBbox()) {
+        if (maxX - minX > limits.maxDrawingBbox() || maxY - minY > limits.maxDrawingBbox()) {
             throw invalid("strokes", "too_big");
         }
         int x0 = (int) Math.max(minX, 0);

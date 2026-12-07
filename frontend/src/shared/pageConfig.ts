@@ -21,7 +21,9 @@ export interface ClientConfig {
   // How wide a letter may be, in percent of the font size (D-31).
   textWidthPercent: number;
   textMaxLength: number;
+  // The largest text box (D-11) and the largest drawing, the pen's dashed square (D-48).
   maxBbox: number;
+  maxDrawingBbox: number;
   maxChunks: number;
   postCooldownSec: number;
   countdownWarningSec: number;

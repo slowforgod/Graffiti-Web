@@ -96,6 +96,7 @@ class CanvasReadIT extends WebIntegrationTest {
                 .andExpect(jsonPath("$.config.defaultFontSize").value(24))
                 .andExpect(jsonPath("$.config.textMaxLength").value(50))
                 .andExpect(jsonPath("$.config.maxBbox").value(1024))
+                .andExpect(jsonPath("$.config.maxDrawingBbox").value(512))
                 .andExpect(jsonPath("$.config.maxChunks").value(144))
                 .andExpect(jsonPath("$.config.postCooldownSec").value(1800))
                 .andExpect(jsonPath("$.config.countdownWarningSec").value(300))

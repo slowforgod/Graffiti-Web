@@ -8,7 +8,7 @@ import { createConnection } from '../realtime/connection';
 import type { PageStatusEvent } from '../realtime/metaSync';
 import { MetaSync } from '../realtime/metaSync';
 import { throttle } from '../realtime/throttle';
-import type { CurrentPage } from '../shared/pageConfig';
+import type { ClientConfig, CurrentPage } from '../shared/pageConfig';
 import { fetchCurrentPage } from '../shared/pageConfig';
 import { clockOffset, cooldownLeft, endsAfter, minutesLeft } from '../tools/cooldown';
 import { draftBounds } from '../tools/draft';
@@ -19,6 +19,8 @@ import { useDraft } from '../tools/useDraft';
 import { useMyDoodles } from '../mine/useMyDoodles';
 import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
+import FadingNotice from '../ui/FadingNotice';
+import { controlScale } from '../ui/controlScale';
 import MyDoodlesPanel from '../ui/MyDoodlesPanel';
 import Minimap from '../ui/Minimap';
 import StatusBar from '../ui/StatusBar';
@@ -48,12 +50,21 @@ const ZOOM_STEP = 0.3;
 // How often other people's silent drafts are looked at for the idle timeout.
 const DRAFT_EXPIRY_CHECK_MS = 30_000;
 
-const NOTICES: Record<DraftNotice, string> = {
-  'too-big': '낙서 하나는 가로세로 1024px 안에 그려요.',
-  'text-full': '글자는 줄바꿈을 빼고 50자까지 쓸 수 있어요.',
-  idle: '10분 동안 움직임이 없어 초안을 지웠어요.',
-  disconnected: '연결이 끊겨 그리던 초안이 사라졌어요.',
-};
+// The size limits come from the page's config (INV-10): a drawing and a text box have their own (D-48).
+function noticeText(notice: DraftNotice, config: ClientConfig): string {
+  switch (notice) {
+    case 'too-big':
+      return `낙서 하나는 가로세로 ${config.maxDrawingBbox}px 안에 그려요.`;
+    case 'text-too-big':
+      return `글자 상자는 가로세로 ${config.maxBbox}px 안에 들어가야 해요.`;
+    case 'text-full':
+      return '글자는 줄바꿈을 빼고 50자까지 쓸 수 있어요.';
+    case 'idle':
+      return '10분 동안 움직임이 없어 초안을 지웠어요.';
+    case 'disconnected':
+      return '연결이 끊겨 그리던 초안이 사라졌어요.';
+  }
+}
 
 // Shown when a post fails for a reason the server did not word itself (a dropped connection).
 const PUBLISH_FAILED = '게시하지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -275,7 +286,11 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
   const penStroke = stroking && tool === 'pen';
   const guide =
     (tool === 'pen' && !guideRests) || drawingBounds
-      ? sizeGuide(heldGuide, penStroke ? null : drawingBounds, visibleWorldRect(viewport, size), config)
+      ? sizeGuide(heldGuide, penStroke ? null : drawingBounds, visibleWorldRect(viewport, size), {
+          width: config.width,
+          height: config.height,
+          maxBbox: config.maxDrawingBbox,
+        })
       : null;
   const nextHeld = drawingBounds || penStroke || (placed && tool === 'pen') ? guide : null;
   // A drawing's buttons sit on the dashed square. A stroke may cross them; they let the pointer through then.
@@ -404,7 +419,16 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
 
   const canPost = own !== null && publishBody(own) !== null && waitMs <= 0;
   const publishNote = waitMs > 0 ? `${minutesLeft(waitMs)}분 뒤에 게시할 수 있어요` : undefined;
-  const notice = publishError ?? (tools.notice ? NOTICES[tools.notice] : null) ?? turnNote;
+  const notice = publishError ?? (tools.notice ? noticeText(tools.notice, config) : null) ?? turnNote;
+  const { clearNotice } = tools;
+  const dismissNotice = useCallback(() => {
+    setPublishError(null);
+    setTurnNote(null);
+    clearNotice();
+  }, [clearNotice]);
+  // ✓, ✗ and the move handle shrink with the box they sit on (D-48).
+  const actionsBox = own && bounds ? (controlsBox ?? bounds) : null;
+  const controlsScale = (box: Rect) => controlScale(box, viewport, config.maxDrawingBbox);
 
   const others = author ? cursors.filter((c) => c.nickname !== author.nickname) : cursors;
   // The author's own draft comes back from the chunk topics too.
@@ -449,6 +473,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
       {handleBox && (
         <DraftMoveHandle
           bounds={handleBox}
+          scale={controlsScale(handleBox)}
           passThrough={stroking}
           viewport={viewport}
           screen={size}
@@ -457,9 +482,10 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
           onMoveEnd={tools.moveEnd}
         />
       )}
-      {own && bounds && (
+      {actionsBox && (
         <DraftActions
-          bounds={controlsBox ?? bounds}
+          bounds={actionsBox}
+          scale={controlsScale(actionsBox)}
           passThrough={stroking}
           viewport={viewport}
           screen={size}
@@ -496,19 +522,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
         }}
       />
       {mine.open && <MyDoodlesPanel mine={mine} canDelete={author !== null} />}
-      {notice && (
-        <p
-          role="status"
-          className="draft-notice"
-          onClick={() => {
-            setPublishError(null);
-            setTurnNote(null);
-            tools.clearNotice();
-          }}
-        >
-          {notice}
-        </p>
-      )}
+      {notice && <FadingNotice key={notice} message={notice} onDismiss={dismissNotice} />}
       <Minimap config={config} cells={cells} view={visibleWorldRect(viewport, size)} />
       <StatusBar
         seq={page.seq}

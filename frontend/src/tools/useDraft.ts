@@ -11,13 +11,14 @@ import { measureText } from './textMeasure';
 export type Tool = 'move' | 'pen' | 'text' | 'eraser';
 
 // Why the draft changed without the author asking, shown as a short message.
-export type DraftNotice = 'too-big' | 'text-full' | 'idle' | 'disconnected';
+export type DraftNotice = 'too-big' | 'text-too-big' | 'text-full' | 'idle' | 'disconnected';
 
 type Config = Pick<
   ClientConfig,
   | 'width'
   | 'height'
   | 'maxBbox'
+  | 'maxDrawingBbox'
   | 'strokeWidthMin'
   | 'strokeWidthMax'
   | 'defaultStrokeWidth'
@@ -47,6 +48,8 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   const [fontSize, setFontSizeState] = useState(config.defaultFontSize);
   const [font, setFontState] = useState(config.defaultFont);
   const [notice, setNotice] = useState<DraftNotice | null>(null);
+  // Stable, so a notice's fade-out clock is not restarted by every redraw.
+  const clearNotice = useCallback(() => setNotice(null), []);
   // Read from the link itself, so a connect before this hook listened is not missed.
   const online = useSyncExternalStore(
     useCallback(
@@ -137,6 +140,9 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   // Leaving the page (a reload after the page turned) drops the draft.
   useEffect(() => () => drop('cancel'), [drop]);
 
+  // A drawing has its own, smaller size limit than a text box (D-48).
+  const drawLimits = { width: config.width, height: config.height, maxBbox: config.maxDrawingBbox };
+
   const textBox = (text: string, size: number, f: string, at: Point) => {
     const { w, h } = measureText(text, size, fontInfo(f).family, config.textWidthPercent);
     const fits = w <= config.maxBbox && h <= config.maxBbox && at.x + w <= config.width && at.y + h <= config.height;
@@ -147,7 +153,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     const current = draft.current;
     if (tool === 'pen' && current?.kind !== 'TEXT') {
       const d = (current as DrawingDraft | null) ?? begin(newDrawing(newId()));
-      const index = startStroke(d, p, color, penWidth, config);
+      const index = startStroke(d, p, color, penWidth, drawLimits);
       if (index === null) {
         setNotice('too-big');
         if (d.strokes.length === 0) {
@@ -163,7 +169,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     } else if (tool === 'text' && !current && inCanvas(p, config)) {
       const box = textBox('', fontSize, font, p);
       if (!box) {
-        setNotice('too-big');
+        setNotice('text-too-big');
         return;
       }
       const d: TextDraft = begin({ id: newId(), kind: 'TEXT', text: '', c: color, size: fontSize, f: font, x: p.x, y: p.y, ...box });
@@ -176,7 +182,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   const pointerMove = (p: Point) => {
     const current = draft.current;
     if (tool === 'pen' && current?.kind === 'DRAWING' && stroke.current !== null) {
-      const result = extendStroke(current, stroke.current, p, config);
+      const result = extendStroke(current, stroke.current, p, drawLimits);
       if (result === 'added') {
         sender.current?.points(stroke.current);
         touched();
@@ -270,7 +276,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     }
     const box = textBox(text, size, f, d);
     if (!box) {
-      setNotice('too-big');
+      setNotice('text-too-big');
       return false;
     }
     Object.assign(d, { text, size, f, c: next.c ?? d.c }, box);
@@ -311,7 +317,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     // Before posting a text: its box measured in its own font, not the fallback. Null for a drawing.
     settle: (): Promise<void> | null => (draft.current?.kind === 'TEXT' ? refit(draft.current) : null),
     notice,
-    clearNotice: () => setNotice(null),
+    clearNotice,
     online,
     draft: shown,
     version,

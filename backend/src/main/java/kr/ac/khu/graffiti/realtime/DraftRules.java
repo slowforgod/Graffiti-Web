@@ -18,7 +18,7 @@ public final class DraftRules {
 
     /** Sizes of the current page and the doodle limits from configuration. */
     public record Limits(int width, int height, int chunkSize, int paletteSize, int minStrokeWidth,
-            int maxStrokeWidth, int maxBbox) {
+            int maxStrokeWidth, int maxBbox, int maxDrawingBbox) {
     }
 
     /** A rectangle {@code [x, x + w) x [y, y + h)} in world pixels. */
@@ -125,7 +125,7 @@ public final class DraftRules {
         int y0 = (int) Math.max(0, Math.floor(minY - half));
         int x1 = (int) Math.min(limits.width(), Math.ceil(maxX + half));
         int y1 = (int) Math.min(limits.height(), Math.ceil(maxY + half));
-        if (x1 - x0 > limits.maxBbox() || y1 - y0 > limits.maxBbox()) {
+        if (x1 - x0 > limits.maxDrawingBbox() || y1 - y0 > limits.maxDrawingBbox()) {
             throw new IllegalArgumentException("points");
         }
         return new Points(stroke, m.c(), m.w(), p.clone(), new Rect(x0, y0, x1 - x0, y1 - y0));
