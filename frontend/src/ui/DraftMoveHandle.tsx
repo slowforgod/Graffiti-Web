@@ -7,6 +7,8 @@ interface Props {
   bounds: Rect;
   viewport: Viewport;
   screen: Size;
+  // How big the handle is drawn, from 1 (full size) down (ui/controlScale.ts).
+  scale?: number;
   disabled?: boolean;
   // While a stroke is being drawn the pointer passes through, so a stroke under the handle goes on.
   passThrough?: boolean;
@@ -15,17 +17,21 @@ interface Props {
   onMoveEnd: () => void;
 }
 
+// Full size of the handle, its padding, and its gap to the box.
 const SIZE = 32;
+const PADDING = 5;
+const GAP = 4;
 // Below the header and the page status, when the box's top is off screen.
 const TOP_MIN = 48;
 
 // The move handle just above the top left corner of the box, outside it so it never covers the drawing:
-// drag it to move the whole draft.
+// drag it to move the whole draft. It shrinks with the box on screen, like ✓ and ✗ (D-48).
 export default function DraftMoveHandle(props: Props) {
-  const { bounds, viewport, screen, disabled, passThrough, onMove, onMoveEnd } = props;
+  const { bounds, viewport, screen, scale = 1, disabled, passThrough, onMove, onMoveEnd } = props;
+  const size = SIZE * scale;
   const last = useRef<{ x: number; y: number } | null>(null);
   const left = bounds.x * viewport.scale + viewport.x;
-  const top = bounds.y * viewport.scale + viewport.y - SIZE - 4;
+  const top = bounds.y * viewport.scale + viewport.y - size - GAP * scale;
   const end = () => {
     if (last.current) {
       last.current = null;
@@ -40,8 +46,11 @@ export default function DraftMoveHandle(props: Props) {
       title="끌어서 옮기기"
       disabled={disabled}
       style={{
-        left: Math.min(Math.max(0, left), screen.width - SIZE),
-        top: Math.min(Math.max(TOP_MIN, top), screen.height - SIZE),
+        left: Math.min(Math.max(0, left), screen.width - size),
+        top: Math.min(Math.max(TOP_MIN, top), screen.height - size),
+        width: size,
+        height: size,
+        padding: PADDING * scale,
       }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);

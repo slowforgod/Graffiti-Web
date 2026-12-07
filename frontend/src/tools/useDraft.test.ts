@@ -34,6 +34,30 @@ describe('useDraft', () => {
     expect(result.current.font).toBe('jalnan');
   });
 
+  it('keeps a drawing within the drawing limit but lets a text box grow past it (D-48)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+
+    act(() => result.current.setTool('pen'));
+    act(() => result.current.pointerDown({ x: 100, y: 100 }));
+    // 98 .. 610 is 512 wide with the 4px pen; one more pixel is too big.
+    act(() => result.current.pointerMove({ x: 608, y: 100 }));
+    expect(result.current.notice).toBeNull();
+    act(() => result.current.pointerMove({ x: 609, y: 100 }));
+    expect(result.current.notice).toBe('too-big');
+    act(() => result.current.cancel());
+
+    act(() => result.current.setTool('text'));
+    act(() => result.current.setFontSize(96));
+    act(() => result.current.pointerDown({ x: 100, y: 100 }));
+    // 5 letters at 96px are 600 wide (125%): over the drawing limit, under the text one.
+    act(() => {
+      result.current.editText('가나다라마');
+    });
+    expect(result.current.draft).toMatchObject({ kind: 'TEXT', text: '가나다라마' });
+  });
+
   it('keeps a whole width in range for the pen and another for the eraser (D-07)', () => {
     const link = new FakeLink();
     const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));

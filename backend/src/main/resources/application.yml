@@ -73,7 +73,8 @@ graffiti:
     max-lifetime: 7d
     countdown-warning: 5m   # T-5 minutes warning, computed by the client (D-16)
   doodle:
-    max-bbox: 1024
+    max-bbox: 1024          # largest text box (D-11)
+    max-drawing-bbox: 512   # largest drawing, the pen's dashed square (D-48)
     max-payload-bytes: 2097152
     # D-07 order: black, white, red, orange, yellow, green, sky, blue, purple, pink, brown, gray
     palette:

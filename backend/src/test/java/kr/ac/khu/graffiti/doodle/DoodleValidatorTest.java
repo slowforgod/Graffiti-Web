@@ -21,7 +21,7 @@ class DoodleValidatorTest {
 
     private static final CellGeometry GEOMETRY = new CellGeometry(7680, 4320, 48);
     private static final Limits LIMITS = new Limits(GEOMETRY, 480, 12, 2, 16,
-            List.of(10, 12, 24, 96), 1024, 50, List.of("pretendard", "jalnan"), 125);
+            List.of(10, 12, 24, 96), 1024, 512, 50, List.of("pretendard", "jalnan"), 125);
 
     @Test
     void drawingBboxIsThePointsWidenedByHalfTheWidth() {
@@ -49,11 +49,11 @@ class DoodleValidatorTest {
 
     @Test
     void theBboxLimitCountsTheStrokeWidthAsTheClientDoes() {
-        // 1008 + 16 = 1024 fits, one pixel more does not.
-        assertThat(drawing(stroke(0, 16, 100, 100, 1108, 100)).bbox().w()).isEqualTo(1024);
-        assertRefused(() -> drawing(stroke(0, 16, 100, 100, 1109, 100)), "strokes", "too_big");
+        // A drawing has its own, smaller limit (D-48): 496 + 16 = 512 fits, one pixel more does not.
+        assertThat(drawing(stroke(0, 16, 100, 100, 596, 100)).bbox().w()).isEqualTo(512);
+        assertRefused(() -> drawing(stroke(0, 16, 100, 100, 597, 100)), "strokes", "too_big");
         // The limit holds across strokes too.
-        assertRefused(() -> drawing(stroke(0, 2, 100, 100), stroke(0, 2, 1200, 100)), "strokes", "too_big");
+        assertRefused(() -> drawing(stroke(0, 2, 100, 100), stroke(0, 2, 700, 100)), "strokes", "too_big");
     }
 
     @Test

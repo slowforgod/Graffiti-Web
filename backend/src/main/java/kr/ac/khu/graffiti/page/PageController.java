@@ -45,7 +45,7 @@ class PageController {
                 page.geometry().cellSize(), props.canvas().zoomMin(), props.canvas().zoomMax(),
                 doodle.palette(), doodle.strokeWidth().min(), doodle.strokeWidth().max(),
                 doodle.strokeWidth().defaultWidth(), doodle.fontSizes(), doodle.defaultFontSize(),
-                doodle.fonts(), doodle.defaultFont(), doodle.textWidthPercent(), doodle.textMaxLength(), doodle.maxBbox(), props.query().maxChunks(),
+                doodle.fonts(), doodle.defaultFont(), doodle.textWidthPercent(), doodle.textMaxLength(), doodle.maxBbox(), doodle.maxDrawingBbox(), props.query().maxChunks(),
                 props.postCooldown().toSeconds(), props.page().countdownWarning().toSeconds(),
                 doodle.draftIdleTimeout().toSeconds(), props.realtime().cursorInterval().toMillis(),
                 props.realtime().draftInterval().toMillis(), props.realtime().heartbeat().toMillis(),
@@ -60,7 +60,7 @@ class PageController {
     record ClientConfig(int width, int height, int chunkSize, int cellSize, double zoomMin, double zoomMax,
             List<String> palette, int strokeWidthMin, int strokeWidthMax, int defaultStrokeWidth,
             List<Integer> fontSizes, int defaultFontSize,
-            List<String> fonts, String defaultFont, int textWidthPercent, int textMaxLength, int maxBbox, int maxChunks, long postCooldownSec, long countdownWarningSec,
+            List<String> fonts, String defaultFont, int textWidthPercent, int textMaxLength, int maxBbox, int maxDrawingBbox, int maxChunks, long postCooldownSec, long countdownWarningSec,
             long draftIdleTimeoutSec, long cursorIntervalMs, long draftIntervalMs, long heartbeatMs,
             int countdownThresholdPermille, long countdownDurationSec) {
     }

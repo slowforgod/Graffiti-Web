@@ -93,6 +93,7 @@ public record GraffitiProperties(
 
     public record Doodle(
             @Positive int maxBbox,
+            @Positive int maxDrawingBbox,
             @Positive int maxPayloadBytes,
             @NotEmpty List<@NotNull @Pattern(regexp = "#[0-9A-Fa-f]{6}") String> palette,
             @NotNull @Valid StrokeWidth strokeWidth,
@@ -112,6 +113,11 @@ public record GraffitiProperties(
         @AssertTrue(message = "default-font must be one of fonts")
         public boolean isDefaultFontListed() {
             return fonts != null && fonts.contains(defaultFont);
+        }
+
+        @AssertTrue(message = "max-drawing-bbox must not exceed max-bbox")
+        public boolean isDrawingBboxWithinMax() {
+            return maxDrawingBbox <= maxBbox;
         }
 
         @AssertTrue(message = "draft-idle-timeout must be positive")
