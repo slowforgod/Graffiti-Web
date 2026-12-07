@@ -1,5 +1,5 @@
 
-# 경희대 사랑의 낙서장 링크: https://khu-web-graffiti.com
+# 경희대 낙서장 링크: https://khu-web-graffiti.com
 
 # 개요
 도시의 미관 떄문일까 현대화를 거듭할 수록 개인의 노트 외엔 낙서를 찾아보기 쉽지않다. 공간의 제
