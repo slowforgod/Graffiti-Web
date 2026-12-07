@@ -99,7 +99,7 @@ class DoodleController {
         DoodleValidator.Box b = doodle.bbox();
         return ResponseEntity.status(HttpStatus.CREATED).body(new Response(new ChunkDoodleController.Doodle(
                 Long.toString(result.id()), doodle.kind(), new ChunkDoodleController.Bbox(b.x(), b.y(), b.w(), b.h()),
-                result.payload()), result.cooldownEndsAt(), result.shrunk()));
+                result.payload(), 0), result.cooldownEndsAt(), result.shrunk()));
     }
 
     // Reads at most max-payload-bytes; one byte more means the body is too large (SEC-08, D-11).

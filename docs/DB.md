@@ -24,6 +24,10 @@
        │                 │ doodle_chunk     │  PK(page_id, chunk_index, doodle_id)
        │                 └──────────────────┘
        │ N
+       │                 ┌──────────────────┐
+       │ 1   N           │ doodle_like      │  PK(doodle_id, user_id): 한 사람당 doodle 하나에 좋아요 1개 (D-49)
+       └────────────────▶│ created_at       │
+                         └──────────────────┘
 ┌────────────────────┐          ┌──────────────────┐
 │ moderation_action  │          │ ml_prediction    │  doodle별 자체 ML 판정 기록 (D-40)
 └────────────────────┘          │ doodle_id FK     │  그림자 모드 평가 (D-39)
@@ -118,6 +122,18 @@ CREATE TABLE doodle_chunk (
   PRIMARY KEY (page_id, chunk_index, doodle_id),
   KEY idx_doodle_chunk_doodle (doodle_id),
   CONSTRAINT fk_dc_doodle FOREIGN KEY (doodle_id) REFERENCES doodle(id)
+) ENGINE=InnoDB;
+
+-- 좋아요 (14, D-49). 한 사람당 doodle 하나에 1행. 취소하면 행을 지운다(doodle 행은 그대로, INV-07).
+-- 좋아요 수는 COUNT(*)로 센다(따로 저장하지 않아 어긋날 일이 없음). 누가 눌렀는지는 공개하지 않는다(SEC-13)
+CREATE TABLE doodle_like (
+  doodle_id   BIGINT      NOT NULL,
+  user_id     BIGINT      NOT NULL,
+  created_at  DATETIME(3) NOT NULL,
+  PRIMARY KEY (doodle_id, user_id),
+  KEY idx_doodle_like_user (user_id, doodle_id),
+  CONSTRAINT fk_like_doodle FOREIGN KEY (doodle_id) REFERENCES doodle(id),
+  CONSTRAINT fk_like_user   FOREIGN KEY (user_id)   REFERENCES users(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE moderation_action (

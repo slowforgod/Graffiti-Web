@@ -16,6 +16,7 @@ export type ChunkEvent =
   | DraftEvent
   | { type: 'doodle:published'; doodle: Doodle }
   | { type: 'doodle:removed'; id: string }
+  | { type: 'doodle:likes'; id: string; likes: number }
   | { type: 'cursor'; sid: string; nickname: string; color: string; x: number; y: number }
   | { type: 'cursor:leave'; sid: string }
   | { type: string };
@@ -106,6 +107,13 @@ export class ChunkSync {
   addPublished(doodle: Doodle): void {
     this.store.put(doodle);
     this.emit();
+  }
+
+  // The like count from the answer to one's own like or unlike, shown before the doodle:likes that follows.
+  setLikes(id: string, likes: number): void {
+    if (this.store.setLikes(id, likes)) {
+      this.emit();
+    }
   }
 
   // The author's own deleted doodles, gone at once; the doodle:removed that follows finds nothing.
@@ -208,6 +216,8 @@ export class ChunkSync {
       this.store.put(event.doodle);
     } else if (isType(event, 'doodle:removed')) {
       this.store.remove(event.id);
+    } else if (isType(event, 'doodle:likes')) {
+      this.store.setLikes(event.id, event.likes);
     } else if (isType(event, 'cursor')) {
       const { sid, nickname, color, x, y } = event;
       this.cursors.move({ sid, nickname, color, x, y, chunk });

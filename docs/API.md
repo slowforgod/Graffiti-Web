@@ -109,11 +109,11 @@
   "pageId": "12",
   "doodles": [
     { "id": "9001", "kind": "DRAWING", "bbox": { "x": 1190, "y": 330, "w": 40, "h": 30 },
-      "payload": { "v": 1, "strokes": [ { "c": 3, "w": 8, "p": [1200,340,1203,342] } ] } }
+      "payload": { "v": 1, "strokes": [ { "c": 3, "w": 8, "p": [1200,340,1203,342] } ] }, "likes": 3 }
   ]
 }
 ```
-- 작성자 정보는 **절대 포함하지 않습니다**(D-22).
+- 작성자 정보는 **절대 포함하지 않습니다**(D-22). `likes`는 좋아요 수이고, 누가 눌렀는지는 주지 않습니다(D-49).
 - 종료된 페이지 ID(또는 없는 ID)로 요청하면 `PAGE_ENDED`를 반환합니다(아카이브 미제공, D-17). `/minimap`도 같습니다.
 - `chunks` 검증(SEC-02, SEC-09): 쉼표로 구분한 10진 정수, 각각 `0 ≤ i < 청크 수`(기본 144), 최대 `maxChunks`개(중복 포함 개수). 어기면 400 `VALIDATION_FAILED`, `details.field = "chunks"`, `details.reason`은 `required` / `too_many` / `not_a_number` / `out_of_range`. 중복은 한 번만 조회합니다.
 - 청크 번호 = `cy * 16 + cx`. doodle은 bbox(`[x, x+w) × [y, y+h)`)가 걸친 청크마다 한 번 조회되지만 응답에는 한 번만, id 오름차순으로 들어갑니다.
@@ -126,6 +126,9 @@
 | GET | `/api/me/doodles?pageId=` | 로그인 | 내 doodle ID와 bbox 목록 (선택 삭제, PNG 저장용, 08) |
 | DELETE | `/api/doodles/{doodleId}` | 작성자 | 내 doodle 삭제 (08) |
 | POST | `/api/doodles/delete` | 작성자 | 내 doodle 일괄 삭제 `{ "ids": ["1","2"] }` (최대 50개, 하나라도 남의 것이면 전체 거절, 08) |
+| PUT | `/api/doodles/{doodleId}/like` | 작성자 | 좋아요(👍). 한 사람당 doodle 하나에 한 번 (14, D-49) |
+| DELETE | `/api/doodles/{doodleId}/like` | 작성자 | 좋아요 취소 (14) |
+| GET | `/api/me/likes?pageId=` | 로그인 | 그 페이지에서 내가 좋아요한 doodle ID 목록 (14) |
 
 `POST /api/pages/{pageId}/doodles` 요청
 ```json
@@ -146,6 +149,13 @@
 - `POST /api/doodles/delete` `{ "ids": ["1", "2"] }` → `204`. 전부 아니면 전무: 한 트랜잭션에서 하나라도 못 지우면 아무것도 지우지 않음. `ids`는 문자열 10진 정수 1~`max-batch-delete`(50)개(중복은 한 번만, 개수는 보낸 그대로 셈). 알 수 없는 필드, 숫자 id, 형식 오류는 `400`(`details.field` = `ids`, 필드 이름 또는 `body`, `reason` = `required`/`too_many`/`not_a_number`/`unknown`/`malformed`)
 - 거절(삭제 둘 다, 앞의 것부터 확인): 없는 id `404 NOT_FOUND` → 남의 doodle `403 FORBIDDEN` → 끝난 페이지의 doodle `409 PAGE_ENDED` → 게시 상태가 아님(이미 지움, 보류·거부) `409 STATE_CONFLICT`. CSRF 없음 `403 CSRF_INVALID`, 차단됨 `403 BANNED`
 - "내 낙서 PNG로 저장"은 서버 API 없이 브라우저에서 만듭니다(D-13)
+
+### 3a. 좋아요 (14, D-49)
+- `PUT /api/doodles/{id}/like` → `200 { "id": "9001", "likes": 4, "liked": true }`. 본문 없음. 이미 눌렀으면 그대로(`likes` 변화 없음, 이벤트 없음). 새로 눌렀으면 bbox가 걸친 청크마다 `doodle:likes`
+- `DELETE /api/doodles/{id}/like` → `200 { "id", "likes", "liked": false }`. 누르지 않았으면 그대로. 취소했으면 청크마다 `doodle:likes`
+- 거절(앞의 것부터): `id`가 양의 10진 정수가 아님 `400 VALIDATION_FAILED`(`field: "doodleId"`) → 없는 id `404 NOT_FOUND` → 끝난 페이지의 doodle `409 PAGE_ENDED` → 게시 상태가 아님 `409 STATE_CONFLICT`. 비로그인 `401`, 동의 전 `403 CONSENT_REQUIRED`, 차단됨 `403 BANNED`, CSRF 없음 `403 CSRF_INVALID`. 사용자별 변경 요청 제한(`web.write-requests-per-second`, SEC-08)을 함께 씀
+- 자기 낙서에도 누를 수 있습니다. 페이지 상태가 아니므로 큐를 거치지 않습니다(INV-01, INV-02)
+- `GET /api/me/likes?pageId=12` → `200 { "pageId": "12", "doodleIds": ["9001"] }`. 그 페이지에 게시된 것 중 내가 누른 것만. 현재 페이지가 아니면 `409 PAGE_ENDED`
 
 검증 규칙(`DoodleValidator`, SEC-02)
 - `v`는 1. 그림: 획 1개 이상, 각 획 점 1개 이상(짝수 개 정수), 좌표는 캔버스 범위 안, `c`는 팔레트 인덱스, `w`는 `strokeWidthMin`~`strokeWidthMax` 사이 정수, 서버가 계산한 bbox(점 최소·최대를 굵기 절반만큼 넓혀 `floor`/`ceil`) ≤ `maxDrawingBbox`²(512², D-48). `/app/draft`의 `points`도 같은 상한. 그림에 `bbox`를 보내면 거절
@@ -240,6 +250,7 @@
 ```json
 { "type": "doodle:published", "doodle": { "id": "9001", "kind": "DRAWING", "bbox": { "x": 466, "y": 6, "w": 28, "h": 10 }, "payload": { ... } } }   // bbox가 걸치는 청크마다, 작성자 정보 없음
 { "type": "doodle:removed", "id": "9001" }
+{ "type": "doodle:likes", "id": "9001", "likes": 4 }   // 좋아요 수가 바뀔 때 bbox가 걸치는 청크마다, 누른 사람 정보 없음 (D-49)
 { "type": "draft:update", "sid": "s-ab12", "draftId": "uuid", "op": "points", "strokeIndex": 0, "c": 3, "w": 8, "points": [1200,340,1203,342] }
 { "type": "draft:update", "sid": "s-ab12", "draftId": "uuid", "op": "erase", "strokeIndex": 0 }
 { "type": "draft:update", "sid": "s-ab12", "draftId": "uuid", "op": "text", "bbox": { "x": 1500, "y": 900, "w": 52, "h": 34 } }

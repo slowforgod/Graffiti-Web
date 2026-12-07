@@ -1,7 +1,8 @@
 import { apiFetch } from '../api/client';
 import type { Rect } from './viewport';
 
-// API.md §2 / DB.md §3. Coordinates are world pixels, colours are palette indices.
+// API.md §2 / DB.md §3. Coordinates are world pixels, colours are palette indices. `likes` is how many people
+// liked the doodle (D-49); a just-published doodle comes without it and has none.
 export interface Stroke {
   c: number;
   w: number;
@@ -9,11 +10,12 @@ export interface Stroke {
 }
 
 export type Doodle =
-  | { id: string; kind: 'DRAWING'; bbox: Rect; payload: { v: number; strokes: Stroke[] } }
+  | { id: string; kind: 'DRAWING'; bbox: Rect; likes?: number; payload: { v: number; strokes: Stroke[] } }
   | {
       id: string;
       kind: 'TEXT';
       bbox: Rect;
+      likes?: number;
       payload: { v: number; text: string; c: number; size: number; x: number; y: number; f?: string };
     };
 

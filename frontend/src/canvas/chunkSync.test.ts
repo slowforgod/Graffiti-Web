@@ -86,6 +86,23 @@ describe('ChunkSync', () => {
     expect(ids()).toEqual(['2', '3']);
   });
 
+  it('shows a new like count from doodle:likes and from one\'s own like (D-49)', async () => {
+    const { link, sync, answers } = setup();
+    sync.setVisible([0]);
+    link.readyAll();
+    link.deliver(chunkTopic('7', 0), { type: 'doodle:likes', id: '1', likes: 4 });
+    answers[0]!.resolve([{ ...doodle('1'), likes: 3 }]);
+    await flush();
+    const shown = sync.store.list();
+    // The count that came while the answer was on its way is newer.
+    expect(shown[0]!.likes).toBe(4);
+
+    link.deliver(chunkTopic('7', 0), { type: 'doodle:likes', id: '1', likes: 5 });
+    expect(sync.store.list()[0]!.likes).toBe(5);
+    sync.setLikes('1', 6);
+    expect(sync.store.list()[0]!.likes).toBe(6);
+  });
+
   it('shows cursors at once and drops them with their chunk', () => {
     const { link, sync, cursors } = setup();
     sync.setVisible([0, 1]);

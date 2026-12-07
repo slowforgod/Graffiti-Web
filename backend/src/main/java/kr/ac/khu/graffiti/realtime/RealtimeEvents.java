@@ -69,6 +69,14 @@ public final class RealtimeEvents {
         }
     }
 
+    /** {@code doodle:likes}: the doodle's like count now (D-49). Never who liked it (SEC-13). */
+    public record DoodleLikesEvent(String type, String id, int likes) {
+
+        public DoodleLikesEvent(String id, int likes) {
+            this("doodle:likes", id, likes);
+        }
+    }
+
     public record PublishedDoodle(String id, String kind, Box bbox, @JsonRawValue String payload) {
     }
 

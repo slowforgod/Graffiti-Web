@@ -572,3 +572,36 @@ body {
 .font-picker-list li[aria-selected='true'] {
   outline: 2px solid #3949ab;
 }
+
+/* 👍 under each doodle (D-49): the same size at every zoom, like a messenger reaction. */
+.like-button {
+  position: fixed;
+  z-index: 9;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 1;
+  border-radius: 11px;
+  border: 1px solid #cfd8dc;
+  background: rgba(255, 255, 255, 0.9);
+  color: #37474f;
+  cursor: pointer;
+}
+
+.like-button.liked {
+  border-color: #1e88e5;
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.like-button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.like-count {
+  font-weight: 600;
+}
