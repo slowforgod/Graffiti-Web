@@ -39,7 +39,7 @@ class ChunkDoodleController {
         }
         List<Doodle> doodles = query.find(pageId, indices).stream()
                 .map(r -> new Doodle(Long.toString(r.id()), r.kind(), new Bbox(r.x(), r.y(), r.w(), r.h()),
-                        r.payload()))
+                        r.payload(), r.likes()))
                 .toList();
         return new Response(Long.toString(pageId), doodles);
     }
@@ -47,8 +47,8 @@ class ChunkDoodleController {
     record Response(String pageId, List<Doodle> doodles) {
     }
 
-    /** The public shape of a doodle (API.md §2). No author fields (D-22). */
-    record Doodle(String id, String kind, Bbox bbox, @JsonRawValue String payload) {
+    /** The public shape of a doodle (API.md §2). No author fields (D-22), and no likers: only the count (D-49). */
+    record Doodle(String id, String kind, Bbox bbox, @JsonRawValue String payload, int likes) {
     }
 
     record Bbox(int x, int y, int w, int h) {

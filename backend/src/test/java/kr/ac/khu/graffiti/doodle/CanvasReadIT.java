@@ -145,7 +145,7 @@ class CanvasReadIT extends WebIntegrationTest {
         assertThat(json.writeValueAsString(doodle.get("bbox"))).isEqualTo("{\"x\":466,\"y\":6,\"w\":28,\"h\":10}");
         assertThat(doodle.get("payload")).isEqualTo(json.readTree(DRAWING));
         assertThat(doodle.properties()).extracting(Map.Entry::getKey)
-                .containsExactlyInAnyOrder("id", "kind", "bbox", "payload");
+                .containsExactlyInAnyOrder("id", "kind", "bbox", "payload", "likes");
         assertThat(body.toString()).doesNotContain("author", "email", "nickname");
     }
 

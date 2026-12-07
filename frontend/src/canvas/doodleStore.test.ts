@@ -37,6 +37,18 @@ describe('DoodleStore', () => {
     expect(store.list()).toEqual([]);
   });
 
+  it('takes new like counts and keeps the known one when a doodle comes again without it (D-49)', () => {
+    const store = new DoodleStore(config);
+    store.loadChunk(0, [{ ...drawing('1', 10, 10), likes: 2 }]);
+
+    expect(store.setLikes('1', 3)).toBe(true);
+    expect(store.setLikes('1', 3)).toBe(false);
+    expect(store.setLikes('9', 1)).toBe(false);
+    store.put(drawing('1', 10, 10));
+
+    expect(store.list()[0]!.likes).toBe(3);
+  });
+
   it('lists in id order, comparing ids as integers', () => {
     const store = new DoodleStore(config);
     store.loadChunk(0, [drawing('10', 1, 1), drawing('9', 1, 1), drawing('100', 1, 1)]);

@@ -17,6 +17,8 @@ import { sizeGuide } from '../tools/sizeGuide';
 import type { DraftNotice } from '../tools/useDraft';
 import { useDraft } from '../tools/useDraft';
 import { useMyDoodles } from '../mine/useMyDoodles';
+import LikeLayer from '../likes/LikeLayer';
+import { useLikes } from '../likes/useLikes';
 import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
 import FadingNotice from '../ui/FadingNotice';
@@ -268,6 +270,14 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
   // author under the SEND limit (D-12).
   const author = me?.authenticated && !me.consentRequired && !me.banned ? me : null;
   const access = drawAccess(me, tools.online);
+  const setLikeCount = useCallback((id: string, likes: number) => sync.current?.setLikes(id, likes), []);
+  const likes = useLikes({
+    pageId: page.id,
+    canLike: author !== null,
+    onCount: setLikeCount,
+    onPageEnded,
+    onError: setPublishError,
+  });
   const own = tools.draft;
   const bounds = own ? draftBounds(own) : null;
   // The panel needs the canvas to pick doodles, so drawing rests while it is open.
@@ -461,6 +471,14 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
         selection={
           mine.open && mine.items ? { items: mine.items, selected: mine.selected, onToggle: mine.toggle } : null
         }
+      />
+      <LikeLayer
+        doodles={doodles}
+        viewport={viewport}
+        screen={size}
+        liked={likes.liked}
+        onToggle={author ? (id) => void likes.toggle(id) : undefined}
+        passThrough={stroking || tool !== 'move' || mine.open}
       />
       {own?.kind === 'TEXT' && (
         <TextDraftEditor

@@ -50,11 +50,23 @@ export class DoodleStore {
     }
   }
 
-  // Adds or replaces a doodle when it touches a loaded chunk.
+  // Adds or replaces a doodle when it touches a loaded chunk. A doodle:published replayed after the REST
+  // answer carries no like count: the one already known stays.
   put(doodle: Doodle): void {
     if (this.chunksOf(doodle).some((c) => this.loaded.has(c))) {
-      this.byId.set(doodle.id, doodle);
+      const known = this.byId.get(doodle.id)?.likes;
+      this.byId.set(doodle.id, doodle.likes === undefined && known !== undefined ? { ...doodle, likes: known } : doodle);
     }
+  }
+
+  // A new like count for a doodle on screen (D-49). Returns whether anything changed.
+  setLikes(id: string, likes: number): boolean {
+    const doodle = this.byId.get(id);
+    if (!doodle || doodle.likes === likes) {
+      return false;
+    }
+    this.byId.set(id, { ...doodle, likes });
+    return true;
   }
 
   remove(id: string): void {

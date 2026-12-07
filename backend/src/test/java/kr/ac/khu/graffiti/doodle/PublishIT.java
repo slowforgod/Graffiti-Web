@@ -130,7 +130,7 @@ class PublishIT extends WebIntegrationTest {
                 .isEqualTo(Map.of("x", 466, "y", 6, "w", 28, "h", 10));
         assertThat(body.at("/doodle/payload")).isEqualTo(json.readTree(
                 "{\"v\": 1, \"strokes\": [{\"c\": 3, \"w\": 8, \"p\": [470, 10, 490, 12]}]}"));
-        assertThat(fieldNames(body.get("doodle"))).containsExactlyInAnyOrder("id", "kind", "bbox", "payload");
+        assertThat(fieldNames(body.get("doodle"))).containsExactlyInAnyOrder("id", "kind", "bbox", "payload", "likes");
         assertThat(body.get("cooldownEndsAt").asText()).isEqualTo(pressed.plus(props.postCooldown()).toString());
 
         Map<String, Object> row = jdbc.queryForMap("SELECT * FROM doodle WHERE id = ?", Long.parseLong(id));
