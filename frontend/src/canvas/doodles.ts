@@ -1,10 +1,11 @@
 import { apiFetch } from '../api/client';
+import type { DoodleColor } from '../shared/color';
 import type { Rect } from './viewport';
 
-// API.md §2 / DB.md §3. Coordinates are world pixels, colours are palette indices. `likes` is how many people
+// API.md §2 / DB.md §3. Coordinates are world pixels, colours are palette indices or free colours (D-58). `likes` is how many people
 // liked the doodle (D-49); a just-published doodle comes without it and has none.
 export interface Stroke {
-  c: number;
+  c: DoodleColor;
   w: number;
   p: number[];
 }
@@ -16,7 +17,7 @@ export type Doodle =
       kind: 'TEXT';
       bbox: Rect;
       likes?: number;
-      payload: { v: number; text: string; c: number; size: number; x: number; y: number; f?: string };
+      payload: { v: number; text: string; c: DoodleColor; size: number; x: number; y: number; f?: string };
     };
 
 export async function fetchChunkDoodles(pageId: string, chunks: number[]): Promise<Doodle[]> {

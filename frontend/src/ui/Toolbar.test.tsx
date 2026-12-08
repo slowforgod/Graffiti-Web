@@ -11,11 +11,13 @@ function show(
   draftKind: 'DRAWING' | 'TEXT' | null = null,
   tool: Tool = 'move',
   history: { onUndo?: () => void; onRedo?: () => void } = {},
+  color: number | string = 0,
 ) {
   const onTool = vi.fn();
   const onLogin = vi.fn();
   const onFont = vi.fn();
   const onWidth = vi.fn();
+  const onColor = vi.fn();
   render(
     <Toolbar
       config={TEST_CONFIG}
@@ -24,8 +26,8 @@ function show(
       onTool={onTool}
       onLogin={onLogin}
       draftKind={draftKind}
-      color={0}
-      onColor={vi.fn()}
+      color={color}
+      onColor={onColor}
       width={4}
       onWidth={onWidth}
       fontSize={24}
@@ -36,7 +38,7 @@ function show(
       onRedo={history.onRedo}
     />,
   );
-  return { onTool, onLogin, onFont, onWidth };
+  return { onTool, onLogin, onFont, onWidth, onColor };
 }
 
 describe('Toolbar', () => {
@@ -156,7 +158,10 @@ describe('Toolbar', () => {
 
   it('offers the configured palette (INV-10)', () => {
     show('ok', null, 'pen');
-    expect(screen.getAllByRole('radio', { name: /./ }).filter((r) => r.classList.contains('swatch'))).toHaveLength(12);
+    // The twelve palette colours, then the free colour button (D-58).
+    const swatches = screen.getAllByRole('radio', { name: /./ }).filter((r) => r.classList.contains('swatch'));
+    expect(swatches).toHaveLength(13);
+    expect(swatches[12]).toHaveAccessibleName('다른 색 고르기');
   });
 
   it('shows the font sizes for text with the default picked', () => {
@@ -213,5 +218,13 @@ describe('Toolbar', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: '글꼴: 잘난체' }));
     expect(screen.getAllByRole('option').filter((o) => o.tagName === 'LI')).toHaveLength(1);
+  });
+
+  it('marks the free colour as the one in use and keeps palette picks as indices (D-58)', async () => {
+    const { onColor } = show('ok', null, 'pen', {}, '#12AB9F80');
+    expect(screen.getByRole('radio', { name: '다른 색 고르기' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: '검정' })).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(screen.getByRole('radio', { name: '빨강' }));
+    expect(onColor).toHaveBeenCalledWith(2);
   });
 });

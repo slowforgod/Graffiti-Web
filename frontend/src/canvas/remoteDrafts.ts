@@ -1,16 +1,17 @@
+import type { DoodleColor } from '../shared/color';
 import type { Rect } from './viewport';
 
 // Chunk topic draft events (API.md §6). Points arrive in batches; a batch relayed to two chunks the
 // viewer watches arrives twice.
 export type DraftEvent =
-  | { type: 'draft:update'; sid: string; draftId: string; op: 'points'; strokeIndex: number; c: number; w: number; points: number[] }
+  | { type: 'draft:update'; sid: string; draftId: string; op: 'points'; strokeIndex: number; c: DoodleColor; w: number; points: number[] }
   | { type: 'draft:update'; sid: string; draftId: string; op: 'erase'; strokeIndex: number }
   | { type: 'draft:update'; sid: string; draftId: string; op: 'text'; bbox: Rect }
   | { type: 'draft:cancel'; sid: string; draftId: string };
 
 // One batch of a stroke, drawn as its own line: batches a viewer missed (D-29) leave a gap, not a jump.
 export interface RemoteSegment {
-  c: number;
+  c: DoodleColor;
   w: number;
   p: number[];
 }

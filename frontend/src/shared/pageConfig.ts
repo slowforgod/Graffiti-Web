@@ -20,6 +20,8 @@ export interface ClientConfig {
   defaultFont: string;
   // How wide a letter may be, in percent of the font size (D-31).
   textWidthPercent: number;
+  // The least alpha (of 255) a free colour may have (D-58).
+  minColorAlpha: number;
   textMaxLength: number;
   // The largest text box (D-11) and the largest drawing, the pen's dashed square (D-48).
   maxBbox: number;
