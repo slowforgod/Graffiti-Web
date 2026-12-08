@@ -9,7 +9,7 @@ interface Props {
 }
 
 // The center picture fits inside this share of the page, keeping its aspect ratio.
-export const CENTER_PICTURE_FIT = 0.6;
+export const CENTER_PICTURE_FIT = 0.3;
 export const CENTER_PICTURE_OPACITY = 0.2;
 
 function useImage(url: string): HTMLImageElement | null {
