@@ -3,8 +3,9 @@ import type { Point } from '../canvas/viewport';
 import type { RealtimeLink } from '../realtime/link';
 import type { ClientConfig } from '../shared/pageConfig';
 import type { Draft, DrawingDraft, TextDraft } from './draft';
-import { eraseAt, extendStroke, inCanvas, liveStrokes, moveDraft, newDrawing, startStroke, textLength } from './draft';
+import { eraseAlong, extendStroke, inCanvas, liveStrokes, moveDraft, newDrawing, startStroke, textLength } from './draft';
 import { DraftSender } from './draftSender';
+import type { Mark } from './history';
 import { DrawHistory } from './history';
 import { fontInfo, loadFont } from '../fonts/fonts';
 import { measureText } from './textMeasure';
@@ -43,9 +44,9 @@ interface Options {
 export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID() }: Options) {
   const [tool, setTool] = useState<Tool>('move');
   const [color, setColorState] = useState(0);
-  // Only the pen has a width (D-07). The eraser takes whole strokes, so it has none of its own: it reaches as far
-  // as the widest pen (D-51).
+  // The pen and the eraser each keep their own width (D-56). The eraser starts at the widest.
   const [penWidth, setPenWidth] = useState(config.defaultStrokeWidth);
+  const [eraserWidth, setEraserWidth] = useState(config.strokeWidthMax);
   const [fontSize, setFontSizeState] = useState(config.defaultFontSize);
   const [font, setFontState] = useState(config.defaultFont);
   const [notice, setNotice] = useState<DraftNotice | null>(null);
@@ -78,6 +79,10 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   // Undo and redo of the drawing draft (D-51), and whether the eraser already took a stroke in this drag.
   const history = useRef(new DrawHistory());
   const erasing = useRef(false);
+  // Where the eraser was last in this drag, to rub along the path between two pointer events.
+  const lastRub = useRef<Point | null>(null);
+  // The history and the draft as they were before each of the last two presses, for a double tap (D-56).
+  const presses = useRef<{ mark: Mark; draft: Draft | null }[]>([]);
   // What the undo and redo buttons may do, read from `history` after each change.
   const [steps, setSteps] = useState({ undo: false, redo: false });
   const syncSteps = useCallback(
@@ -163,6 +168,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
 
   const pointerDown = (p: Point) => {
     const current = draft.current;
+    presses.current = [...presses.current.slice(-1), { mark: history.current.mark(), draft: current }];
     if (tool === 'pen' && current?.kind !== 'TEXT') {
       const d = (current as DrawingDraft | null) ?? begin(newDrawing(newId()));
       const index = startStroke(d, p, color, penWidth, drawLimits);
@@ -211,23 +217,32 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   const pointerUp = () => {
     stroke.current = null;
     erasing.current = false;
+    lastRub.current = null;
   };
 
-  // Every stroke the eraser touches goes whole (D-11), so its reach is fixed: half the widest pen.
+  // The eraser rubs out only what it passes over, as wide as its own width (D-56). What is left of a stroke it
+  // cuts goes to the viewers as new strokes.
   const erase = (d: DrawingDraft, p: Point) => {
     const before = [...d.strokes];
-    const erased = eraseAt(d, p, config.strokeWidthMax / 2);
-    if (erased.length > 0) {
+    const rub = eraseAlong(d, lastRub.current, p, eraserWidth / 2);
+    lastRub.current = p;
+    if (rub.erased.length > 0 || rub.added.length > 0) {
       history.current.erased(
-        erased.map((i) => before[i]!),
-        erased,
+        rub.erased.map((i) => before[i]!),
+        rub.added.map((i) => d.strokes[i]!),
         erasing.current,
       );
       erasing.current = true;
       syncSteps();
-      erased.forEach((i) => sender.current?.erase(i));
+      rub.erased.forEach((i) => sender.current?.erase(i));
+      rub.added.forEach((i) => sender.current?.points(i));
       touched();
     }
+  };
+
+  const relay = (change: { erased: number[]; added: number[] }) => {
+    change.erased.forEach((i) => sender.current?.erase(i));
+    change.added.forEach((i) => sender.current?.points(i));
   };
 
   // Takes back the last stroke or eraser drag of the drawing draft, or does it again (D-51). What comes back
@@ -244,10 +259,33 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     }
     syncSteps();
     if (change) {
-      change.erased.forEach((i) => sender.current?.erase(i));
-      change.added.forEach((i) => sender.current?.points(i));
+      relay(change);
       touched();
     }
+  };
+
+  // Two quick taps with a finger undo one step (D-56). The taps themselves leave nothing behind: whatever the
+  // two presses drew or rubbed out is put back as it was first, then the step before them is undone.
+  const doubleTap = () => {
+    const [first, second] = presses.current;
+    const d = draft.current;
+    presses.current = [];
+    if (!first || !second || (tool !== 'pen' && tool !== 'eraser') || d?.kind !== 'DRAWING') {
+      return;
+    }
+    stroke.current = null;
+    if (first.draft === null) {
+      // The draft began with the first tap: nothing was there to undo.
+      drop('cancel');
+      return;
+    }
+    if (first.draft !== d) {
+      return;
+    }
+    relay(history.current.rollback(d, first.mark));
+    syncSteps();
+    touched();
+    step('undo');
   };
 
   // Drags the draft by a world delta with its move handle and returns how far it went. The viewers see the
@@ -265,9 +303,10 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     return delta;
   };
 
-  // Sets the pen's width as a whole number in the allowed range.
+  // Sets the width of the pen, or of the eraser while it is picked, as a whole number in the allowed range.
   const setWidth = (w: number) => {
-    setPenWidth(Math.min(config.strokeWidthMax, Math.max(config.strokeWidthMin, Math.round(w))));
+    const width = Math.min(config.strokeWidthMax, Math.max(config.strokeWidthMin, Math.round(w)));
+    (tool === 'eraser' ? setEraserWidth : setPenWidth)(width);
   };
 
   // A text only needs its new box. A moved drawing goes out again as a new draft: the viewers drop the old
@@ -284,7 +323,6 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     }
     sender.current?.cancel();
     const again = begin<DrawingDraft>({ id: newId(), kind: 'DRAWING', strokes: liveStrokes(d) });
-    history.current.reindex(again);
     again.strokes.forEach((_, i) => sender.current?.points(i));
     touched();
   };
@@ -350,11 +388,12 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     setTool,
     color,
     setColor,
-    width: penWidth,
+    width: tool === 'eraser' ? eraserWidth : penWidth,
     canUndo: shown?.kind === 'DRAWING' && steps.undo,
     canRedo: shown?.kind === 'DRAWING' && steps.redo,
     undo: () => step('undo'),
     redo: () => step('redo'),
+    doubleTap,
     setWidth,
     fontSize,
     setFontSize,

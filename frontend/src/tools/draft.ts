@@ -1,7 +1,8 @@
 import type { Point, Rect } from '../canvas/viewport';
 
 // The author's own draft (D-10, D-11). It lives only in this screen: nothing is stored (INV-06).
-// A drawing keeps erased strokes as null so stroke indices stay the ones already sent.
+// A drawing keeps erased strokes as null so stroke indices stay the ones already sent. The eraser cuts strokes
+// into pieces that are appended as new strokes (D-56).
 export interface DraftStroke {
   c: number;
   w: number;
@@ -121,33 +122,123 @@ export function extendStroke(draft: DrawingDraft, index: number, p: Point, limit
   return 'added';
 }
 
-// Distance from p to the segment ab.
-function segmentDistance(p: Point, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const length = dx * dx + dy * dy;
-  const t = length === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / length));
-  return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy));
+// What one rub of the eraser did: the strokes it took off (`erased`) and the pieces of them that stay,
+// appended as new strokes (`added`). Indices are where they sit in the draft.
+export interface Rub {
+  erased: number[];
+  added: number[];
 }
 
-// Erases every draft stroke the eraser of `radius` touches at `p`, whole (D-11). Returns their indices.
-export function eraseAt(draft: DrawingDraft, p: Point, radius: number): number[] {
-  const erased: number[] = [];
-  draft.strokes.forEach((s, i) => {
-    if (!s) {
-      return;
+// Cuts out of a stroke the part whose centre line lies within `reach` of `c`. Returns the pieces left, or null
+// when the stroke does not come that close. With `reach` = eraser radius + half the stroke width, the round
+// ends of the pieces stop at the eraser's edge where it crosses the line.
+export function cutStroke(s: DraftStroke, c: Point, reach: number): number[][] | null {
+  const r2 = reach * reach;
+  const inside = (x: number, y: number) => (x - c.x) ** 2 + (y - c.y) ** 2 <= r2;
+  const p = s.p;
+  if (p.length === 2) {
+    return inside(p[0]!, p[1]!) ? [] : null;
+  }
+  const pieces: number[][] = [];
+  let touched = inside(p[0]!, p[1]!);
+  let piece: number[] = touched ? [] : [p[0]!, p[1]!];
+  for (let j = 0; j + 3 < p.length; j += 2) {
+    const ax = p[j]!;
+    const ay = p[j + 1]!;
+    const bx = p[j + 2]!;
+    const by = p[j + 3]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const fx = ax - c.x;
+    const fy = ay - c.y;
+    const a = dx * dx + dy * dy;
+    const b = 2 * (fx * dx + fy * dy);
+    const disc = b * b - 4 * a * (fx * fx + fy * fy - r2);
+    if (a === 0) {
+      // A repeated point: it goes with the point before it.
+      if (piece.length > 0) {
+        piece.push(bx, by);
+      }
+      continue;
     }
-    const reach = radius + s.w / 2;
-    let hit = s.p.length === 2 && Math.hypot(p.x - s.p[0]!, p.y - s.p[1]!) <= reach;
-    for (let j = 0; !hit && j + 3 < s.p.length; j += 2) {
-      hit = segmentDistance(p, s.p[j]!, s.p[j + 1]!, s.p[j + 2]!, s.p[j + 3]!) <= reach;
+    const t0 = disc <= 0 ? Infinity : (-b - Math.sqrt(disc)) / (2 * a);
+    const t1 = disc <= 0 ? -Infinity : (-b + Math.sqrt(disc)) / (2 * a);
+    if (t0 >= 1 || t1 <= 0) {
+      // The segment stays outside the eraser (it may start on its edge).
+      if (piece.length === 0) {
+        piece.push(ax, ay);
+      }
+      piece.push(bx, by);
+      continue;
     }
-    if (hit) {
-      draft.strokes[i] = null;
-      erased.push(i);
+    touched = true;
+    if (t0 > 0) {
+      piece.push(ax + t0 * dx, ay + t0 * dy);
+      pieces.push(piece);
     }
-  });
-  return erased;
+    piece = t1 < 1 ? [ax + t1 * dx, ay + t1 * dy, bx, by] : [];
+  }
+  pieces.push(piece);
+  if (!touched) {
+    return null;
+  }
+  return pieces.map(wholePixels).filter((q) => q.length >= 4);
+}
+
+// Points are whole pixels (API.md §5); a point that rounds onto the one before it is dropped.
+function wholePixels(points: number[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i + 1 < points.length; i += 2) {
+    const x = Math.round(points[i]!);
+    const y = Math.round(points[i + 1]!);
+    if (out.length === 0 || out[out.length - 2] !== x || out[out.length - 1] !== y) {
+      out.push(x, y);
+    }
+  }
+  return out;
+}
+
+// Rubs out the part of every draft stroke under the eraser of `radius` at `p`, not whole strokes (D-56). A
+// stroke it touches is erased and what is left of it comes back as new strokes in its colour and width.
+export function eraseAt(draft: DrawingDraft, p: Point, radius: number): Rub {
+  const rub: Rub = { erased: [], added: [] };
+  const count = draft.strokes.length;
+  for (let i = 0; i < count; i++) {
+    const s = draft.strokes[i];
+    const pieces = s ? cutStroke(s, p, radius + s.w / 2) : null;
+    if (!s || !pieces) {
+      continue;
+    }
+    draft.strokes[i] = null;
+    rub.erased.push(i);
+    for (const q of pieces) {
+      rub.added.push(draft.strokes.push({ c: s.c, w: s.w, p: q }) - 1);
+    }
+  }
+  return rub;
+}
+
+// Rubs along the eraser's path from `from` to `to`, at steps of at most half the radius so a quick drag leaves
+// no gaps.
+export function eraseAlong(draft: DrawingDraft, from: Point | null, to: Point, radius: number): Rub {
+  const rub: Rub = { erased: [], added: [] };
+  const length = from ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+  const steps = from ? Math.max(1, Math.ceil(length / Math.max(1, radius / 2))) : 1;
+  for (let k = 1; k <= steps; k++) {
+    const at = from ? { x: from.x + ((to.x - from.x) * k) / steps, y: from.y + ((to.y - from.y) * k) / steps } : to;
+    const one = eraseAt(draft, at, radius);
+    for (const i of one.erased) {
+      // A piece cut and rubbed away in the same drag was never more than a moment on the draft.
+      const fresh = rub.added.indexOf(i);
+      if (fresh >= 0) {
+        rub.added.splice(fresh, 1);
+      } else {
+        rub.erased.push(i);
+      }
+    }
+    rub.added.push(...one.added);
+  }
+  return rub;
 }
 
 // Moves the whole draft by (dx, dy), rounded to whole pixels and cut short so it stays on the canvas.

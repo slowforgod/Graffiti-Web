@@ -72,7 +72,7 @@ describe('useDraft', () => {
     expect(result.current.width).toBe(TEST_CONFIG.strokeWidthMin);
   });
 
-  it('draws with the picked pen width and erases as far as half the widest pen (D-51)', () => {
+  it('draws with the picked pen width and erases with its own width, as far as half of it (D-56)', () => {
     const link = new FakeLink();
     vi.spyOn(link, 'connected').mockReturnValue(true);
     const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
@@ -84,11 +84,94 @@ describe('useDraft', () => {
     expect(drawing?.kind === 'DRAWING' && drawing.strokes[0]?.w).toBe(4);
 
     act(() => result.current.setTool('eraser'));
-    // 8px of eraser reach (16 / 2) plus 2px of stroke: 11px away is out of reach, 10px is in.
-    act(() => result.current.pointerDown({ x: 111, y: 100 }));
+    // The eraser starts at the widest: 8px of reach (16 / 2) plus 2px of stroke.
+    expect(result.current.width).toBe(TEST_CONFIG.strokeWidthMax);
+    act(() => result.current.setWidth(6));
+    expect(result.current.width).toBe(6);
+    // 3px of reach plus 2px of stroke: 6px away is out of reach, 5px is in.
+    act(() => result.current.pointerDown({ x: 106, y: 100 }));
+    act(() => result.current.pointerUp());
     expect(drawing?.kind === 'DRAWING' && drawing.strokes[0]).not.toBeNull();
-    act(() => result.current.pointerMove({ x: 110, y: 100 }));
+    act(() => result.current.pointerDown({ x: 105, y: 100 }));
+    act(() => result.current.pointerUp());
     expect(drawing?.kind === 'DRAWING' && drawing.strokes[0]).toBeNull();
+    // The pen kept its own width.
+    act(() => result.current.setTool('pen'));
+    expect(result.current.width).toBe(4);
+  });
+
+  it('relays a cut stroke as an erase and its pieces as new strokes (D-56)', () => {
+    vi.useFakeTimers();
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const sent = vi.spyOn(link, 'send');
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('pen'));
+    act(() => result.current.setWidth(2));
+    act(() => result.current.pointerDown({ x: 100, y: 100 }));
+    act(() => result.current.pointerMove({ x: 200, y: 100 }));
+    act(() => result.current.pointerUp());
+    act(() => vi.advanceTimersByTime(1_000));
+    act(() => result.current.setTool('eraser'));
+    act(() => result.current.setWidth(8));
+    act(() => result.current.pointerDown({ x: 150, y: 100 }));
+    act(() => result.current.pointerUp());
+    act(() => vi.advanceTimersByTime(5_000));
+    vi.useRealTimers();
+
+    const msgs = sent.mock.calls.map((c) => c[1] as { op: string; strokeIndex: number; points?: number[] });
+    expect(msgs.filter((m) => m.op === 'erase').map((m) => m.strokeIndex)).toEqual([0]);
+    expect(msgs.filter((m) => m.op === 'points' && m.strokeIndex > 0).map((m) => [m.strokeIndex, m.points])).toEqual([
+      [1, [100, 100, 145, 100]],
+      [2, [155, 100, 200, 100]],
+    ]);
+  });
+
+  it.each(['pen', 'eraser'] as const)(
+    'undoes the step before a double tap with the %s and leaves no mark of the taps (D-56)',
+    (tool) => {
+      const link = new FakeLink();
+      vi.spyOn(link, 'connected').mockReturnValue(true);
+      const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+      act(() => result.current.setTool('pen'));
+      act(() => result.current.setWidth(2));
+      act(() => result.current.pointerDown({ x: 100, y: 100 }));
+      act(() => result.current.pointerMove({ x: 200, y: 100 }));
+      act(() => result.current.pointerUp());
+      act(() => result.current.pointerDown({ x: 100, y: 200 }));
+      act(() => result.current.pointerUp());
+      const d = result.current.draft;
+      const live = () => (d?.kind === 'DRAWING' ? d.strokes.filter((s) => s !== null).map((s) => s.p) : []);
+
+      act(() => result.current.setTool(tool));
+      // Two taps on the line: the pen leaves dots, the eraser cuts it, until the double tap is seen.
+      for (let i = 0; i < 2; i++) {
+        act(() => result.current.pointerDown({ x: 150, y: 100 }));
+        act(() => result.current.pointerUp());
+      }
+      act(() => result.current.doubleTap());
+
+      expect(live()).toEqual([[100, 100, 200, 100]]);
+      expect(result.current.canRedo).toBe(true);
+      act(() => result.current.redo());
+      expect(live()).toEqual([
+        [100, 100, 200, 100],
+        [100, 200],
+      ]);
+    },
+  );
+
+  it('drops a draft that a double tap started, as if never drawn (D-56)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('pen'));
+    for (let i = 0; i < 2; i++) {
+      act(() => result.current.pointerDown({ x: 150, y: 100 }));
+      act(() => result.current.pointerUp());
+    }
+    act(() => result.current.doubleTap());
+    expect(result.current.draft).toBeNull();
   });
 
   it('undoes and redoes strokes and eraser drags and relays them (D-51)', () => {

@@ -1,13 +1,13 @@
+import type { Rect } from '../canvas/viewport';
 import type { DraftStroke, DrawingDraft } from './draft';
-import { draftBounds, strokeBounds, union } from './draft';
+import { liveStrokes, strokeBounds, union } from './draft';
 
-// One undoable change to a drawing draft: strokes drawn (`add`) or rubbed out (`erase`). `indices` are where
-// the strokes sit in the draft while they are on it; `strokes` are the strokes themselves, kept for bringing
-// them back.
+// One undoable change to a drawing draft: the strokes it took off the draft (`removed`) and the strokes it put
+// on (`added`). A pen stroke only adds; an eraser drag takes strokes off and adds the pieces left of them
+// (D-56). Strokes are kept by identity, so they are found again wherever they sit in the draft.
 interface Step {
-  kind: 'add' | 'erase';
-  indices: number[];
-  strokes: DraftStroke[];
+  removed: DraftStroke[];
+  added: DraftStroke[];
 }
 
 interface Limits {
@@ -18,6 +18,12 @@ interface Limits {
 export interface Change {
   erased: number[];
   added: number[];
+}
+
+// The history at one moment, to go back to it as if nothing had happened since (a double tap, D-56).
+export interface Mark {
+  past: number;
+  future: Step[];
 }
 
 // Undo and redo of a drawing draft (D-51). A stroke brought back is appended as a new stroke, so viewers
@@ -36,18 +42,26 @@ export class DrawHistory {
 
   // A new stroke at `index`. Anything undone before it can no longer be redone.
   drew(draft: DrawingDraft, index: number): void {
-    this.past.push({ kind: 'add', indices: [index], strokes: [draft.strokes[index]!] });
+    this.past.push({ removed: [], added: [draft.strokes[index]!] });
     this.future = [];
   }
 
-  // Strokes the eraser took. One eraser drag is one step: pass `join` for every erase after the first.
-  erased(strokes: DraftStroke[], indices: number[], join: boolean): void {
+  // What the eraser took off and the pieces it left. One eraser drag is one step: pass `join` for every rub
+  // after the first. A piece cut earlier in the same drag and now rubbed away was never there for this step.
+  erased(removed: DraftStroke[], added: DraftStroke[], join: boolean): void {
     const last = this.past.at(-1);
-    if (join && last?.kind === 'erase') {
-      last.indices.push(...indices);
-      last.strokes.push(...strokes);
+    if (join && last) {
+      for (const s of removed) {
+        const fresh = last.added.indexOf(s);
+        if (fresh >= 0) {
+          last.added.splice(fresh, 1);
+        } else {
+          last.removed.push(s);
+        }
+      }
+      last.added.push(...added);
     } else {
-      this.past.push({ kind: 'erase', indices: [...indices], strokes: [...strokes] });
+      this.past.push({ removed: [...removed], added: [...added] });
     }
     this.future = [];
   }
@@ -56,21 +70,13 @@ export class DrawHistory {
   // the right place.
   moved(draft: DrawingDraft, dx: number, dy: number): void {
     const live = new Set(draft.strokes);
-    const kept = new Set([...this.past, ...this.future].flatMap((s) => s.strokes).filter((s) => !live.has(s)));
+    const kept = new Set(
+      [...this.past, ...this.future].flatMap((s) => [...s.removed, ...s.added]).filter((s) => !live.has(s)),
+    );
     for (const s of kept) {
       for (let i = 0; i + 1 < s.p.length; i += 2) {
         s.p[i]! += dx;
         s.p[i + 1]! += dy;
-      }
-    }
-  }
-
-  // The same strokes now sit in a new draft (a moved drawing goes out again, D-11): look up where.
-  reindex(draft: DrawingDraft): void {
-    for (const step of [...this.past, ...this.future]) {
-      const at = step.strokes.map((s) => draft.strokes.indexOf(s));
-      if (at.every((i) => i >= 0)) {
-        step.indices = at;
       }
     }
   }
@@ -83,32 +89,66 @@ export class DrawHistory {
   // Takes back the last step. 'too-big' when bringing strokes back would break the size limit; then nothing
   // changes and the step stays.
   undo(draft: DrawingDraft, limits: Limits): Change | 'too-big' | null {
-    return this.move(this.past, this.future, draft, limits, 'add');
-  }
-
-  redo(draft: DrawingDraft, limits: Limits): Change | 'too-big' | null {
-    return this.move(this.future, this.past, draft, limits, 'erase');
-  }
-
-  // Undoing an `add` and redoing an `erase` take strokes off; the other two bring them back.
-  private move(from: Step[], to: Step[], draft: DrawingDraft, limits: Limits, removes: Step['kind']) {
-    const step = from.at(-1);
+    const step = this.past.at(-1);
     if (!step) {
       return null;
     }
-    if (step.kind === removes) {
-      step.indices.forEach((i) => (draft.strokes[i] = null));
-      from.pop();
-      to.push(step);
-      return { erased: [...step.indices], added: [] };
+    const change = swap(draft, step.added, step.removed, limits);
+    if (change !== 'too-big') {
+      this.future.push(this.past.pop()!);
     }
-    const bounds = step.strokes.reduce((acc, s) => union(acc, strokeBounds(s)), draftBounds(draft));
+    return change;
+  }
+
+  redo(draft: DrawingDraft, limits: Limits): Change | 'too-big' | null {
+    const step = this.future.at(-1);
+    if (!step) {
+      return null;
+    }
+    const change = swap(draft, step.removed, step.added, limits);
+    if (change !== 'too-big') {
+      this.past.push(this.future.pop()!);
+    }
+    return change;
+  }
+
+  mark(): Mark {
+    return { past: this.past.length, future: [...this.future] };
+  }
+
+  // Undoes every step since `mark` and forgets them, and lets the steps that could be redone then be redone
+  // again. The draft goes back to how it was at the mark.
+  rollback(draft: DrawingDraft, mark: Mark): Change {
+    const erased: number[] = [];
+    const added: number[] = [];
+    while (this.past.length > mark.past) {
+      const step = this.past.pop()!;
+      const change = swap(draft, step.added, step.removed, null) as Change;
+      erased.push(...change.erased);
+      added.push(...change.added);
+    }
+    if (this.past.length === mark.past) {
+      this.future = mark.future;
+    }
+    // A stroke brought back by a later step and taken off by an earlier one is not on the draft any more.
+    return { erased, added: added.filter((i) => draft.strokes[i] !== null) };
+  }
+}
+
+// Takes `off` off the draft and appends `on`, unless with `limits` the result would be larger than allowed.
+function swap(draft: DrawingDraft, off: DraftStroke[], on: DraftStroke[], limits: Limits | null): Change | 'too-big' {
+  if (limits && on.length > 0) {
+    const leaving = new Set(off);
+    const bounds = [...liveStrokes(draft).filter((s) => !leaving.has(s)), ...on].reduce<Rect | null>(
+      (acc, s) => union(acc, strokeBounds(s)),
+      null,
+    );
     if (bounds && (bounds.w > limits.maxBbox || bounds.h > limits.maxBbox)) {
       return 'too-big';
     }
-    step.indices = step.strokes.map((s) => draft.strokes.push(s) - 1);
-    from.pop();
-    to.push(step);
-    return { erased: [], added: [...step.indices] };
   }
+  const erased = off.map((s) => draft.strokes.indexOf(s)).filter((i) => i >= 0);
+  erased.forEach((i) => (draft.strokes[i] = null));
+  const added = on.map((s) => draft.strokes.push(s) - 1);
+  return { erased, added };
 }

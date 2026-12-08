@@ -495,6 +495,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
           setStroking(false);
           tools.pointerUp();
         }}
+        onDoubleTap={tools.doubleTap}
         selection={
           mine.open && mine.items ? { items: mine.items, selected: mine.selected, onToggle: mine.toggle } : null
         }

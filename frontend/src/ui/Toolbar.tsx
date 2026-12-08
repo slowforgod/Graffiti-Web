@@ -17,7 +17,7 @@ interface Props {
   draftKind: 'DRAWING' | 'TEXT' | null;
   color: number;
   onColor: (c: number) => void;
-  // The pen's width; the eraser has none (D-51).
+  // The width of the picked tool: the pen's, or the eraser's (D-56).
   width: number;
   onWidth: (w: number) => void;
   // Undo and redo of the drawing draft, next to the width (D-51). Absent means nothing to undo or redo.
@@ -114,7 +114,7 @@ export default function Toolbar(props: Props) {
           ))}
         </div>
       )}
-      {tool === 'pen' && (
+      {(tool === 'pen' || tool === 'eraser') && (
         <label className="toolbar-group width-slider">
           굵기
           <input

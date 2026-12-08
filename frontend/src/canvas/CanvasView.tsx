@@ -6,6 +6,7 @@ import type { Draft } from '../tools/draft';
 import type { Tool } from '../tools/useDraft';
 import CursorLayer from './CursorLayer';
 import type { RemoteCursor } from './cursors';
+import { DoubleTap } from './doubleTap';
 import DoodleShape from './DoodleShape';
 import DraftLayer from './DraftLayer';
 import PaperBackground from './PaperBackground';
@@ -32,6 +33,8 @@ interface Props {
   onDrawStart?: (world: Point, scale: number) => void;
   onDrawMove?: (world: Point, scale: number) => void;
   onDrawEnd?: () => void;
+  // Two quick finger taps with a drawing tool, after the second tap's own draw end (D-56: undo).
+  onDoubleTap?: () => void;
   // The author's doodles, outlined and picked by clicking, while the "내 낙서" panel is open (D-13).
   selection?: Selection | null;
   // A click or tap with the move tool that did not pan, in canvas coordinates (D-50: picks a doodle).
@@ -72,12 +75,14 @@ export default function CanvasView({
   onDrawStart,
   onDrawMove,
   onDrawEnd,
+  onDoubleTap,
   selection = null,
   onPick,
   picked = null,
 }: Props) {
   const pinch = useRef<Pinch | null>(null);
   const drawing = useRef<number | null>(null);
+  const taps = useRef(new DoubleTap());
   const space = useSpaceHeld();
   const pans = tool === 'move' || space;
 
@@ -98,6 +103,11 @@ export default function CanvasView({
   };
 
   const onPointerDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
+    if (e.evt.pointerType !== 'touch' || pans || drawing.current !== null || pinch.current) {
+      taps.current.reset();
+    } else {
+      taps.current.down(e.evt.pointerId, e.evt.timeStamp, e.evt.clientX, e.evt.clientY);
+    }
     if (pans || drawing.current !== null || pinch.current || e.evt.button > 0) {
       return;
     }
@@ -109,6 +119,7 @@ export default function CanvasView({
   };
 
   const onPointerMoveDraw = (e: Konva.KonvaEventObject<PointerEvent>) => {
+    taps.current.move(e.evt.pointerId, e.evt.clientX, e.evt.clientY);
     if (drawing.current === null || e.evt.pointerId !== drawing.current) {
       return;
     }
@@ -146,6 +157,7 @@ export default function CanvasView({
     }
     e.evt.preventDefault();
     // A second finger ends the stroke in progress: two fingers always move the view.
+    taps.current.reset();
     endDraw();
     stage.stopDrag();
     const box = stage.container().getBoundingClientRect();
@@ -161,6 +173,18 @@ export default function CanvasView({
     const scale = clampScale(viewport.scale * (now.distance / last.distance), config);
     const moved = { scale, x: now.center.x - anchor.x * scale, y: now.center.y - anchor.y * scale };
     onViewportChange(clampPosition(moved, size, config));
+  };
+
+  const onPointerUp = (e: Konva.KonvaEventObject<PointerEvent>) => {
+    endDraw();
+    if (e.evt.pointerType === 'touch' && taps.current.up(e.evt.pointerId, e.evt.timeStamp)) {
+      onDoubleTap?.();
+    }
+  };
+
+  const onPointerGone = () => {
+    endDraw();
+    taps.current.abort();
   };
 
   // Konva sends no click after a drag, so a pan never picks.
@@ -197,9 +221,9 @@ export default function CanvasView({
       onWheel={onWheel}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMoveDraw}
-      onPointerUp={endDraw}
-      onPointerCancel={endDraw}
-      onPointerLeave={endDraw}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerGone}
+      onPointerLeave={onPointerGone}
       onDragMove={onDragMove}
       onTouchMove={onTouchMove}
       onMouseMove={onMouseMove}

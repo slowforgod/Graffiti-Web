@@ -236,7 +236,7 @@
 `/app/draft` (05-draft)
 ```json
 { "pageId": "12", "draftId": "uuid", "op": "points", "strokeIndex": 0, "c": 3, "w": 8, "points": [1200,340,1203,342] }
-{ "pageId": "12", "draftId": "uuid", "op": "erase",  "strokeIndex": 2 }      // 초안 편집 중 지우개, 획을 통째로
+{ "pageId": "12", "draftId": "uuid", "op": "erase",  "strokeIndex": 2 }      // 지우개·되돌리기로 획을 없앰. 부분 지우기는 erase + 남은 조각을 새 획 points로 (D-56)
 { "pageId": "12", "draftId": "uuid", "op": "text",   "bbox": { "x": 1500, "y": 900, "w": 52, "h": 34 } }
 { "pageId": "12", "draftId": "uuid", "op": "cancel" }
 ```

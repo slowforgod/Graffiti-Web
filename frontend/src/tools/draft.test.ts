@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   draftBounds,
+  cutStroke,
+  eraseAlong,
   eraseAt,
   extendStroke,
   isEmpty,
@@ -41,19 +43,69 @@ describe('drawing drafts', () => {
     expect(extendStroke(d, i, { x: 7680, y: 4319 }, LIMITS)).toBe('outside');
   });
 
-  it('erases every touched stroke whole and keeps the other indices', () => {
+  it('rubs out only the part under the eraser and keeps the rest as new strokes (D-56)', () => {
+    const d = newDrawing('a');
+    startStroke(d, { x: 0, y: 0 }, 3, 2, LIMITS);
+    extendStroke(d, 0, { x: 100, y: 0 }, LIMITS);
+    startStroke(d, { x: 0, y: 50 }, 0, 2, LIMITS);
+
+    // Radius 4 plus half the width 1: the line is cut 5px either side of x = 50.
+    expect(eraseAt(d, { x: 50, y: 0 }, 4)).toEqual({ erased: [0], added: [2, 3] });
+    expect(d.strokes[0]).toBeNull();
+    expect(liveStrokes(d)).toEqual([
+      { c: 0, w: 2, p: [0, 50] },
+      { c: 3, w: 2, p: [0, 0, 45, 0] },
+      { c: 3, w: 2, p: [55, 0, 100, 0] },
+    ]);
+    expect(eraseAt(d, { x: 300, y: 300 }, 3)).toEqual({ erased: [], added: [] });
+  });
+
+  it('erases a dot or a piece wholly under the eraser without leaving pieces', () => {
+    const d = newDrawing('a');
+    startStroke(d, { x: 0, y: 50 }, 0, 2, LIMITS);
+    startStroke(d, { x: 10, y: 0 }, 0, 2, LIMITS);
+    extendStroke(d, 1, { x: 14, y: 0 }, LIMITS);
+
+    expect(eraseAt(d, { x: 0, y: 50 }, 1)).toEqual({ erased: [0], added: [] });
+    expect(eraseAt(d, { x: 12, y: 0 }, 4)).toEqual({ erased: [1], added: [] });
+    expect(isEmpty(d)).toBe(true);
+  });
+
+  it('cuts at the eraser edge in the middle of a segment and on bends, in whole pixels', () => {
+    // An L: down then right, rubbed at its corner.
+    expect(cutStroke({ c: 0, w: 2, p: [0, 0, 0, 40, 40, 40] }, { x: 0, y: 40 }, 10)).toEqual([
+      [0, 0, 0, 30],
+      [10, 40, 40, 40],
+    ]);
+    // A diagonal cut lands on rounded points.
+    expect(cutStroke({ c: 0, w: 2, p: [0, 0, 30, 30] }, { x: 15, y: 15 }, 5)).toEqual([
+      [0, 0, 11, 11],
+      [19, 19, 30, 30],
+    ]);
+    expect(cutStroke({ c: 0, w: 2, p: [0, 0, 30, 0] }, { x: 15, y: 20 }, 5)).toBeNull();
+  });
+
+  it('rubs along the whole path of a quick drag, not just where the pointer was seen', () => {
+    const d = newDrawing('a');
+    for (const x of [20, 40, 60]) {
+      startStroke(d, { x, y: 0 }, 0, 2, LIMITS);
+      extendStroke(d, d.strokes.length - 1, { x, y: 100 }, LIMITS);
+    }
+    const rub = eraseAlong(d, { x: 0, y: 50 }, { x: 80, y: 50 }, 4);
+    expect(rub.erased).toEqual([0, 1, 2]);
+    expect(liveStrokes(d)).toHaveLength(6);
+    expect(liveStrokes(d).every((s) => s.p[1] === 0 || s.p[3] === 100)).toBe(true);
+  });
+
+  it('leaves out of a drag the pieces it cut and then rubbed away itself', () => {
     const d = newDrawing('a');
     startStroke(d, { x: 0, y: 0 }, 0, 2, LIMITS);
     extendStroke(d, 0, { x: 100, y: 0 }, LIMITS);
-    startStroke(d, { x: 0, y: 50 }, 0, 2, LIMITS);
-    startStroke(d, { x: 50, y: 6 }, 0, 4, LIMITS);
-
-    expect(eraseAt(d, { x: 50, y: 4 }, 3)).toEqual([0, 2]);
-    expect(d.strokes[0]).toBeNull();
-    expect(liveStrokes(d)).toEqual([{ c: 0, w: 2, p: [0, 50] }]);
-    expect(eraseAt(d, { x: 300, y: 300 }, 3)).toEqual([]);
-    eraseAt(d, { x: 0, y: 50 }, 1);
-    expect(isEmpty(d)).toBe(true);
+    // The drag starts where the event before already rubbed, so its first rub is one step (2px) further on.
+    const rub = eraseAlong(d, { x: 50, y: 0 }, { x: 100, y: 0 }, 4);
+    expect(rub.erased).toEqual([0]);
+    expect(rub.added.map((i) => d.strokes[i]!.p)).toEqual([[0, 0, 47, 0]]);
+    expect(liveStrokes(d)).toEqual([{ c: 0, w: 2, p: [0, 0, 47, 0] }]);
   });
 
   it('measures a stroke like the server footprint: half the width on every side', () => {
