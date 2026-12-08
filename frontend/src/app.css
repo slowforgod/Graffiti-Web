@@ -241,10 +241,15 @@ body {
   border-radius: 8px;
 }
 
-.minimap {
+.minimap-box {
   position: fixed;
   right: 12px;
   bottom: 12px;
+  z-index: 10;
+}
+
+.minimap {
+  position: relative;
   width: 160px;
   height: 90px;
   background: #fff;
@@ -252,6 +257,39 @@ body {
   border-radius: 4px;
   overflow: hidden;
   z-index: 10;
+}
+
+/* Folds the minimap (D-53): a small button on its top left corner, or alone in its place. */
+.minimap-toggle {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 11;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #b0b7c3;
+  border-radius: 50%;
+  background: #fff;
+  color: #263238;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.minimap-toggle.folded {
+  position: fixed;
+  top: auto;
+  left: auto;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
 }
 
 .minimap canvas {
@@ -288,6 +326,8 @@ body {
 
 .toolbar-group {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 4px;
 }
@@ -440,6 +480,20 @@ body {
 @media (max-width: 720px) {
   .status-bar {
     top: 48px;
+  }
+
+  /* On a phone the toolbar takes the whole width and the colours wrap inside it. The minimap moves
+     to the top right, under the status bar, and starts folded (D-53). */
+  .toolbar {
+    bottom: 8px;
+    max-width: calc(100vw - 16px);
+  }
+
+  .minimap-box,
+  .minimap-toggle.folded {
+    top: 132px;
+    right: 12px;
+    bottom: auto;
   }
 
   .turn-warning {
