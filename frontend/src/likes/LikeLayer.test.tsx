@@ -10,8 +10,8 @@ function drawing(id: string, likes?: number): Doodle {
 const viewport = { x: 0, y: 0, scale: 1 };
 const size = { width: 1920, height: 1080 };
 
-describe('LikeLayer (D-49)', () => {
-  it('shows 👍 with its count under each doodle and marks the ones I like', () => {
+describe('LikeLayer (D-49, D-50)', () => {
+  it('shows the count left of ❤️ under each liked doodle and marks the ones I like', () => {
     const onToggle = vi.fn();
     render(
       <LikeLayer
@@ -24,24 +24,38 @@ describe('LikeLayer (D-49)', () => {
     );
 
     const mine = screen.getByRole('button', { name: '좋아요 취소' });
-    expect(mine).toHaveTextContent('👍3');
+    expect(mine).toHaveTextContent(/^3❤️$/);
     expect(mine).toHaveAttribute('aria-pressed', 'true');
     expect(mine.style.left).toBe('100px');
     expect(mine.style.top).toBe('142px');
-    const other = screen.getByRole('button', { name: '좋아요' });
-    expect(other).toHaveTextContent(/^👍$/);
+    // Nobody liked 2 and it is not picked: no button.
+    expect(screen.getAllByRole('button')).toHaveLength(1);
 
-    fireEvent.click(other);
+    fireEvent.click(mine);
+    expect(onToggle).toHaveBeenCalledWith('1');
+  });
+
+  it('shows a button on the picked doodle even with no likes', () => {
+    const onToggle = vi.fn();
+    render(
+      <LikeLayer doodles={[drawing('2')]} viewport={viewport} screen={size} liked={new Set()} pickedId="2" onToggle={onToggle} />,
+    );
+    const button = screen.getByRole('button', { name: '좋아요' });
+    expect(button).toHaveTextContent(/^❤️$/);
+    fireEvent.click(button);
     expect(onToggle).toHaveBeenCalledWith('2');
   });
 
-  it('shows only liked doodles, without a button to press, to someone who may not like', () => {
-    render(<LikeLayer doodles={[drawing('1', 2), drawing('2', 0)]} viewport={viewport} screen={size} liked={new Set()} />);
+  it('sends someone signed out to login, and shows only the count to someone who may not like', () => {
+    const onLogin = vi.fn();
+    const { rerender } = render(
+      <LikeLayer doodles={[drawing('1', 2)]} viewport={viewport} screen={size} liked={new Set()} onLogin={onLogin} />,
+    );
+    fireEvent.click(screen.getByRole('button'));
+    expect(onLogin).toHaveBeenCalled();
 
-    const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toBeDisabled();
-    expect(buttons[0]).toHaveTextContent('2');
+    rerender(<LikeLayer doodles={[drawing('1', 2)]} viewport={viewport} screen={size} liked={new Set()} />);
+    expect(screen.getByRole('button')).toBeDisabled();
   });
 
   it('hides when zoomed far out and leaves out doodles off the screen', () => {

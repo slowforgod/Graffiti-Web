@@ -36,6 +36,15 @@ class LikeQuery {
             WHERE l.user_id = :userId AND d.page_id = :pageId AND d.status = 'PUBLISHED'
             ORDER BY l.doodle_id""";
 
+    // Most liked first; ties go to the older doodle. Only doodles someone liked (D-50).
+    private static final String TOP = """
+            SELECT d.id, d.kind, d.bbox_x, d.bbox_y, d.bbox_w, d.bbox_h, d.payload, COUNT(*) AS likes
+            FROM doodle_like l JOIN doodle d ON d.id = l.doodle_id
+            WHERE d.page_id = :pageId AND d.status = 'PUBLISHED'
+            GROUP BY d.id, d.kind, d.bbox_x, d.bbox_y, d.bbox_w, d.bbox_h, d.payload
+            ORDER BY likes DESC, d.id ASC
+            LIMIT :limit""";
+
     private static final String CHUNKS = """
             SELECT chunk_index FROM doodle_chunk WHERE doodle_id = :doodleId ORDER BY chunk_index""";
 
@@ -71,6 +80,13 @@ class LikeQuery {
     /** The doodles on the canvas of {@code pageId} that {@code userId} likes. */
     List<Long> mine(long userId, long pageId) {
         return jdbc.queryForList(MINE, Map.of("userId", userId, "pageId", pageId), Long.class);
+    }
+
+    /** The {@code limit} most liked doodles on the canvas of {@code pageId}, in the chunk lookup's row shape. */
+    List<ChunkDoodleQuery.Row> top(long pageId, int limit) {
+        return jdbc.query(TOP, Map.of("pageId", pageId, "limit", limit), (rs, n) -> new ChunkDoodleQuery.Row(
+                rs.getLong("id"), rs.getString("kind"), rs.getInt("bbox_x"), rs.getInt("bbox_y"),
+                rs.getInt("bbox_w"), rs.getInt("bbox_h"), rs.getString("payload"), rs.getInt("likes")));
     }
 
     List<Integer> chunks(long doodleId) {

@@ -1,9 +1,9 @@
 import type { Doodle } from '../canvas/doodles';
 import type { Size, Viewport } from '../canvas/viewport';
 
-// Below this zoom the 👍 buttons are not shown: the doodles are too small to tell apart.
+// Below this zoom the ❤️ buttons are not shown: the doodles are too small to tell apart.
 export const LIKE_MIN_SCALE = 0.5;
-// Room a 👍 button takes on screen, to leave out those that are off it.
+// Room a ❤️ button takes on screen, to leave out those that are off it.
 const BUTTON_W = 64;
 const BUTTON_H = 24;
 // Gap between the doodle's box and its button.
@@ -14,21 +14,26 @@ interface Props {
   viewport: Viewport;
   screen: Size;
   liked: ReadonlySet<string>;
-  // Absent when the viewer may not like (signed out, consent missing, banned): the counts still show.
+  // The doodle clicked with the move tool: it shows its button even with no likes (D-50).
+  pickedId?: string | null;
+  // Liking for someone who may like; logging in for someone signed out. Neither: the button only shows the count.
   onToggle?: (id: string) => void;
+  onLogin?: () => void;
   // While a pen stroke or another tool is in use the pointer passes through to the canvas.
   passThrough?: boolean;
 }
 
-// 👍 and its count just under the bottom left corner of each doodle on screen (D-49), at the same size at
-// every zoom. Someone who may like sees it on every doodle; others only where someone liked it.
-export default function LikeLayer({ doodles, viewport, screen, liked, onToggle, passThrough }: Props) {
+// The likes of each doodle just under the bottom left corner of its box, at the same size at every zoom:
+// the count, then ❤️ (D-49, D-50). A doodle nobody liked shows one only while it is picked.
+export default function LikeLayer(props: Props) {
+  const { doodles, viewport, screen, liked, pickedId = null, onToggle, onLogin, passThrough } = props;
   if (viewport.scale < LIKE_MIN_SCALE) {
     return null;
   }
+  const press = onToggle ?? (onLogin ? () => onLogin() : undefined);
   const buttons = doodles.flatMap((d) => {
     const likes = d.likes ?? 0;
-    if (!onToggle && likes === 0) {
+    if (likes === 0 && d.id !== pickedId) {
       return [];
     }
     const left = d.bbox.x * viewport.scale + viewport.x;
@@ -46,11 +51,11 @@ export default function LikeLayer({ doodles, viewport, screen, liked, onToggle, 
         aria-label={mine ? '좋아요 취소' : '좋아요'}
         aria-pressed={mine}
         title={onToggle ? undefined : '로그인하면 좋아요를 누를 수 있어요'}
-        disabled={!onToggle}
-        onClick={() => onToggle?.(d.id)}
+        disabled={!press}
+        onClick={() => press?.(d.id)}
       >
-        <span aria-hidden="true">👍</span>
         {likes > 0 && <span className="like-count">{likes}</span>}
+        <span aria-hidden="true">❤️</span>
       </button>,
     ];
   });

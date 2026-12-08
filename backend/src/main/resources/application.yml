@@ -117,6 +117,7 @@ graffiti:
     max-chunks: 144
     max-batch-delete: 50
     admin-page-size-max: 100
+    top-liked: 5   # "공감 많이 받은 낙서" list length (D-50)
   moderation:
     timeout: 5s
     # A doodle only stubs looked at (no real check yet) is HELD for an admin, never published as if checked.

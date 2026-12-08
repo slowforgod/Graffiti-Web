@@ -42,9 +42,86 @@ body {
   border-radius: 8px;
 }
 
-.app-header .admin-menu-button {
+/* Login and logout at the top right, the admin button before them (D-50). */
+.app-header .header-right {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header .admin-menu-button {
   background: rgba(255, 255, 255, 0.9);
+}
+
+/* "공감 많이 받은 낙서": a button next to the title and a tab that opens below it (D-50). */
+.top-liked {
+  position: relative;
+}
+
+.top-liked-button {
+  padding: 6px 12px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+}
+
+.top-liked-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.top-liked-note {
+  margin: 4px;
+  font-size: 13px;
+  color: #546e7a;
+}
+
+.top-liked-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.top-liked-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.top-liked-item:hover {
+  border-color: #e0e0e0;
+  background: #fafafa;
+}
+
+.top-liked-rank {
+  width: 16px;
+  font-weight: 700;
+}
+
+.top-liked-count {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c62828;
 }
 
 /* Buttons that show one picture from frontend/icons. Off ones fade (the "내 낙서" icons with nothing picked). */
@@ -573,7 +650,7 @@ body {
   outline: 2px solid #3949ab;
 }
 
-/* 👍 under each doodle (D-49): the same size at every zoom, like a messenger reaction. */
+/* ❤️ under a liked or picked doodle (D-49, D-50): the same size at every zoom, like a messenger reaction. */
 .like-button {
   position: fixed;
   z-index: 9;
@@ -592,9 +669,9 @@ body {
 }
 
 .like-button.liked {
-  border-color: #1e88e5;
-  background: #e3f2fd;
-  color: #1565c0;
+  border-color: #e57373;
+  background: #ffebee;
+  color: #c62828;
 }
 
 .like-button:disabled {
@@ -604,4 +681,12 @@ body {
 
 .like-count {
   font-weight: 600;
+}
+
+/* ↶ ↷ next to the pen width (D-51). */
+.history-button {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  color: #263238;
 }

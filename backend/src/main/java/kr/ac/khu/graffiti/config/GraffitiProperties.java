@@ -152,7 +152,8 @@ public record GraffitiProperties(
     public record Query(
             @Positive int maxChunks,
             @Positive int maxBatchDelete,
-            @Positive int adminPageSizeMax) {
+            @Positive int adminPageSizeMax,
+            @Positive int topLiked) {
     }
 
     /**

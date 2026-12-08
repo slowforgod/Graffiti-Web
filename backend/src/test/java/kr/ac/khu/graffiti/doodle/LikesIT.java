@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.servlet.http.Cookie;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -99,6 +100,53 @@ class LikesIT extends WebIntegrationTest {
     }
 
     @Test
+    void theTopListHasTheMostLikedDoodlesFirstUpToFiveAndNoneWithoutLikes() throws Exception {
+        List<Long> others = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            others.add(publish(author, ACROSS));
+        }
+        // doodle: 3 likes; others[0]: 2; others[1..4]: 1 each; others[5]: none.
+        User third = newUser();
+        like(fan);
+        like(author);
+        like(third);
+        likeAs(fan, others.get(0));
+        likeAs(third, others.get(0));
+        for (int i = 1; i <= 4; i++) {
+            likeAs(fan, others.get(i));
+        }
+        // Taken off the canvas: left out even with likes.
+        long removed = publish(author, ACROSS);
+        likeAs(fan, removed);
+        likeAs(third, removed);
+        likeAs(author, removed);
+        likeAs(other(), removed);
+        jdbc.update("UPDATE doodle SET status = 'DELETED' WHERE id = ?", removed);
+
+        mvc.perform(get("/api/pages/{p}/doodles/top", page.id()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pageId").value(Long.toString(page.id())))
+                .andExpect(jsonPath("$.doodles.length()").value(5))
+                .andExpect(jsonPath("$.doodles[0].id").value(Long.toString(doodle)))
+                .andExpect(jsonPath("$.doodles[0].likes").value(3))
+                .andExpect(jsonPath("$.doodles[0].payload.strokes").exists())
+                .andExpect(jsonPath("$.doodles[1].id").value(Long.toString(others.get(0))))
+                .andExpect(jsonPath("$.doodles[1].likes").value(2))
+                // Ties go to the older doodle.
+                .andExpect(jsonPath("$.doodles[2].id").value(Long.toString(others.get(1))))
+                .andExpect(jsonPath("$.doodles[4].id").value(Long.toString(others.get(3))))
+                .andExpect(jsonPath("$.doodles[0].author").doesNotExist());
+        mvc.perform(get("/api/pages/{p}/doodles/top", page.id() + 1000))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.error.code").value("PAGE_ENDED"));
+    }
+
+    @Test
+    void theTopListIsEmptyWithoutLikes() throws Exception {
+        mvc.perform(get("/api/pages/{p}/doodles/top", page.id()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.doodles").isEmpty());
+    }
+
+    @Test
     void unlikeTakesTheLikeBack() throws Exception {
         like(fan).andExpect(status().isOk());
 
@@ -161,6 +209,15 @@ class LikesIT extends WebIntegrationTest {
 
     private ResultActions like(User user) throws Exception {
         return mvc.perform(withCsrf(put("/api/doodles/{id}/like", doodle)).with(authentication(session(user))));
+    }
+
+    private void likeAs(User user, long id) throws Exception {
+        mvc.perform(withCsrf(put("/api/doodles/{id}/like", id)).with(authentication(session(user))))
+                .andExpect(status().isOk());
+    }
+
+    private User other() {
+        return newUser();
     }
 
     private ResultActions unlike(User user) throws Exception {
