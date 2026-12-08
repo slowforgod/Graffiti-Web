@@ -58,11 +58,23 @@ describe('LikeLayer (D-49, D-50)', () => {
     expect(screen.getByRole('button')).toBeDisabled();
   });
 
-  it('hides when zoomed far out and leaves out doodles off the screen', () => {
+  it('shows only the picked doodle when zoomed far out and leaves out doodles off the screen', () => {
     const { rerender } = render(
       <LikeLayer doodles={[drawing('1', 1)]} viewport={{ x: 0, y: 0, scale: 0.4 }} screen={size} liked={new Set()} />,
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    rerender(
+      <LikeLayer
+        doodles={[drawing('1', 1), drawing('2', 4)]}
+        viewport={{ x: 0, y: 0, scale: 0.25 }}
+        screen={size}
+        liked={new Set()}
+        pickedId="1"
+      />,
+    );
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button')).toHaveTextContent(/^1❤️$/);
 
     rerender(
       <LikeLayer doodles={[drawing('1', 1)]} viewport={{ x: -5000, y: 0, scale: 1 }} screen={size} liked={new Set()} />,
