@@ -33,7 +33,7 @@ class AdminDoodleQuery {
 
     record Row(long id, long pageId, boolean pageEnded, String kind, int x, int y, int w, int h, String payload,
             String status, String moderationState, String moderationDetail, Instant submittedAt, long authorId,
-            String nickname, String email) {
+            String nickname, String email, long likes) {
     }
 
     record Stored(long id, long pageId, long authorId, String kind, String status, int x, int y, int w, int h,
@@ -47,7 +47,8 @@ class AdminDoodleQuery {
     private static final String LIST = """
             SELECT d.id, d.page_id, p.status = 'ENDED' AS page_ended, d.kind, d.bbox_x, d.bbox_y, d.bbox_w,
                    d.bbox_h, d.payload, d.status, d.moderation_state, d.moderation_detail, d.submitted_at,
-                   u.id AS author_id, u.nickname, u.email
+                   u.id AS author_id, u.nickname, u.email,
+                   (SELECT COUNT(*) FROM doodle_like l WHERE l.doodle_id = d.id) AS likes
             FROM doodle d JOIN users u ON u.id = d.author_id JOIN page p ON p.id = d.page_id
             WHERE %s ORDER BY d.submitted_at %s, d.id %s LIMIT :limit OFFSET :offset""";
 
@@ -77,7 +78,7 @@ class AdminDoodleQuery {
                 rs.getInt("bbox_w"), rs.getInt("bbox_h"), rs.getString("payload"), rs.getString("status"),
                 rs.getString("moderation_state"), rs.getString("moderation_detail"),
                 instant(rs.getObject("submitted_at", LocalDateTime.class)), rs.getLong("author_id"),
-                rs.getString("nickname"), rs.getString("email")));
+                rs.getString("nickname"), rs.getString("email"), rs.getLong("likes")));
     }
 
     long count(Filter filter) {

@@ -31,7 +31,7 @@ class AdminDoodleController {
 
     record ReviewDoodle(String id, String pageId, boolean pageEnded, String kind, Bbox bbox,
             @JsonRawValue String payload, String status, String moderationState,
-            @JsonRawValue String moderationDetail, Instant submittedAt, Author author) {
+            @JsonRawValue String moderationDetail, Instant submittedAt, Author author, long likes) {
     }
 
     record Doodle(String id, String kind, Bbox bbox, @JsonRawValue String payload) {
@@ -67,7 +67,7 @@ class AdminDoodleController {
                 .map(r -> new ReviewDoodle(Long.toString(r.id()), Long.toString(r.pageId()), r.pageEnded(), r.kind(),
                         new Bbox(r.x(), r.y(), r.w(), r.h()), r.payload(), r.status(), r.moderationState(),
                         r.moderationDetail(), r.submittedAt(),
-                        new Author(Long.toString(r.authorId()), r.nickname(), r.email())))
+                        new Author(Long.toString(r.authorId()), r.nickname(), r.email()), r.likes()))
                 .toList();
         return new Page<>(items, page, size, query.count(filter));
     }

@@ -160,6 +160,56 @@ describe('AdminScreen', () => {
     await act(async () => screen.getByRole('button', { name: '거부' }).click());
     expect(await screen.findByText('게시된 뒤 관리자가 내림')).toBeInTheDocument();
   });
+
+  it('loads every page of a long list and shows the likes of published doodles', async () => {
+    const passed = Array.from({ length: 130 }, (_, i) => ({ ...item(String(100 + i), 'PUBLISHED', false, 'PASSED'), likes: i === 0 ? 3 : 0 }));
+    route({
+      '/api/admin/doodles?moderation=HELD': () => reply({ items: [], page: 0, size: 100, total: 0 }),
+      '/api/admin/doodles?moderation=PASSED&page=0&size=100': () =>
+        reply({ items: passed.slice(0, 100), page: 0, size: 100, total: 130 }),
+      '/api/admin/doodles?moderation=PASSED&page=1&size=100': () =>
+        reply({ items: passed.slice(100), page: 1, size: 100, total: 130 }),
+      '/api/pages/current': () => reply({ config: TEST_CONFIG }),
+    });
+    await act(async () => {
+      render(<AdminScreen me={admin} />);
+    });
+
+    await act(async () => screen.getByRole('button', { name: '통과 게시' }).click());
+    const list = await screen.findByRole('list', { name: '낙서 목록' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(130));
+    expect(screen.getByText('130개')).toBeInTheDocument();
+    const first = within(list).getAllByRole('listitem')[0]!;
+    expect(within(first).getByText('3 ❤️')).toBeInTheDocument();
+    expect(within(within(list).getAllByRole('listitem')[1]!).getByText('0 ❤️')).toBeInTheDocument();
+  });
+
+  it('loads every page of the action log', async () => {
+    const log = Array.from({ length: 120 }, (_, i) => ({
+      id: String(i + 1),
+      actorType: 'ADMIN',
+      actorId: '1',
+      action: 'REJECT',
+      targetDoodleId: String(i + 1),
+      targetUserId: null,
+      reason: null,
+      detail: null,
+      createdAt: '2026-10-21T00:00:00Z',
+    }));
+    route({
+      '/api/admin/doodles?moderation=HELD': () => reply({ items: [], page: 0, size: 100, total: 0 }),
+      '/api/admin/actions?page=0&size=100': () => reply({ items: log.slice(0, 100), page: 0, size: 100, total: 120 }),
+      '/api/admin/actions?page=1&size=100': () => reply({ items: log.slice(100), page: 1, size: 100, total: 120 }),
+      '/api/pages/current': () => reply({ config: TEST_CONFIG }),
+    });
+    await act(async () => {
+      render(<AdminScreen me={admin} />);
+    });
+
+    await act(async () => screen.getByRole('button', { name: '조치 기록' }).click());
+    const logList = await screen.findByRole('list', { name: '조치 기록' });
+    await waitFor(() => expect(within(logList).getAllByRole('listitem')).toHaveLength(120));
+  });
 });
 
 describe('describeChecks', () => {
