@@ -111,6 +111,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 12. **완료 상태는 4가지로 보고한다**: `DONE` / `DONE_WITH_CONCERNS`(우려 목록 포함) / `BLOCKED`(무엇이 막혔고 무엇이 필요한지) / `NEEDS_CONTEXT`(무엇을 모르는지).
 13. **결정은 스스로 바꾸지 않는다.** 결정과 다르게 가야 하면 멈추고 보고한다. 팀이 합의하면 `docs/DECISIONS.md`에 새 항목을 추가하고 기존 항목은 `SUPERSEDED`로 표시한다.
 14. **명령어, 커버리지 목표, 배포 설정은 이 파일 §2에** 둔다. 바뀌면 여기를 갱신한다.
+15. **PR과 머지는 Claude가 한다** (현 지시, 2026-12-09). 모든 작업은 Claude가 PR을 열고, CI가 통과하면 사람을 기다리지 않고 Claude가 "Rebase and merge"로 머지한다(D-41). 머지 전에 PR 브랜치가 최신 `main` 위에 있는지 확인한다. 충돌이 나면 **최근 지침**(번호가 큰 D-xx, 최근 명세 변경)을 기준으로 풀되, 앞서 머지된 기능도 지우지 않고 함께 살린다. force push는 하지 않으므로 리베이스한 브랜치는 새 이름(`-v2`, `-v3` …)으로 올리고, 이전 PR은 새 PR 링크를 남기고 닫는다. 충돌을 풀었으면 어느 파일을 어떻게 풀었는지 PR 본문과 사용자 보고에 적는다. 다른 스레드가 같은 PR을 다루고 있으면 한 곳에서만 푸시한다.
 
 ## 7. 코드 규칙
 - 백엔드는 기능별 패키지(`auth`, `user`, `page`, `doodle`, `moderation`, `realtime`, `admin`, `common`, `config`). 순수 로직은 Spring 의존 없는 클래스로 만들고 단위 테스트한다.
@@ -132,7 +133,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 | 동작을 확인하고 버그를 찾는다 | `/gf-qa NN` (보고만: `report-only`) |
 | 에러, 테스트 실패, 이상 동작 | `/gf-investigate` (직접 고치지 말 것) |
 | 배포 전 보안 점검 | `/gf-security` |
-| PR을 만든다 | `/gf-ship` (사용자가 직접 호출) |
+| PR을 만든다 | `/gf-ship` (사용자가 직접 호출). 사용자가 부르지 않아도 Claude가 PR을 열고 머지한다(§6-15) |
 | 배포 후 확인 | `/gf-deploy-check` (사용자가 직접 호출) |
 | 작업 저장, 이어받기 | `/gf-handoff save` / `load` |
 
