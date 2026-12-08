@@ -4,6 +4,7 @@
 - **승인자**: 현 (slowforgod) / 승인일: 2026-10-22 (standing 지시 "승인 받지말고 다 해"에 따라 결정 필요 1~6은 추천안으로 확정)
 - **브랜치**: `feat/05-draft`
 - **선행 명세**: 04
+- **변경 5** (2026-12-08, 현 요청, D-56, 브랜치 `feat/05-partial-eraser-double-tap`): 아래 "변경 5" 절
 - **변경 1** (2026-10-29, 현 요청, 승인자 현, 브랜치 `feat/05-toolbar-eraser-width`, MERGED PR #74): 아래 "변경 1" 절
 
 ## 1. 왜 (Why)
@@ -240,7 +241,17 @@ PR revert. DB 변경 없음. 프론트는 04의 보기 전용 화면으로 돌�
 
 ## 변경 4 (2026-12-08, 현 요청, D-51)
 - 펜·지우개를 고르면 굵기 옆에 되돌리기(왼쪽 화살표)·다시 하기(오른쪽 화살표)(`tools/history.ts`). 획 하나, 지우개 한 번 끌기가 한 단계. 되살린 획은 새 획 번호로 `points`, 없앤 획은 `erase`로 중계
-- 지우개에는 굵기가 없다. 닿는 거리는 `strokeWidthMax / 2`
+- ~~지우개에는 굵기가 없다. 닿는 거리는 `strokeWidthMax / 2`~~ (변경 5가 대체)
+
+## 변경 5 (2026-12-08, 현 요청, D-56)
+- 지우개는 지나간 부분만 지운다(`tools/draft.ts` `cutStroke`·`eraseAlong`). 잘린 획은 `erase`, 남은 조각은 새 획 번호로 `points`. 자르는 거리는 지우개 반지름 + 획 굵기 절반, 자른 자리는 정수 px
+- 지우개 굵기 슬라이더가 다시 생긴다. 펜과 따로 기억하고 처음 값은 `strokeWidthMax`
+- 펜·지우개에서 손가락으로 빠르게 두 번 탭하면 한 단계 되돌리기(`canvas/doubleTap.ts`, `DrawHistory.mark`·`rollback`). 탭 자체가 남긴 것은 없던 일로 한다
+- [x] C5-1: 지우개가 지나간 부분만 사라지고 나머지는 같은 색·굵기로 남는다 (`draft.test`)
+- [x] C5-2: 잘린 획은 `erase`, 조각은 `points`로 중계된다 (`useDraft.test`)
+- [x] C5-3: 한 번 끌기로 자른 것을 되돌리면 원래 획 하나로 돌아온다 (`history.test`)
+- [x] C5-4: 지우개 굵기 슬라이더가 있고 펜과 따로 기억한다 (`Toolbar.test`, `useDraft.test`)
+- [x] C5-5: 두 번 탭은 탭 흔적 없이 그 앞 단계를 되돌리고, 다시 하기로 되살릴 수 있다 (`doubleTap.test`, `useDraft.test`)
 
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-22 자체 리뷰 (전체 diff)

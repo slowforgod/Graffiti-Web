@@ -89,14 +89,17 @@ describe('Toolbar', () => {
     expect(onWidth).toHaveBeenCalledWith(11);
   });
 
-  it('shows no width slider for moving, text or the eraser (D-51)', () => {
+  it('shows no width slider for moving or text', () => {
     show('ok', null, 'text');
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
   });
 
-  it('gives the eraser no width', () => {
-    show('ok', 'DRAWING', 'eraser');
-    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+  it('gives the eraser a width slider of its own (D-56)', () => {
+    const { onWidth } = show('ok', 'DRAWING', 'eraser');
+    const slider = screen.getByRole('slider');
+    expect(slider).toHaveValue('4');
+    fireEvent.change(slider, { target: { value: '6' } });
+    expect(onWidth).toHaveBeenCalledWith(6);
   });
 
   it.each<Tool>(['pen', 'eraser'])('puts undo and redo next to the width with the %s (D-51)', async (tool) => {
