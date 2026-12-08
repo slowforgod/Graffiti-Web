@@ -17,9 +17,12 @@ interface Props {
   draftKind: 'DRAWING' | 'TEXT' | null;
   color: number;
   onColor: (c: number) => void;
-  // The width of the pen or the eraser, whichever is picked.
+  // The pen's width; the eraser has none (D-51).
   width: number;
   onWidth: (w: number) => void;
+  // Undo and redo of the drawing draft, next to the width (D-51). Absent means nothing to undo or redo.
+  onUndo?: () => void;
+  onRedo?: () => void;
   fontSize: number;
   onFontSize: (size: number) => void;
   font: string;
@@ -111,7 +114,7 @@ export default function Toolbar(props: Props) {
           ))}
         </div>
       )}
-      {(tool === 'pen' || tool === 'eraser') && (
+      {tool === 'pen' && (
         <label className="toolbar-group width-slider">
           굵기
           <input
@@ -124,6 +127,30 @@ export default function Toolbar(props: Props) {
           />
           <span className="width-value">{props.width}px</span>
         </label>
+      )}
+      {(tool === 'pen' || tool === 'eraser') && (
+        <div className="toolbar-group" aria-label="되돌리기">
+          <button
+            type="button"
+            className="icon-button history-button"
+            aria-label="되돌리기"
+            title="되돌리기"
+            disabled={!props.onUndo}
+            onClick={props.onUndo}
+          >
+            ↶
+          </button>
+          <button
+            type="button"
+            className="icon-button history-button"
+            aria-label="다시 하기"
+            title="다시 하기"
+            disabled={!props.onRedo}
+            onClick={props.onRedo}
+          >
+            ↷
+          </button>
+        </div>
       )}
       {tool === 'text' && (
         <div className="toolbar-group">
