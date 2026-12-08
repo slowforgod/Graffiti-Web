@@ -1,7 +1,7 @@
 import type { Doodle } from '../canvas/doodles';
 import type { Size, Viewport } from '../canvas/viewport';
 
-// Below this zoom the ❤️ buttons are not shown: the doodles are too small to tell apart.
+// Below this zoom only the picked doodle shows its ❤️ button: the doodles are too small to tell apart.
 export const LIKE_MIN_SCALE = 0.5;
 // Room a ❤️ button takes on screen, to leave out those that are off it.
 const BUTTON_W = 64;
@@ -24,16 +24,15 @@ interface Props {
 }
 
 // The likes of each doodle just under the bottom left corner of its box, at the same size at every zoom:
-// the count, then ❤️ (D-49, D-50). A doodle nobody liked shows one only while it is picked.
+// the count, then ❤️ (D-49, D-50). A doodle nobody liked, or any doodle when zoomed far out, shows one
+// only while it is picked (D-52).
 export default function LikeLayer(props: Props) {
   const { doodles, viewport, screen, liked, pickedId = null, onToggle, onLogin, passThrough } = props;
-  if (viewport.scale < LIKE_MIN_SCALE) {
-    return null;
-  }
+  const farOut = viewport.scale < LIKE_MIN_SCALE;
   const press = onToggle ?? (onLogin ? () => onLogin() : undefined);
   const buttons = doodles.flatMap((d) => {
     const likes = d.likes ?? 0;
-    if (likes === 0 && d.id !== pickedId) {
+    if (d.id !== pickedId && (likes === 0 || farOut)) {
       return [];
     }
     const left = d.bbox.x * viewport.scale + viewport.x;

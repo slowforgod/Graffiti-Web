@@ -1,6 +1,6 @@
 # 14-likes: 낙서마다 좋아요(👍)
 
-- **상태**: MERGED (PR #95), 변경 1은 IN_PROGRESS
+- **상태**: MERGED (PR #95), 변경 1 MERGED (PR #96), 변경 2는 IN_PROGRESS
 - **승인자**: 현 (2026-12-08 요청, 결정은 Claude가 정하고 PR에 적음) / 승인일: 2026-12-08
 - **브랜치**: `feat/14-likes-and-draw-ui`
 - **선행 명세**: 03, 04, 06, 08
@@ -91,3 +91,7 @@ PUT/DELETE /api/doodles/{id}/like  (요청 스레드, 큐 밖)
 - "공감 많이 받은 낙서": `GET /api/pages/{pageId}/doodles/top`(공개, 상위 `graffiti.query.top-liked` 5개, 좋아요 0개 제외), 제목 옆 버튼과 펼치는 탭(`likes/TopLiked.tsx`), 항목을 누르면 그 낙서로 이동
 - 머리글에서 닉네임을 뺐고 로그인·로그아웃은 오른쪽 위
 - 테스트: `LikesIT`(상위 목록 순서·5개·삭제 제외·빈 목록), `LikeLayer.test`, `TopLiked.test`, `doodlePick.test`, `App.test`
+
+## 변경 2 (2026-12-08, 현 요청, D-52)
+- 확대율 50%(`LIKE_MIN_SCALE`) 미만에서도 이동 도구로 고른 낙서 하나는 ❤️ 버튼이 보인다. 고르지 않은 낙서는 좋아요가 있어도 50% 미만에서 숨김(그대로)
+- 테스트: `LikeLayer.test`
