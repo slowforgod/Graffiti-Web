@@ -215,4 +215,57 @@ describe('useDraft', () => {
       .map((m) => m.strokeIndex);
     expect(restored).toEqual(expect.arrayContaining([3, 4]));
   });
+
+  it('opens a published drawing as a draft to change, and forgets which one when it goes (D-57)', () => {
+    vi.useFakeTimers();
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    const strokes = [
+      { c: 1, w: 4, p: [10, 10, 20, 20] },
+      { c: 2, w: 8, p: [30, 30] },
+    ];
+
+    let opened = false;
+    act(() => {
+      opened = result.current.beginEdit('42', strokes);
+    });
+
+    expect(opened).toBe(true);
+    expect(result.current.editing).toBe('42');
+    expect(result.current.tool).toBe('pen');
+    expect(result.current.draft).toMatchObject({ kind: 'DRAWING', strokes });
+    // The draft holds copies: changing it leaves the published drawing as it was.
+    expect((result.current.draft as { strokes: unknown[] }).strokes[0]).not.toBe(strokes[0]);
+    // The viewers get every stroke, as for any draft.
+    act(() => vi.advanceTimersByTime(TEST_CONFIG.draftIntervalMs * 2));
+    expect(link.sent.filter((m) => m.destination === '/app/draft').length).toBeGreaterThan(0);
+    // Only one draft at a time.
+    act(() => {
+      opened = result.current.beginEdit('43', strokes);
+    });
+    expect(opened).toBe(false);
+    expect(result.current.editing).toBe('42');
+
+    act(() => result.current.cancel());
+    expect(result.current.editing).toBeNull();
+    expect(result.current.draft).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it('will not open a drawing larger than a drawing may be now (D-48, D-57)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+
+    let opened = true;
+    act(() => {
+      opened = result.current.beginEdit('7', [{ c: 0, w: 4, p: [0, 10, 800, 10] }]);
+    });
+
+    expect(opened).toBe(false);
+    expect(result.current.draft).toBeNull();
+    expect(result.current.editing).toBeNull();
+    expect(result.current.notice).toBe('edit-too-big');
+  });
 });

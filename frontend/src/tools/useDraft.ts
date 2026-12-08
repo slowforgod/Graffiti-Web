@@ -3,8 +3,18 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import type { Point } from '../canvas/viewport';
 import type { RealtimeLink } from '../realtime/link';
 import type { ClientConfig } from '../shared/pageConfig';
-import type { Draft, DrawingDraft, TextDraft } from './draft';
-import { eraseAlong, extendStroke, inCanvas, liveStrokes, moveDraft, newDrawing, startStroke, textLength } from './draft';
+import type { Draft, DraftStroke, DrawingDraft, TextDraft } from './draft';
+import {
+  draftBounds,
+  eraseAlong,
+  extendStroke,
+  inCanvas,
+  liveStrokes,
+  moveDraft,
+  newDrawing,
+  startStroke,
+  textLength,
+} from './draft';
 import { DraftSender } from './draftSender';
 import type { Mark } from './history';
 import { DrawHistory } from './history';
@@ -14,7 +24,7 @@ import { measureText } from './textMeasure';
 export type Tool = 'move' | 'pen' | 'text' | 'eraser';
 
 // Why the draft changed without the author asking, shown as a short message.
-export type DraftNotice = 'too-big' | 'text-too-big' | 'text-full' | 'idle' | 'disconnected';
+export type DraftNotice = 'too-big' | 'text-too-big' | 'text-full' | 'idle' | 'disconnected' | 'edit-too-big';
 
 type Config = Pick<
   ClientConfig,
@@ -72,6 +82,8 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   // The state is for rendering; handlers read the ref so they see the draft of the same event.
   const [shown, setShown] = useState<Draft | null>(null);
   const draft = useRef<Draft | null>(null);
+  // The id of the author's published drawing the open draft edits (D-57), or null for a new doodle.
+  const [editing, setEditing] = useState<string | null>(null);
   const sender = useRef<DraftSender | null>(null);
   const stroke = useRef<number | null>(null);
   const idle = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -102,6 +114,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
       }
       sender.current = null;
       draft.current = null;
+      setEditing(null);
       history.current.clear();
       syncSteps();
       setShown(null);
@@ -289,6 +302,30 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     step('undo');
   };
 
+  // Opens the author's published drawing `id` as a drawing draft to change and post again (D-57). The viewers get
+  // its strokes as any draft. False when a draft is already open, or when the drawing is larger than a drawing may
+  // be now (one posted before D-48): the server would refuse the edit.
+  const beginEdit = (id: string, strokes: DraftStroke[]): boolean => {
+    if (draft.current) {
+      return false;
+    }
+    const d: DrawingDraft = { id: newId(), kind: 'DRAWING', strokes: strokes.map(({ c, w, p }) => ({ c, w, p: [...p] })) };
+    const bounds = draftBounds(d);
+    if (!bounds || bounds.w > config.maxDrawingBbox || bounds.h > config.maxDrawingBbox) {
+      setNotice('edit-too-big');
+      return false;
+    }
+    begin(d);
+    setEditing(id);
+    history.current.clear();
+    presses.current = [];
+    syncSteps();
+    d.strokes.forEach((_, i) => sender.current?.points(i));
+    setTool('pen');
+    touched();
+    return true;
+  };
+
   // Drags the draft by a world delta with its move handle and returns how far it went. The viewers see the
   // new place when the drag ends.
   const moveBy = (dx: number, dy: number): Point | null => {
@@ -406,6 +443,8 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     clearNotice,
     online,
     draft: shown,
+    editing,
+    beginEdit,
     version,
     pointerDown,
     pointerMove,

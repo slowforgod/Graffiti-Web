@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ApiError } from '../api/client';
+import type { Doodle } from '../canvas/doodles';
 import type { ClientConfig } from '../shared/pageConfig';
 import type { MineItem } from './myDoodles';
 import { deleteMine, fetchMine, loadDoodles } from './myDoodles';
@@ -11,6 +12,8 @@ interface Options {
   config: ClientConfig;
   // Takes deleted doodles off the screen before their doodle:removed arrives.
   onDeleted: (ids: string[]) => void;
+  // Opens the picked drawing as a draft to change (D-57); false when it could not, which the screen says itself.
+  onEdit?: (doodle: Extract<Doodle, { kind: 'DRAWING' }>) => boolean;
   onPageEnded: () => void;
 }
 
@@ -18,10 +21,12 @@ const LOAD_FAILED = '내 낙서를 불러오지 못했어요.';
 const DELETE_FAILED = '지우지 못했어요. 잠시 후 다시 시도해 주세요.';
 const SAVE_FAILED = 'PNG를 만들지 못했어요.';
 const NOTHING_TO_SAVE = '저장할 낙서가 없어요.';
+const EDIT_FAILED = '낙서를 불러오지 못했어요.';
+const TEXT_NOT_EDITABLE = '글자 낙서는 고칠 수 없어요. 지우고 다시 써 주세요.';
 
 // The "내 낙서" panel (D-13): the author's doodles of this page, a selection made on the canvas, deleting the
 // selection (all or none) and saving them as a PNG made in the browser.
-export function useMyDoodles({ pageId, seq, config, onDeleted, onPageEnded }: Options) {
+export function useMyDoodles({ pageId, seq, config, onDeleted, onEdit, onPageEnded }: Options) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<MineItem[] | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -121,8 +126,34 @@ export function useMyDoodles({ pageId, seq, config, onDeleted, onPageEnded }: Op
     }
   }, [items, selected, busy, pageId, config, seq, fail]);
 
+  // The one picked doodle, back in a draft to change (D-57). The panel closes so the pen can draw.
+  const edit = useCallback(async () => {
+    const item = (items ?? []).find((i) => selected.has(i.id));
+    if (!onEdit || !item || selected.size !== 1 || busy) {
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const [doodle] = await loadDoodles(pageId, [item], config);
+      if (!doodle) {
+        setNotice(EDIT_FAILED);
+      } else if (doodle.kind !== 'DRAWING') {
+        setNotice(TEXT_NOT_EDITABLE);
+      } else if (onEdit(doodle)) {
+        close();
+      }
+    } catch (e) {
+      fail(e, EDIT_FAILED);
+    } finally {
+      setBusy(false);
+    }
+  }, [items, selected, busy, onEdit, pageId, config, close, fail]);
+
   return {
     open,
+    edit,
+    canEdit: onEdit !== undefined,
     items,
     selected,
     confirming,

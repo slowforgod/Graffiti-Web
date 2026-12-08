@@ -739,6 +739,85 @@ describe('CanvasScreen', () => {
       expect(screen.getByRole('button', { name: '고른 낙서 PNG로 저장' })).toBeEnabled();
     });
 
+    it('brings one picked drawing back as a draft and replaces it with the edit (D-57)', async () => {
+      const drawn = { ...eleven, payload: { v: 1, strokes: [{ c: 1, w: 4, p: [3800, 2100, 3808, 2106] }] } };
+      const edited = { id: '12', kind: 'DRAWING', bbox: drawn.bbox, payload: drawn.payload };
+      const puts: string[] = [];
+      fetchMock.mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/pages/current') return reply(page('3'));
+        if (url.endsWith('/minimap')) return reply(minimap);
+        if (url === '/api/me/doodles?pageId=3') return reply({ pageId: '3', doodles: [{ id: '11', bbox: drawn.bbox }] });
+        if (init?.method === 'PUT') {
+          puts.push(url);
+          return reply({ doodle: edited, cooldownEndsAt: null }, 201);
+        }
+        if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [drawn] });
+        return reply({}, 404);
+      });
+      render(<CanvasScreen me={me} />);
+      expect(await screen.findByText('11')).toBeInTheDocument();
+      act(() => screen.getByRole('button', { name: '내 낙서' }).click());
+      expect(await screen.findByText(/내 낙서가 1개 있어요/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '고른 그림 고치기' })).toBeDisabled();
+
+      act(() => screen.getByRole('button', { name: 'pick 11' }).click());
+      await act(async () => screen.getByRole('button', { name: '고른 그림 고치기' }).click());
+
+      // The panel closes, the pen is picked and the drawing waits as a draft, hidden from the canvas.
+      expect(screen.queryByText(/내 낙서가 1개 있어요/)).not.toBeInTheDocument();
+      expect(screen.getByRole('list', { name: 'doodles' })).not.toHaveTextContent('11');
+      await act(async () => screen.getByRole('button', { name: '게시' }).click());
+
+      expect(puts).toEqual(['/api/pages/3/doodles/11']);
+      expect(screen.getByRole('list', { name: 'doodles' })).toHaveTextContent('12');
+      expect(screen.getByRole('list', { name: 'doodles' })).not.toHaveTextContent('11');
+    });
+
+    it('shows the drawing again when its edit is cancelled (D-57)', async () => {
+      const drawn = { ...eleven, payload: { v: 1, strokes: [{ c: 1, w: 4, p: [3800, 2100, 3808, 2106] }] } };
+      fetchMock.mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === '/api/pages/current') return reply(page('3'));
+        if (url.endsWith('/minimap')) return reply(minimap);
+        if (url === '/api/me/doodles?pageId=3') return reply({ pageId: '3', doodles: [{ id: '11', bbox: drawn.bbox }] });
+        if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [drawn] });
+        return reply({}, 404);
+      });
+      render(<CanvasScreen me={me} />);
+      expect(await screen.findByText('11')).toBeInTheDocument();
+      act(() => screen.getByRole('button', { name: '내 낙서' }).click());
+      await screen.findByText(/내 낙서가 1개 있어요/);
+      act(() => screen.getByRole('button', { name: 'pick 11' }).click());
+      await act(async () => screen.getByRole('button', { name: '고른 그림 고치기' }).click());
+      expect(screen.getByRole('list', { name: 'doodles' })).not.toHaveTextContent('11');
+
+      act(() => screen.getByRole('button', { name: '취소' }).click());
+
+      expect(screen.getByRole('list', { name: 'doodles' })).toHaveTextContent('11');
+    });
+
+    it('says a text cannot be edited (D-57)', async () => {
+      const text = { id: '11', kind: 'TEXT', bbox: eleven.bbox, payload: { v: 1, text: '안녕', c: 0, size: 24, x: 3800, y: 2100 } };
+      fetchMock.mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === '/api/pages/current') return reply(page('3'));
+        if (url.endsWith('/minimap')) return reply(minimap);
+        if (url === '/api/me/doodles?pageId=3') return reply({ pageId: '3', doodles: [{ id: '11', bbox: text.bbox }] });
+        if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [text] });
+        return reply({}, 404);
+      });
+      render(<CanvasScreen me={me} />);
+      expect(await screen.findByText('11')).toBeInTheDocument();
+      act(() => screen.getByRole('button', { name: '내 낙서' }).click());
+      await screen.findByText(/내 낙서가 1개 있어요/);
+      act(() => screen.getByRole('button', { name: 'pick 11' }).click());
+      await act(async () => screen.getByRole('button', { name: '고른 그림 고치기' }).click());
+
+      expect(await screen.findByText(/글자 낙서는 고칠 수 없어요/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '게시' })).not.toBeInTheDocument();
+    });
+
     it('is not offered to signed-out visitors', async () => {
       serve(() => reply({}, 404));
       render(<CanvasScreen me={{ authenticated: false }} />);
