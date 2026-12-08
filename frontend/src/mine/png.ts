@@ -1,3 +1,5 @@
+import { cssColor } from '../shared/color';
+import type { DoodleColor } from '../shared/color';
 import type { Doodle } from '../canvas/doodles';
 import type { Rect } from '../canvas/viewport';
 import { fontInfo, loadFont } from '../fonts/fonts';
@@ -44,7 +46,7 @@ export function pictureBounds(doodles: Doodle[], canvas: { width: number; height
 // in their font (loaded by the caller) with a line height of one font size. `origin` is the picture's top
 // left corner.
 export function paintDoodles(ctx: Painter, doodles: Doodle[], palette: string[], origin: Rect): void {
-  const color = (c: number) => palette[c] ?? palette[0]!;
+  const color = (c: DoodleColor) => cssColor(c, palette);
   ctx.fillStyle = PNG_BACKGROUND;
   ctx.fillRect(0, 0, origin.w, origin.h);
   for (const d of doodles) {

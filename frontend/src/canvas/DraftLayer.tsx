@@ -1,3 +1,5 @@
+import { cssColor } from '../shared/color';
+import type { DoodleColor } from '../shared/color';
 import { Circle, Group, Line, Rect, Text } from 'react-konva';
 import type { Draft } from '../tools/draft';
 import type { RemoteDraft } from './remoteDrafts';
@@ -13,8 +15,8 @@ interface Props {
 // How see-through other people's drafts are (D-11).
 const OTHERS_OPACITY = 0.5;
 
-function Stroke({ c, w, p, palette }: { c: number; w: number; p: number[]; palette: string[] }) {
-  const color = palette[c] ?? palette[0];
+function Stroke({ c, w, p, palette }: { c: DoodleColor; w: number; p: number[]; palette: string[] }) {
+  const color = cssColor(c, palette);
   return p.length === 2 ? (
     <Circle x={p[0]} y={p[1]} radius={w / 2} fill={color} perfectDrawEnabled={false} />
   ) : (

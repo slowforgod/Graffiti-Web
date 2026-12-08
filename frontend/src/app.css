@@ -345,6 +345,149 @@ body {
   padding: 0;
 }
 
+/* D-58: the free colour, a rainbow ring until one is picked. */
+.color-picker {
+  position: relative;
+  display: flex;
+}
+
+.toolbar .color-picker-button {
+  background: conic-gradient(#f44336, #ffeb3b, #4caf50, #00bcd4, #3f51b5, #e91e63, #f44336);
+}
+
+/* Opens upwards like the font list: the toolbar sits at the bottom of the screen. */
+.color-picker-panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  width: 232px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #2c2c2c;
+  color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.color-picker-sv {
+  position: relative;
+  height: 200px;
+  border-radius: 6px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.color-picker-sv::before,
+.color-picker-sv::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.color-picker-sv::before {
+  background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0));
+}
+
+.color-picker-sv::after {
+  background: linear-gradient(to top, #000, rgba(0, 0, 0, 0));
+}
+
+.color-picker-thumb {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.color-picker-dropper {
+  color: #fff;
+  background: transparent;
+  border: none;
+}
+
+.color-picker-bars {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.color-picker-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.color-picker-bar .color-picker-thumb {
+  top: 50%;
+}
+
+.color-picker-hue {
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+
+.color-picker-alpha {
+  background: repeating-conic-gradient(#555 0 25%, #888 0 50%) 0 0 / 8px 8px;
+}
+
+.color-picker-alpha-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.color-picker-sv:focus-visible,
+.color-picker-bar:focus-visible {
+  outline: 2px solid #8c9eff;
+  outline-offset: 2px;
+}
+
+.color-picker-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.color-picker-fields input {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 6px;
+  color: #fff;
+  background: #3a3a3a;
+  border: 1px solid #555;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.color-picker-hex {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.color-picker-percent {
+  width: 56px;
+}
+
 .toolbar-hint {
   font-size: 13px;
   color: #5f6673;
@@ -487,6 +630,11 @@ body {
   .toolbar {
     bottom: 8px;
     max-width: calc(100vw - 16px);
+  }
+
+  /* The colour panel centres on the toolbar, not on its button, so it stays on a narrow screen. */
+  .color-picker {
+    position: static;
   }
 
   .minimap-box,

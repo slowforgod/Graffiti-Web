@@ -1,4 +1,5 @@
 import { apiFetch } from '../api/client';
+import type { DoodleColor } from '../shared/color';
 import type { Doodle, Stroke } from '../canvas/doodles';
 import type { Draft } from './draft';
 import { isEmpty, liveStrokes } from './draft';
@@ -9,7 +10,7 @@ export type PublishBody =
   | { kind: 'DRAWING'; payload: { v: 1; strokes: Stroke[] } }
   | {
       kind: 'TEXT';
-      payload: { v: 1; text: string; c: number; size: number; x: number; y: number; f: string };
+      payload: { v: 1; text: string; c: DoodleColor; size: number; x: number; y: number; f: string };
       bbox: { w: number; h: number };
     };
 

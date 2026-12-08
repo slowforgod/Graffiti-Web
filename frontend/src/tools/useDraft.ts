@@ -1,3 +1,4 @@
+import type { DoodleColor } from '../shared/color';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Point } from '../canvas/viewport';
 import type { RealtimeLink } from '../realtime/link';
@@ -42,7 +43,7 @@ interface Options {
 // `version` changes on every edit so the screen redraws.
 export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID() }: Options) {
   const [tool, setTool] = useState<Tool>('move');
-  const [color, setColorState] = useState(0);
+  const [color, setColorState] = useState<DoodleColor>(0);
   // Only the pen has a width (D-07). The eraser takes whole strokes, so it has none of its own: it reaches as far
   // as the widest pen (D-51).
   const [penWidth, setPenWidth] = useState(config.defaultStrokeWidth);
@@ -304,7 +305,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   };
 
   // Applies a new text (or size, colour or font) to the text draft when it stays within the limits (D-07, D-11).
-  const editText = (next: { text?: string; size?: number; c?: number; f?: string }): boolean => {
+  const editText = (next: { text?: string; size?: number; c?: DoodleColor; f?: string }): boolean => {
     const d = draft.current;
     if (d?.kind !== 'TEXT') {
       return false;
@@ -328,7 +329,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     return true;
   };
 
-  const setColor = (c: number) => {
+  const setColor = (c: DoodleColor) => {
     setColorState(c);
     editText({ c });
   };

@@ -1,3 +1,4 @@
+import { cssColor } from '../shared/color';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError } from '../api/client';
@@ -516,7 +517,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
       {own?.kind === 'TEXT' && (
         <TextDraftEditor
           draft={own}
-          color={config.palette[own.c] ?? config.palette[0]!}
+          color={cssColor(own.c, config.palette)}
           viewport={viewport}
           onChange={tools.editText}
         />

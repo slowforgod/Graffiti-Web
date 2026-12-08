@@ -1,6 +1,9 @@
 import { fontInfo, FONTS } from '../fonts/fonts';
+import { cssColor, isFreeColor } from '../shared/color';
+import type { DoodleColor } from '../shared/color';
 import type { ClientConfig } from '../shared/pageConfig';
 import type { Tool } from '../tools/useDraft';
+import ColorPicker from './ColorPicker';
 import FontPicker from './FontPicker';
 import { ICONS } from './icons';
 
@@ -8,15 +11,16 @@ import { ICONS } from './icons';
 export type DrawAccess = 'loading' | 'anonymous' | 'consent' | 'banned' | 'offline' | 'ok';
 
 interface Props {
-  config: Pick<ClientConfig, 'palette' | 'strokeWidthMin' | 'strokeWidthMax' | 'fontSizes' | 'fonts'>;
+  config: Pick<ClientConfig, 'palette' | 'minColorAlpha' | 'strokeWidthMin' | 'strokeWidthMax' | 'fontSizes' | 'fonts'>;
   access: DrawAccess;
   tool: Tool;
   onTool: (tool: Tool) => void;
   onLogin: () => void;
   // The kind of the open draft: the other kind's tools wait until it is posted or cancelled (D-10).
   draftKind: 'DRAWING' | 'TEXT' | null;
-  color: number;
-  onColor: (c: number) => void;
+  // A palette index or a free colour from the picker (D-58).
+  color: DoodleColor;
+  onColor: (c: DoodleColor) => void;
   // The pen's width; the eraser has none (D-51).
   width: number;
   onWidth: (w: number) => void;
@@ -112,6 +116,12 @@ export default function Toolbar(props: Props) {
               onClick={() => props.onColor(i)}
             />
           ))}
+          <ColorPicker
+            value={cssColor(props.color, config.palette)}
+            selected={isFreeColor(props.color)}
+            minAlpha={config.minColorAlpha}
+            onChange={props.onColor}
+          />
         </div>
       )}
       {tool === 'pen' && (
