@@ -1,3 +1,5 @@
+import { cssColor } from '../shared/color';
+import type { DoodleColor } from '../shared/color';
 import { Circle, Group, Line, Text } from 'react-konva';
 import { useFontFamily } from '../fonts/useFontReady';
 import type { Doodle } from './doodles';
@@ -9,7 +11,7 @@ interface Props {
 
 // User text is drawn by Konva on the canvas, never put into the DOM (SEC-12).
 export default function DoodleShape({ doodle, palette }: Props) {
-  const color = (c: number) => palette[c] ?? palette[0];
+  const color = (c: DoodleColor) => cssColor(c, palette);
   if (doodle.kind === 'TEXT') {
     return <TextShape payload={doodle.payload} fill={color(doodle.payload.c)} />;
   }

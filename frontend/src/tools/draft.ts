@@ -1,10 +1,11 @@
 import type { Point, Rect } from '../canvas/viewport';
+import type { DoodleColor } from '../shared/color';
 
 // The author's own draft (D-10, D-11). It lives only in this screen: nothing is stored (INV-06).
 // A drawing keeps erased strokes as null so stroke indices stay the ones already sent. The eraser cuts strokes
 // into pieces that are appended as new strokes (D-56).
 export interface DraftStroke {
-  c: number;
+  c: DoodleColor;
   w: number;
   p: number[];
 }
@@ -19,7 +20,7 @@ export interface TextDraft {
   id: string;
   kind: 'TEXT';
   text: string;
-  c: number;
+  c: DoodleColor;
   size: number;
   // Font id (13).
   f: string;
@@ -87,7 +88,7 @@ function fits(rect: Rect, limits: Limits): boolean {
 }
 
 // Starts a stroke at `p`. Returns its index, or null when the dot alone would leave the bbox limit.
-export function startStroke(draft: DrawingDraft, p: Point, c: number, w: number, limits: Limits): number | null {
+export function startStroke(draft: DrawingDraft, p: Point, c: DoodleColor, w: number, limits: Limits): number | null {
   const stroke = { c, w, p: [p.x, p.y] };
   if (!inCanvas(p, limits) || !fits(union(draftBounds(draft), strokeBounds(stroke)), limits)) {
     return null;

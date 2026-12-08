@@ -17,6 +17,7 @@ export const TEST_CONFIG: ClientConfig = {
   fonts: ['pretendard', 'gowun-dodum', 'galmuri', 'jalnan', 'kyobo-hand', 'cafe24-ssurround'],
   defaultFont: 'pretendard',
   textWidthPercent: 125,
+  minColorAlpha: 26,
   textMaxLength: 50,
   maxBbox: 1024,
   maxDrawingBbox: 512,
