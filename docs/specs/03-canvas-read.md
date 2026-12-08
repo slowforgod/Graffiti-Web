@@ -167,7 +167,7 @@ critical gap: 0
 ## 9a. 이후 변경: 배경 (2026-10-29)
 - 격자 대신 종이 질감(`canvas/wallpaper.jpg`)을 페이지 전체에 원래 크기로 반복해 깐다 (PR #68, #70)
 - 그 위, 모든 doodle 아래에 가운데 그림(`canvas/background.png`, 원본 `frontend/designs/Background.png`, 1441×1225 투명 PNG, 256색으로 줄여 918KB → 130KB)을 불투명도 20%로 둔다 (현 요청)
-  - 크기: 비율을 유지하며 페이지의 60% 상자 안에 맞춤(7680×4320이면 높이 2592, 약 1.8배 확대). 페이지 전체에 맞추면 3.5배 확대라 흐려져서 60%로 정함. 수치는 `PaperBackground.tsx`의 `CENTER_PICTURE_FIT`, `CENTER_PICTURE_OPACITY` (캔버스 규칙 수치가 아닌 화면 장식이라 config에 넣지 않음)
+  - 크기: 비율을 유지하며 페이지의 30% 상자 안에 맞춤(7680×4320이면 높이 1296, 원본보다 약간 큼). 처음엔 60%였고, 2026-12-08 현 요청으로 절반인 30%로 줄임. 수치는 `PaperBackground.tsx`의 `CENTER_PICTURE_FIT`, `CENTER_PICTURE_OPACITY` (캔버스 규칙 수치가 아닌 화면 장식이라 config에 넣지 않음)
   - 순서: 같은 배경 레이어에서 종이 질감 `Rect` 다음에 그려서 질감이 그림을 가리지 않는다. 배경 레이어는 `listening={false}`라 입력을 받지 않는다
   - 낙서 데이터·게시·검사 이미지에는 들어가지 않는다: 게시 payload는 획·글자만 담고, 검사 이미지(07b)는 서버가 payload로 그리며, PNG 저장(08 `mine/png.ts`)도 doodle만 그린다
   - 테스트: `PaperBackground.test.ts`가 맞춤 크기와 가운데 위치를 확인
