@@ -34,6 +34,10 @@ interface Props {
   onDrawEnd?: () => void;
   // The author's doodles, outlined and picked by clicking, while the "내 낙서" panel is open (D-13).
   selection?: Selection | null;
+  // A click or tap with the move tool that did not pan, in canvas coordinates (D-50: picks a doodle).
+  onPick?: (world: Point) => void;
+  // The doodle picked that way, outlined with a dashed box.
+  picked?: Box | null;
 }
 
 export interface Selection {
@@ -69,6 +73,8 @@ export default function CanvasView({
   onDrawMove,
   onDrawEnd,
   selection = null,
+  onPick,
+  picked = null,
 }: Props) {
   const pinch = useRef<Pinch | null>(null);
   const drawing = useRef<number | null>(null);
@@ -157,6 +163,17 @@ export default function CanvasView({
     onViewportChange(clampPosition(moved, size, config));
   };
 
+  // Konva sends no click after a drag, so a pan never picks.
+  const pick = (stage: Konva.Stage | null) => {
+    if (!pans || selection || !onPick) {
+      return;
+    }
+    const world = worldOf(stage);
+    if (world) {
+      onPick(world);
+    }
+  };
+
   const onMouseMove = (e: Konva.KonvaEventObject<MouseEvent>) => {
     const pointer = e.target.getStage()?.getPointerPosition();
     if (!pointer || !onPointerMove) {
@@ -189,6 +206,8 @@ export default function CanvasView({
       onTouchEnd={() => {
         pinch.current = null;
       }}
+      onClick={(e) => pick(e.target.getStage())}
+      onTap={(e) => pick(e.target.getStage())}
     >
       <Layer listening={false}>
         <PaperBackground config={config} />
@@ -206,6 +225,17 @@ export default function CanvasView({
             width={sizeGuide.w}
             height={sizeGuide.h}
             stroke="#000000"
+            strokeWidth={1.5 / viewport.scale}
+            dash={[8 / viewport.scale, 6 / viewport.scale]}
+          />
+        )}
+        {picked && (
+          <Rect
+            x={picked.x}
+            y={picked.y}
+            width={picked.w}
+            height={picked.h}
+            stroke={PICK_COLOR}
             strokeWidth={1.5 / viewport.scale}
             dash={[8 / viewport.scale, 6 / viewport.scale]}
           />

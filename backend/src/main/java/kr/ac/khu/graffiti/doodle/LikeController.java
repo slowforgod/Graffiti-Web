@@ -8,6 +8,7 @@ import kr.ac.khu.graffiti.auth.AuthUser;
 import kr.ac.khu.graffiti.auth.CurrentUser;
 import kr.ac.khu.graffiti.common.error.ApiException;
 import kr.ac.khu.graffiti.common.error.ErrorCode;
+import kr.ac.khu.graffiti.config.GraffitiProperties;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,10 +32,25 @@ class LikeController {
     record MyLikesResponse(String pageId, List<String> doodleIds) {
     }
 
-    private final LikeService service;
+    record TopResponse(String pageId, List<ChunkDoodleController.Doodle> doodles) {
+    }
 
-    LikeController(LikeService service) {
+    private final LikeService service;
+    private final int topLiked;
+
+    LikeController(LikeService service, GraffitiProperties props) {
         this.service = service;
+        this.topLiked = props.query().topLiked();
+    }
+
+    /** {@code GET /api/pages/{pageId}/doodles/top}: public, like the chunk lookup (D-50). No likers (SEC-13). */
+    @GetMapping("/api/pages/{pageId}/doodles/top")
+    TopResponse top(@PathVariable long pageId) {
+        List<ChunkDoodleController.Doodle> doodles = service.top(pageId, topLiked).stream()
+                .map(r -> new ChunkDoodleController.Doodle(Long.toString(r.id()), r.kind(),
+                        new ChunkDoodleController.Bbox(r.x(), r.y(), r.w(), r.h()), r.payload(), r.likes()))
+                .toList();
+        return new TopResponse(Long.toString(pageId), doodles);
     }
 
     @PutMapping("/api/doodles/{doodleId}/like")

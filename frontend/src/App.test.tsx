@@ -62,7 +62,9 @@ describe('App', () => {
   it('hides the settings button from other users', async () => {
     fetchMock.mockResolvedValue(reply({ ...signedIn, consentRequired: false }));
     render(<App />);
-    await screen.findByText('익명의 펭귄 #3842');
+    await screen.findByRole('button', { name: '로그아웃' });
+    // The nickname is not shown in the header (D-50).
+    expect(screen.queryByText('익명의 펭귄 #3842')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '관리자 설정' })).not.toBeInTheDocument();
   });
 
@@ -87,7 +89,7 @@ describe('App', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(fetchMock).toHaveBeenLastCalledWith('/api/me/consent', expect.objectContaining({ method: 'POST' }));
-    expect(screen.getByText('익명의 펭귄 #3842')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
   });
 
   it('keeps the consent screen and shows an error when saving fails', async () => {

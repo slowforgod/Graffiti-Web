@@ -43,6 +43,12 @@ class LikeService {
         return settle(target, changed, false);
     }
 
+    /** The most liked doodles of the current page (D-50). */
+    List<ChunkDoodleQuery.Row> top(long pageId, int limit) {
+        pages.requireCurrent(pageId);
+        return query.top(pageId, limit);
+    }
+
     List<Long> mine(long userId, long pageId) {
         pages.requireCurrent(pageId);
         return query.mine(userId, pageId);

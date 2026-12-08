@@ -129,6 +129,7 @@
 | PUT | `/api/doodles/{doodleId}/like` | 작성자 | 좋아요(👍). 한 사람당 doodle 하나에 한 번 (14, D-49) |
 | DELETE | `/api/doodles/{doodleId}/like` | 작성자 | 좋아요 취소 (14) |
 | GET | `/api/me/likes?pageId=` | 로그인 | 그 페이지에서 내가 좋아요한 doodle ID 목록 (14) |
+| GET | `/api/pages/{pageId}/doodles/top` | 공개 | 좋아요 많이 받은 낙서 상위 `query.top-liked`(5)개 (14, D-50) |
 
 `POST /api/pages/{pageId}/doodles` 요청
 ```json
@@ -155,6 +156,7 @@
 - `DELETE /api/doodles/{id}/like` → `200 { "id", "likes", "liked": false }`. 누르지 않았으면 그대로. 취소했으면 청크마다 `doodle:likes`
 - 거절(앞의 것부터): `id`가 양의 10진 정수가 아님 `400 VALIDATION_FAILED`(`field: "doodleId"`) → 없는 id `404 NOT_FOUND` → 끝난 페이지의 doodle `409 PAGE_ENDED` → 게시 상태가 아님 `409 STATE_CONFLICT`. 비로그인 `401`, 동의 전 `403 CONSENT_REQUIRED`, 차단됨 `403 BANNED`, CSRF 없음 `403 CSRF_INVALID`. 사용자별 변경 요청 제한(`web.write-requests-per-second`, SEC-08)을 함께 씀
 - 자기 낙서에도 누를 수 있습니다. 페이지 상태가 아니므로 큐를 거치지 않습니다(INV-01, INV-02)
+- `GET /api/pages/{pageId}/doodles/top` → `200 { "pageId": "12", "doodles": [ { "id", "kind", "bbox", "payload", "likes" } ] }`. 그 페이지에 게시된 낙서 중 좋아요가 1개 이상인 것을 많은 순(같으면 id 오름차순)으로 최대 `graffiti.query.top-liked`(5)개. 모양은 청크 조회와 같고 누른 사람은 없음. 비로그인도 호출 가능. 현재 페이지가 아니면 `409 PAGE_ENDED`
 - `GET /api/me/likes?pageId=12` → `200 { "pageId": "12", "doodleIds": ["9001"] }`. 그 페이지에 게시된 것 중 내가 누른 것만. 현재 페이지가 아니면 `409 PAGE_ENDED`
 
 검증 규칙(`DoodleValidator`, SEC-02)

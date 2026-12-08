@@ -34,6 +34,8 @@ async function loadMe(): Promise<Me> {
 export default function App() {
   const [me, setMe] = useState<Me>();
   const [loginError, setLoginError] = useState<string | null>(takeLoginError);
+  // Where the canvas puts "공감 많이 받은 낙서", next to the title (D-50).
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
 
   const refresh = useCallback(async () => {
     setMe(await loadMe());
@@ -73,11 +75,14 @@ export default function App() {
 
   return (
     <main>
-      <CanvasScreen me={me} />
+      <CanvasScreen me={me} headerSlot={headerSlot} />
       <header className="app-header">
         <h1>경희대 낙서장</h1>
-        <AuthBar me={me} onLogout={() => void signOut()} />
-        <AdminMenu me={me} />
+        <div className="header-slot" ref={setHeaderSlot} />
+        <div className="header-right">
+          <AdminMenu me={me} />
+          <AuthBar me={me} onLogout={() => void signOut()} />
+        </div>
       </header>
       <LoginErrorBanner code={loginError} onClose={() => setLoginError(null)} />
       {me?.authenticated && me.consentRequired && (

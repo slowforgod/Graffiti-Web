@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '../api/client';
 import type { Me } from '../auth/me';
 import { LOGIN_URL } from '../auth/me';
@@ -18,6 +19,8 @@ import type { DraftNotice } from '../tools/useDraft';
 import { useDraft } from '../tools/useDraft';
 import { useMyDoodles } from '../mine/useMyDoodles';
 import LikeLayer from '../likes/LikeLayer';
+import TopLiked from '../likes/TopLiked';
+import { pickDoodle } from './doodlePick';
 import { useLikes } from '../likes/useLikes';
 import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
@@ -106,11 +109,13 @@ function drawAccess(me: Me | undefined, online: boolean): DrawAccess {
 
 interface Props {
   me?: Me;
+  // The header's place for "공감 많이 받은 낙서" (D-50).
+  headerSlot?: HTMLElement | null;
 }
 
 // Loads the current page and shows it. A PAGE_ENDED answer or page:turned means the page turned:
 // load the new one. One STOMP connection serves every page the screen shows.
-export default function CanvasScreen({ me }: Props) {
+export default function CanvasScreen({ me, headerSlot = null }: Props) {
   const [page, setPage] = useState<CurrentPage>();
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -157,7 +162,15 @@ export default function CanvasScreen({ me }: Props) {
     return null;
   }
   return (
-    <PageCanvas key={page.id} page={page} link={connection} me={me} onPageEnded={turned} turnNotice={turnNotice} />
+    <PageCanvas
+      key={page.id}
+      page={page}
+      link={connection}
+      me={me}
+      onPageEnded={turned}
+      turnNotice={turnNotice}
+      headerSlot={headerSlot}
+    />
   );
 }
 
@@ -168,9 +181,13 @@ interface PageCanvasProps {
   // `hadDraft`: the author was drawing when the page ended, and the draft is gone (D-16).
   onPageEnded: (hadDraft: boolean) => void;
   turnNotice: string | null;
+  headerSlot: HTMLElement | null;
 }
 
-function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: PageCanvasProps) {
+// How far outside a doodle's box a click still picks it, in screen pixels (D-50).
+const PICK_SLACK_PX = 6;
+
+function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, headerSlot }: PageCanvasProps) {
   const { config } = page;
   const size = useWindowSize();
   const [viewport, setViewport] = useState<Viewport>(() =>
@@ -270,6 +287,16 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
   // author under the SEND limit (D-12).
   const author = me?.authenticated && !me.consentRequired && !me.banned ? me : null;
   const access = drawAccess(me, tools.online);
+  // The doodle clicked with the move tool: it shows its ❤️ button even with no likes (D-50).
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const pickedDoodle = pickedId === null ? null : (doodles.find((d) => d.id === pickedId) ?? null);
+  const pickAt = (p: Point) => setPickedId(pickDoodle(doodles, p, PICK_SLACK_PX / viewport.scale)?.id ?? null);
+  // A doodle from "공감 많이 받은 낙서": the view goes to it, keeping the zoom (at least the zoom where ❤️ shows).
+  const showDoodle = (d: Doodle) => {
+    const center = { x: d.bbox.x + d.bbox.w / 2, y: d.bbox.y + d.bbox.h / 2 };
+    setViewport((vp) => centerOn(center, clampScale(Math.max(vp.scale, 1), config), size, config));
+    setPickedId(d.id);
+  };
   const setLikeCount = useCallback((id: string, likes: number) => sync.current?.setLikes(id, likes), []);
   const likes = useLikes({
     pageId: page.id,
@@ -471,15 +498,21 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
         selection={
           mine.open && mine.items ? { items: mine.items, selected: mine.selected, onToggle: mine.toggle } : null
         }
+        onPick={pickAt}
+        picked={tool === 'move' && !mine.open && pickedDoodle ? pickedDoodle.bbox : null}
       />
       <LikeLayer
         doodles={doodles}
         viewport={viewport}
         screen={size}
         liked={likes.liked}
+        pickedId={tool === 'move' && !mine.open ? pickedId : null}
         onToggle={author ? (id) => void likes.toggle(id) : undefined}
+        onLogin={me?.authenticated === false ? () => window.location.assign(LOGIN_URL) : undefined}
         passThrough={stroking || tool !== 'move' || mine.open}
       />
+      {headerSlot &&
+        createPortal(<TopLiked pageId={page.id} palette={config.palette} onPick={showDoodle} />, headerSlot)}
       {own?.kind === 'TEXT' && (
         <TextDraftEditor
           draft={own}
@@ -527,6 +560,8 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice }: Page
         onColor={tools.setColor}
         width={tools.width}
         onWidth={tools.setWidth}
+        onUndo={tools.canUndo && !publishing ? tools.undo : undefined}
+        onRedo={tools.canRedo && !publishing ? tools.redo : undefined}
         fontSize={tools.fontSize}
         onFontSize={tools.setFontSize}
         font={tools.font}

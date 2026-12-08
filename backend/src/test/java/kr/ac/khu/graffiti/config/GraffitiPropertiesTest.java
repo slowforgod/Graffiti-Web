@@ -45,6 +45,7 @@ class GraffitiPropertiesTest {
 
             assertThat(p.doodle().maxBbox()).isEqualTo(1024);
             assertThat(p.doodle().maxDrawingBbox()).isEqualTo(512);
+            assertThat(p.query().topLiked()).isEqualTo(5);
             assertThat(p.doodle().maxPayloadBytes()).isEqualTo(2_097_152);
             assertThat(p.doodle().palette()).hasSize(12);
             assertThat(p.doodle().strokeWidth())

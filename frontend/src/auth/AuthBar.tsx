@@ -6,8 +6,8 @@ interface Props {
   onLogout: () => void;
 }
 
-// Account bar: the login link, or the nickname and logout. Drawing tools are in the toolbar, admin tools
-// behind the settings button.
+// Account bar at the top right: the login link, or logout. The nickname is not shown (D-50); others see it on
+// the cursor. Drawing tools are in the toolbar, admin tools behind the settings button.
 export default function AuthBar({ me, onLogout }: Props) {
   if (me === undefined) {
     return null;
@@ -21,7 +21,6 @@ export default function AuthBar({ me, onLogout }: Props) {
   }
   return (
     <nav aria-label="계정">
-      <span style={{ color: me.cursorColor }}>●</span> <span>{me.nickname}</span>{' '}
       <button type="button" onClick={onLogout}>
         로그아웃
       </button>
