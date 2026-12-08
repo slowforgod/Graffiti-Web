@@ -683,10 +683,12 @@ body {
   font-weight: 600;
 }
 
-/* ↶ ↷ next to the pen width (D-51). */
+/* Undo and redo arrows next to the pen width (D-51). */
 .history-button {
-  font-size: 20px;
-  font-weight: 700;
   line-height: 1;
   color: #263238;
+}
+
+.history-arrow.redo {
+  transform: scaleX(-1);
 }
