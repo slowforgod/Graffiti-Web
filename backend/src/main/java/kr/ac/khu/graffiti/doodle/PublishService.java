@@ -62,6 +62,20 @@ public class PublishService {
 
     /** {@code limits} are the ones {@code doodle} was checked against; a shrunk text is checked again. */
     public Result publish(long pageId, long authorId, Validated doodle, DoodleValidator.Limits limits) {
+        return post(pageId, authorId, doodle, limits, null);
+    }
+
+    /**
+     * Posts {@code doodle} as the edit of the author's published drawing {@code old} (D-57): the same post, checks
+     * and cooldown as a new one. Published, it replaces {@code old}; rejected or held, {@code old} stays as it was.
+     */
+    public Result replace(long pageId, long authorId, PageCommand.Removal old, Validated doodle,
+            DoodleValidator.Limits limits) {
+        return post(pageId, authorId, doodle, limits, old);
+    }
+
+    private Result post(long pageId, long authorId, Validated doodle, DoodleValidator.Limits limits,
+            PageCommand.Removal replacing) {
         PageCommand.Reservation reservation = await(new PageCommand.ReservePost(pageId, authorId));
         ModerationService.Verdict verdict;
         String payload;
@@ -82,9 +96,13 @@ public class PublishService {
             PostStore.NewDoodle row = new PostStore.NewDoodle(pageId, authorId, doodle.kind(),
                     verdict.state().name(), verdict.detail(), b.x(), b.y(), b.w(), b.h(), payload,
                     payload.getBytes(StandardCharsets.UTF_8).length, reservation.reservedAt(), doodle.chunks());
-            id = verdict.state().publishable()
-                    ? await(new PageCommand.PublishDoodle(row, doodle.footprint())).doodleId()
-                    : await(new PageCommand.WithholdDoodle(row, verdict.state().name()));
+            if (!verdict.state().publishable()) {
+                id = await(new PageCommand.WithholdDoodle(row, verdict.state().name()));
+            } else if (replacing != null) {
+                id = await(new PageCommand.ReplaceDoodle(authorId, replacing, row, doodle.footprint())).doodleId();
+            } else {
+                id = await(new PageCommand.PublishDoodle(row, doodle.footprint())).doodleId();
+            }
         } catch (RuntimeException e) {
             giveBack(reservation);
             throw e;
