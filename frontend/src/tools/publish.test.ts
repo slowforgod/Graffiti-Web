@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DrawingDraft, TextDraft } from './draft';
-import { publishBody } from './publish';
+import { publishBody, replaceDoodle } from './publish';
 
 describe('publishBody', () => {
   it('sends the drawing strokes that were not erased, without a bbox', () => {
@@ -28,5 +28,27 @@ describe('publishBody', () => {
     expect(publishBody({ id: 'd', kind: 'DRAWING', strokes: [null] })).toBeNull();
     expect(publishBody({ id: 't', kind: 'TEXT', text: '', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 1, h: 24 })).toBeNull();
     expect(publishBody({ id: 't', kind: 'TEXT', text: ' \n ', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 6, h: 48 })).toBeNull();
+  });
+});
+
+describe('replaceDoodle', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('puts the edit at the drawing it replaces (D-57)', async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ doodle: { id: '9' }, cooldownEndsAt: null }), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    const body = { kind: 'DRAWING' as const, payload: { v: 1 as const, strokes: [{ c: 0, w: 2, p: [1, 1] }] } };
+    await expect(replaceDoodle('3', '42', body)).resolves.toMatchObject({ doodle: { id: '9' } });
+
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/pages/3/doodles/42');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual(body);
   });
 });

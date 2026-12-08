@@ -34,6 +34,18 @@ export default function MyDoodlesPanel({ mine, canDelete }: Props) {
               {picked === count ? '고르기 취소' : '모두 고르기'}
             </button>
             <span className="mine-icons">
+              {canDelete && mine.canEdit && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="고른 그림 고치기"
+                  title="고른 그림 고치기 (하나만)"
+                  disabled={picked !== 1 || mine.busy}
+                  onClick={() => void mine.edit()}
+                >
+                  <img src={ICONS.pencil} alt="" />
+                </button>
+              )}
               <button
                 type="button"
                 className="icon-button"

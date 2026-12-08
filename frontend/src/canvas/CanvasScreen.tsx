@@ -13,7 +13,7 @@ import type { ClientConfig, CurrentPage } from '../shared/pageConfig';
 import { fetchCurrentPage } from '../shared/pageConfig';
 import { clockOffset, cooldownLeft, endsAfter, minutesLeft } from '../tools/cooldown';
 import { draftBounds } from '../tools/draft';
-import { isHeld, publishBody, publishDoodle } from '../tools/publish';
+import { isHeld, publishBody, publishDoodle, replaceDoodle } from '../tools/publish';
 import { sizeGuide } from '../tools/sizeGuide';
 import type { DraftNotice } from '../tools/useDraft';
 import { useDraft } from '../tools/useDraft';
@@ -68,6 +68,8 @@ function noticeText(notice: DraftNotice, config: ClientConfig): string {
       return '10분 동안 움직임이 없어 초안을 지웠어요.';
     case 'disconnected':
       return '연결이 끊겨 그리던 초안이 사라졌어요.';
+    case 'edit-too-big':
+      return `가로세로 ${config.maxDrawingBbox}px보다 큰 예전 그림은 고칠 수 없어요.`;
   }
 }
 
@@ -79,6 +81,12 @@ const PUBLISH_HELD = '검토 후 게시돼요.';
 
 // A text with profanity went up, but at the smallest size (D-43).
 const PUBLISH_SHRUNK = '욕설이 있어 글자를 작게 줄여 게시했어요.';
+
+// An edit was posted but held: the drawing stays as it was until an admin looks at the edit (D-57).
+const EDIT_HELD = '고친 그림은 검토 후 게시돼요. 그때까지 원래 그림이 보여요.';
+
+// Only one draft at a time: an open one has to go before a drawing comes back to be changed (D-57).
+const DRAFT_OPEN = '그리던 초안을 먼저 게시하거나 취소해 주세요.';
 
 // Longest wait between redraws of the cooldown note.
 const COOLDOWN_TICK_MS = 30_000;
@@ -226,8 +234,25 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
     setStatus({ status: page.status, scheduledEndAt: page.scheduledEndAt });
     setOccupancy(page.occupancyPermille);
   }
+  // The doodle clicked with the move tool: it shows its ❤️ button even with no likes (D-50).
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const removeOwn = useCallback((ids: string[]) => sync.current?.removeOwn(ids), []);
-  const mine = useMyDoodles({ pageId: page.id, seq: page.seq, config, onDeleted: removeOwn, onPageEnded });
+  const mine = useMyDoodles({
+    pageId: page.id,
+    seq: page.seq,
+    config,
+    onDeleted: removeOwn,
+    onEdit: (d) => {
+      if (tools.draft) {
+        setPublishError(DRAFT_OPEN);
+        return false;
+      }
+      setPublishError(null);
+      setPickedId(null);
+      return tools.beginEdit(d.id, d.payload.strokes);
+    },
+    onPageEnded,
+  });
 
   useEffect(() => {
     const chunks = new ChunkSync({
@@ -287,8 +312,6 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
   // author under the SEND limit (D-12).
   const author = me?.authenticated && !me.consentRequired && !me.banned ? me : null;
   const access = drawAccess(me, tools.online);
-  // The doodle clicked with the move tool: it shows its ❤️ button even with no likes (D-50).
-  const [pickedId, setPickedId] = useState<string | null>(null);
   const pickedDoodle = pickedId === null ? null : (doodles.find((d) => d.id === pickedId) ?? null);
   const pickAt = (p: Point) => setPickedId(pickDoodle(doodles, p, PICK_SLACK_PX / viewport.scale)?.id ?? null);
   // A doodle from "공감 많이 받은 낙서": the view goes to it, keeping the zoom (at least the zoom where ❤️ shows).
@@ -417,11 +440,17 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
       if (settling) {
         await settling;
       }
-      const result = await publishDoodle(page.id, publishBody(own)!);
+      const editing = tools.editing;
+      const body = publishBody(own)!;
+      const result = editing ? await replaceDoodle(page.id, editing, body) : await publishDoodle(page.id, body);
       if (isHeld(result)) {
-        setPublishError(PUBLISH_HELD);
+        setPublishError(editing ? EDIT_HELD : PUBLISH_HELD);
       } else {
         sync.current?.addPublished(result.doodle);
+        // The edit took the drawing's place (D-57); its doodle:removed that follows finds nothing.
+        if (editing) {
+          sync.current?.removeOwn([editing]);
+        }
         if (result.shrunk) {
           setPublishError(PUBLISH_SHRUNK);
         }
@@ -468,6 +497,8 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
   const controlsScale = (box: Rect) => controlScale(box, viewport, config.maxDrawingBbox);
 
   const others = author ? cursors.filter((c) => c.nickname !== author.nickname) : cursors;
+  // The drawing being changed is hidden here until the edit replaces it or is cancelled (D-57).
+  const shownDoodles = tools.editing ? doodles.filter((d) => d.id !== tools.editing) : doodles;
   // The author's own draft comes back from the chunk topics too.
   const drafts = own ? otherDrafts.filter((d) => d.draftId !== own.id) : otherDrafts;
 
@@ -477,7 +508,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
         config={config}
         size={size}
         viewport={viewport}
-        doodles={doodles}
+        doodles={shownDoodles}
         cursors={others}
         onViewportChange={setViewport}
         onPointerMove={sendCursor && !own ? (p) => sendCursor.push(p) : undefined}
@@ -502,7 +533,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
         picked={tool === 'move' && !mine.open && pickedDoodle ? pickedDoodle.bbox : null}
       />
       <LikeLayer
-        doodles={doodles}
+        doodles={shownDoodles}
         viewport={viewport}
         screen={size}
         liked={likes.liked}
