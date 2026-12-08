@@ -107,6 +107,15 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: '다시 하기' })).toBeDisabled();
   });
 
+  it('draws undo pointing left and redo as its mirror, not text arrows that curl down', () => {
+    show('ok', 'DRAWING', 'pen');
+    const undo = screen.getByRole('button', { name: '되돌리기' });
+    const redo = screen.getByRole('button', { name: '다시 하기' });
+    expect(undo).toHaveTextContent(/^$/);
+    expect(undo.querySelector('svg')).not.toHaveClass('redo');
+    expect(redo.querySelector('svg')).toHaveClass('redo');
+  });
+
   it('shows no undo or redo for moving or text', () => {
     show('ok', null, 'text');
     expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
