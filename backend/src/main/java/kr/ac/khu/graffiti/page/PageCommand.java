@@ -114,6 +114,21 @@ public sealed interface PageCommand<R> {
         }
     }
 
+    /**
+     * The author replaces their own published drawing with an edited one (D-57): inserts {@code doodle} as a new
+     * PUBLISHED row, turns {@code old} DELETED with {@code replaced_by} pointing at it, and swaps their cells in one
+     * transaction. {@code STATE_CONFLICT} when {@code old} is no longer PUBLISHED and theirs on the page. Viewers
+     * get {@code doodle:published} for the new row, then {@code doodle:removed} for the old one.
+     */
+    record ReplaceDoodle(long authorId, Removal old, PostStore.NewDoodle doodle, Footprint footprint)
+            implements PageCommand<Published> {
+
+        @Override
+        public Published executeOn(PageCommandHandler handler) {
+            return handler.replace(this);
+        }
+    }
+
     /** One doodle to take off the canvas: its cells, and the chunk topics that showed it. */
     record Removal(long doodleId, Footprint footprint, List<Integer> chunks) {
 

@@ -71,5 +71,11 @@ public interface PostStore {
      */
     boolean deleteOwn(long doodleId, long pageId, long authorId, Instant at);
 
+    /**
+     * PUBLISHED to DELETED for the author's own doodle on {@code pageId}, replaced by their edit {@code newId}
+     * (D-57): like {@link #deleteOwn} and sets {@code replaced_by}; false when the row is not in that state.
+     */
+    boolean replaceOwn(long doodleId, long pageId, long authorId, long newId, Instant at);
+
     void recordAction(Action action, Instant at);
 }

@@ -124,6 +124,7 @@
 |---|---|---|---|
 | POST | `/api/pages/{pageId}/doodles` | 작성자 | 게시(✓). 검증 → 쿨다운 → 모더레이션 → 게시 (ARCHITECTURE 4.1) |
 | GET | `/api/me/doodles?pageId=` | 로그인 | 내 doodle ID와 bbox 목록 (선택 삭제, PNG 저장용, 08) |
+| PUT | `/api/pages/{pageId}/doodles/{doodleId}` | 작성자 | 내 그림 수정(✓). 새 게시처럼 검사한 뒤 새 doodle로 바꿔 끼움 (15, D-57) |
 | DELETE | `/api/doodles/{doodleId}` | 작성자 | 내 doodle 삭제 (08) |
 | POST | `/api/doodles/delete` | 작성자 | 내 doodle 일괄 삭제 `{ "ids": ["1","2"] }` (최대 50개, 하나라도 남의 것이면 전체 거절, 08) |
 | PUT | `/api/doodles/{doodleId}/like` | 작성자 | 좋아요(👍). 한 사람당 doodle 하나에 한 번 (14, D-49) |
@@ -150,6 +151,12 @@
 - `POST /api/doodles/delete` `{ "ids": ["1", "2"] }` → `204`. 전부 아니면 전무: 한 트랜잭션에서 하나라도 못 지우면 아무것도 지우지 않음. `ids`는 문자열 10진 정수 1~`max-batch-delete`(50)개(중복은 한 번만, 개수는 보낸 그대로 셈). 알 수 없는 필드, 숫자 id, 형식 오류는 `400`(`details.field` = `ids`, 필드 이름 또는 `body`, `reason` = `required`/`too_many`/`not_a_number`/`unknown`/`malformed`)
 - 거절(삭제 둘 다, 앞의 것부터 확인): 없는 id `404 NOT_FOUND` → 남의 doodle `403 FORBIDDEN` → 끝난 페이지의 doodle `409 PAGE_ENDED` → 게시 상태가 아님(이미 지움, 보류·거부) `409 STATE_CONFLICT`. CSRF 없음 `403 CSRF_INVALID`, 차단됨 `403 BANNED`
 - "내 낙서 PNG로 저장"은 서버 API 없이 브라우저에서 만듭니다(D-13)
+
+내 그림 수정 (15, D-57)
+- `PUT /api/pages/{pageId}/doodles/{doodleId}` 본문은 게시와 같고 `kind`는 `DRAWING`만(아니면 `400`, `field: "kind"`, `reason: "not_allowed"`). 응답도 게시와 같음: `201`이면 `doodle`은 **새 id**의 낙서(`likes` 0), `202` 보류, `422 MODERATION_REJECTED`. 보류·거부면 원래 그림은 그대로
+- 통과하면 큐 안에서 한 트랜잭션으로 새 행 `PUBLISHED` + 원래 행 `PUBLISHED → DELETED`(`removed_by` = 작성자, `replaced_by` = 새 id), 칸은 새 것 +1, 원래 것 −1. 새 것이 걸친 청크마다 `doodle:published`, 그다음 원래 것이 걸친 청크마다 `doodle:removed`, 칸이 바뀌면 `minimap:diff` 한 번
+- 쿨다운은 게시 한 번으로 셈(`429 COOLDOWN`, 거부돼도 소모, INV-08). 좋아요는 원래 행에 남고 새 낙서로 옮기지 않음
+- 거절(앞의 것부터): 본문 크기 `413` → `pageId`가 현재 페이지 아님 `409 PAGE_ENDED` → 본문 검증 `400` → 없는 id `404 NOT_FOUND` → 남의 doodle `403 FORBIDDEN` → doodle이 다른(끝난) 페이지 `409 PAGE_ENDED` → 게시 상태가 아님 `409 STATE_CONFLICT` → 텍스트 `400 VALIDATION_FAILED`(`field: "doodleId"`, `reason: "not_editable"`). 그 뒤 쿨다운·차단은 게시와 같음. 검사 중 원래 그림이 지워지면 `409 STATE_CONFLICT`(쿨다운 되돌림)
 
 ### 3a. 좋아요 (14, D-49)
 - `PUT /api/doodles/{id}/like` → `200 { "id": "9001", "likes": 4, "liked": true }`. 본문 없음. 이미 눌렀으면 그대로(`likes` 변화 없음, 이벤트 없음). 새로 눌렀으면 bbox가 걸친 청크마다 `doodle:likes`
