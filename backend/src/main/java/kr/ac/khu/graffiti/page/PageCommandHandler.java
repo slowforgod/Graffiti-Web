@@ -204,6 +204,46 @@ class PageCommandHandler {
         return c.removals().stream().map(PageCommand.Removal::doodleId).toList();
     }
 
+    PageCommand.Published replace(PageCommand.ReplaceDoodle c) {
+        PostStore.NewDoodle doodle = c.doodle();
+        PageState state = requireCurrent(doodle.pageId());
+        OccupancyGrid grid = state.grid().copy();
+        Instant now = now();
+        long oldId = c.old().doodleId();
+        List<Integer> set = new ArrayList<>();
+        List<Integer> clear = new ArrayList<>();
+        Instant[] endAt = new Instant[1];
+        Long id = tx.execute(s -> {
+            long newId = posts.insertPublished(doodle, now);
+            if (!posts.replaceOwn(oldId, doodle.pageId(), c.authorId(), newId, now)) {
+                throw new ApiException(ErrorCode.STATE_CONFLICT);
+            }
+            // The old row was still PUBLISHED on this page, so its cells are in the grid. New cells go first, so a
+            // cell both drawings cover never drops to zero and back.
+            set.addAll(grid.apply(c.footprint(), +1).set());
+            clear.addAll(grid.apply(c.old().footprint(), -1).clear());
+            if (PageLifecycle.shouldStartCountdown(state.status(), grid.occupancyPermille(), state.rules())) {
+                endAt[0] = PageLifecycle.scheduledEnd(state.createdAt(), now, state.rules());
+                requireOneRow(pages.startCountdown(state.id(), now, endAt[0]), state);
+            }
+            return newId;
+        });
+        PageState next = endAt[0] != null ? state.withCountdown(now, endAt[0], grid) : state.withGrid(grid);
+        current = next;
+        // The edit appears before the old drawing goes, so viewers never see neither.
+        events.publishEvent(new DoodlePublished(next.id(), doodle.chunks(), id, doodle.kind(), doodle.x(),
+                doodle.y(), doodle.w(), doodle.h(), doodle.payload()));
+        events.publishEvent(new DoodleRemoved(next.id(), oldId, c.old().chunks()));
+        if (!set.isEmpty() || !clear.isEmpty()) {
+            events.publishEvent(new OccupancyChanged(next.id(), List.copyOf(set), List.copyOf(clear),
+                    grid.occupancyPermille()));
+        }
+        if (next.status() != state.status()) {
+            publishStatus(next);
+        }
+        return new PageCommand.Published(id, now);
+    }
+
     boolean release(PageCommand.ReleasePost c) {
         PageCommand.Reservation r = c.reservation();
         if (r.exempt()) {

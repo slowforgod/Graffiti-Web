@@ -60,7 +60,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 - 환경변수 목록: `README.md`의 `.env` 표 (값은 GitHub Secrets와 EC2의 `/opt/graffiti/.env`에만)
 
 ## 3. 범위
-- **MVP에 없는 것을 만들지 않는다**: 아카이브 열람, 신고, 자동 차단, 잉크 시스템, 누적 접속자, 작성자 표시, 텍스트 수정, 게시된 doodle 부분 지우기. 있으면 좋을 것 같은 기능도 코드에 넣지 말고 `TODOS.md`에 추가한다.
+- **MVP에 없는 것을 만들지 않는다**: 아카이브 열람, 신고, 자동 차단, 잉크 시스템, 누적 접속자, 작성자 표시, 텍스트 수정, 게시된 doodle 부분 지우기(그림은 초안으로 불러와 고친 뒤 바꿔 끼우기만, D-57). 있으면 좋을 것 같은 기능도 코드에 넣지 말고 `TODOS.md`에 추가한다.
 - 구현은 **APPROVED 상태 명세의 범위만** 한다.
 
 ## 4. 도메인 불변 조건 (원문: `docs/ARCHITECTURE.md` §5)

@@ -26,15 +26,20 @@ import kr.ac.khu.graffiti.config.GraffitiProperties;
 import kr.ac.khu.graffiti.doodle.DoodleValidator.InvalidDoodleException;
 import kr.ac.khu.graffiti.doodle.DoodleValidator.Validated;
 import kr.ac.khu.graffiti.moderation.ModerationState;
+import kr.ac.khu.graffiti.page.PageCommand;
 import kr.ac.khu.graffiti.page.PageReader;
 import kr.ac.khu.graffiti.page.PageSnapshot;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** {@code POST /api/pages/{pageId}/doodles} (API.md §3): ✓ publishes a draft. */
+/**
+ * {@code POST /api/pages/{pageId}/doodles} (API.md §3): ✓ publishes a draft. {@code PUT .../doodles/{doodleId}}: ✓ on
+ * the edit of the author's own published drawing replaces it (D-57).
+ */
 @RestController
 class DoodleController {
 
@@ -66,11 +71,13 @@ class DoodleController {
 
     private final PageReader pages;
     private final PublishService publisher;
+    private final MyDoodleService mine;
     private final GraffitiProperties props;
 
-    DoodleController(PageReader pages, PublishService publisher, GraffitiProperties props) {
+    DoodleController(PageReader pages, PublishService publisher, MyDoodleService mine, GraffitiProperties props) {
         this.pages = pages;
         this.publisher = publisher;
+        this.mine = mine;
         this.props = props;
     }
 
@@ -80,7 +87,24 @@ class DoodleController {
         byte[] body = readBody(request);
         PageSnapshot page = pages.requireCurrent(pageId);
         DoodleValidator.Limits limits = limits(page);
-        PublishService.Result result = publisher.publish(pageId, user.id(), validate(body, limits), limits);
+        return respond(publisher.publish(pageId, user.id(), validate(body, limits), limits));
+    }
+
+    @PutMapping("/api/pages/{pageId}/doodles/{doodleId}")
+    ResponseEntity<?> replace(@PathVariable long pageId, @PathVariable long doodleId,
+            @CurrentUser(Access.AUTHOR) AuthUser user, HttpServletRequest request) throws IOException {
+        byte[] body = readBody(request);
+        PageSnapshot page = pages.requireCurrent(pageId);
+        DoodleValidator.Limits limits = limits(page);
+        Validated doodle = validate(body, limits);
+        if (!"DRAWING".equals(doodle.kind())) {
+            throw invalid("kind", "not_allowed");
+        }
+        PageCommand.Removal old = mine.editable(user.id(), pageId, doodleId);
+        return respond(publisher.replace(pageId, user.id(), old, doodle, limits));
+    }
+
+    private ResponseEntity<?> respond(PublishService.Result result) {
         if (result.state() == ModerationState.REJECTED) {
             // Absent rather than null: an admin has no cooldown, and a check may block without a category.
             Map<String, Object> details = new LinkedHashMap<>();

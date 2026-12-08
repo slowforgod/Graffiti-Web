@@ -104,12 +104,14 @@ CREATE TABLE doodle (
   published_at      DATETIME(3) NULL,
   removed_at        DATETIME(3) NULL,                        -- HIDDEN/DELETED 또는 게시 후 관리자 거부(D-47)된 시각
   removed_by        BIGINT      NULL,                        -- 작성자 본인 또는 관리자. 복구하면 둘 다 NULL
+  replaced_by       BIGINT      NULL,                        -- 작성자가 고쳐 바꿔 끼운 새 doodle id (D-57, V8). 이때 status=DELETED
   PRIMARY KEY (id),
   KEY idx_doodle_page_status (page_id, status),
   KEY idx_doodle_author (author_id, submitted_at),
   KEY idx_doodle_moderation (moderation_state, submitted_at),
   CONSTRAINT fk_doodle_page   FOREIGN KEY (page_id)   REFERENCES page(id),
   CONSTRAINT fk_doodle_author FOREIGN KEY (author_id) REFERENCES users(id),
+  CONSTRAINT fk_doodle_replaced_by FOREIGN KEY (replaced_by) REFERENCES doodle(id),
   CONSTRAINT ck_doodle_bbox CHECK (bbox_w BETWEEN 1 AND 1024 AND bbox_h BETWEEN 1 AND 1024)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
