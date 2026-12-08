@@ -102,9 +102,12 @@ jobs:
           echo "$GHCR_TOKEN" | ssh $ssh_opts "$SSH_USER@$HOST" "docker login ghcr.io -u '$ACTOR' --password-stdin"
           ssh $ssh_opts "$SSH_USER@$HOST" "set -e; cd /opt/graffiti
             printf 'IMAGE_TAG=%s\n' '$TAG' > image.env
+            # Every deploy pulls images tagged with a new commit; drop the ones no container uses (old tags
+            # included, not only dangling ones) before and after, or the disk fills up.
+            docker image prune -af
             docker compose --env-file .env --env-file image.env pull
             docker compose --env-file .env --env-file image.env up -d --remove-orphans
-            docker image prune -f
+            docker image prune -af
             docker logout ghcr.io"
       - name: Check health
         run: |
