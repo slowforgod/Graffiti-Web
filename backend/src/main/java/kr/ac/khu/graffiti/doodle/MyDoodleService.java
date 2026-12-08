@@ -64,6 +64,34 @@ class MyDoodleService {
         await(new PageCommand.RemoveDoodles(page.id(), authorId, removals));
     }
 
+    /**
+     * The author's published drawing {@code doodleId} on {@code pageId}, ready to be replaced by an edit (D-57), with
+     * the same refusals as a deletion in the same order; {@code VALIDATION_FAILED} ({@code field: doodleId},
+     * {@code reason: not_editable}) for a text, which cannot be edited.
+     */
+    PageCommand.Removal editable(long authorId, long pageId, long doodleId) {
+        List<MyDoodleQuery.Stored> rows = query.stored(List.of(doodleId));
+        if (rows.isEmpty()) {
+            throw new ApiException(ErrorCode.NOT_FOUND);
+        }
+        MyDoodleQuery.Stored r = rows.get(0);
+        if (r.authorId() != authorId) {
+            throw new ApiException(ErrorCode.FORBIDDEN);
+        }
+        PageSnapshot page = pages.requireCurrent(pageId);
+        if (r.pageId() != page.id()) {
+            throw new ApiException(ErrorCode.PAGE_ENDED);
+        }
+        if (!"PUBLISHED".equals(r.status())) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT);
+        }
+        if (!"DRAWING".equals(r.kind())) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, Map.of("field", "doodleId", "reason", "not_editable"));
+        }
+        return new PageCommand.Removal(r.id(), StoredFootprint.of(r.kind(), r.payload(), r.x(), r.y(), r.w(), r.h(),
+                page.geometry(), json), query.chunks(List.of(doodleId)).getOrDefault(r.id(), List.of()));
+    }
+
     private <R> R await(PageCommand<R> command) {
         try {
             return processor.submit(command).join();

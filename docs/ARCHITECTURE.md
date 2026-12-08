@@ -254,6 +254,7 @@ PageBootstrap (SmartLifecycle, 웹 서버보다 앞 단계)
 | 작업 | 주체 | 상태 변화 | 점유율 | 브로드캐스트 |
 |---|---|---|---|---|
 | 내 doodle 삭제 | 작성자 | PUBLISHED → DELETED | −칸 | doodle:removed |
+| 내 그림 수정 (D-57) | 작성자 | 새 행 PUBLISHED + 원래 행 PUBLISHED → DELETED(`replaced_by`) | +새 칸 −원래 칸 | doodle:published → doodle:removed |
 | 관리자 삭제 | 관리자 | PUBLISHED → DELETED | −칸 (현재 페이지일 때만) | doodle:removed |
 | 게시된 낙서 거부 (D-47) | 관리자 | PUBLISHED → REJECTED (행 유지, 데이터셋용) | −칸 (현재 페이지일 때만) | doodle:removed |
 | 차단과 함께 일괄 숨김 | 관리자 | PUBLISHED → HIDDEN | −칸 | doodle:removed |
@@ -264,6 +265,8 @@ PageBootstrap (SmartLifecycle, 웹 서버보다 앞 단계)
 - 게시된 낙서 거부(10a, `RejectPublished`): 행 읽기와 칸 계산은 큐 밖, 큐 안에서 한 트랜잭션으로 `UPDATE ... WHERE status = 'PUBLISHED'` + `moderation_action(ADMIN, REJECT, from=PUBLISHED)`. 그사이 페이지가 끝났으면 행만 바꾸고 칸·브로드캐스트는 없습니다(끝난 페이지의 칸 기록은 그대로)
 
 - 내 doodle 삭제(08, `RemoveDoodles`): 행 읽기, 작성자·페이지·상태 확인, 칸 계산(`StoredFootprint`)은 큐 밖에서 하고, 큐 안에서는 한 트랜잭션으로 doodle마다 `UPDATE ... WHERE author_id = 나 AND status = 'PUBLISHED'`를 실행합니다. 하나라도 0행이면 `STATE_CONFLICT`로 전부 롤백하고 메모리도 그대로 둡니다. 커밋 뒤 메모리 칸을 바꾸고 doodle마다 `DoodleRemoved`(→ 저장된 `doodle_chunk`마다 `doodle:removed`), 비워진 칸이 있으면 `OccupancyChanged`(→ `minimap:diff`). 점유율이 내려가도 카운트다운은 멈추지 않습니다(INV-03). 끝난 페이지의 doodle은 지울 수 없습니다(`PAGE_ENDED`).
+
+- 내 그림 수정(15, `ReplaceDoodle`, D-57): 게시(4.1)와 같은 순서로 검증 → 쿨다운(큐) → 검사(큐 밖) 하되, 그 전에 큐 밖에서 원래 행을 읽어 작성자·페이지·상태·종류를 확인하고 원래 칸을 계산합니다. 통과면 큐 안에서 한 트랜잭션으로 새 행 INSERT + 원래 행 `UPDATE ... SET status='DELETED', replaced_by=새 id WHERE author_id = 나 AND status = 'PUBLISHED'`(0행이면 `STATE_CONFLICT`로 롤백, 쿨다운 되돌림) + 필요하면 카운트다운 시작. 칸은 새 것 +1을 먼저, 원래 것 −1을 뒤에 적용해 둘이 겹친 칸이 0으로 떨어졌다 돌아오지 않게 합니다. 커밋 뒤 `DoodlePublished`(새 것) → `DoodleRemoved`(원래 것) → `OccupancyChanged`(켜진 칸과 비워진 칸 한 번에). 거부·보류는 새 게시와 같이 `WithholdDoodle`로 저장하고 원래 그림은 건드리지 않습니다.
 
 ### 4.7 그림 검사와 자체 ML 모델 (D-34 ~ D-40)
 
