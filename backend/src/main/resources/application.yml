@@ -104,6 +104,8 @@ graffiti:
     default-font: pretendard
     # D-31 width bound: a letter may be this many percent of the font size wide (13: some fonts reach 1.08 em).
     text-width-percent: 125
+    # D-58: a free colour (#RRGGBBAA) may be see-through down to this alpha (26 of 255, about 10%).
+    min-color-alpha: 26
   # D-12 says 30m; 0s (no wait) while there are few users. Set POST_COOLDOWN=30m to bring it back.
   post-cooldown: ${POST_COOLDOWN:0s}
   realtime:

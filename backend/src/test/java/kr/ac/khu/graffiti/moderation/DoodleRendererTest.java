@@ -39,6 +39,16 @@ class DoodleRendererTest {
     }
 
     @Test
+    void aFreeColourIsDrawnOpaque() throws IOException {
+        // D-58: the alpha is left out so a faint stroke is judged like a solid one.
+        BufferedImage image = read(renderer.render("{\"v\":1,\"strokes\":[{\"c\":\"#12AB9F30\",\"w\":20,\"p\":[300,300]},"
+                + "{\"c\":\"#00FF00\",\"w\":20,\"p\":[340,300]}]}"));
+
+        assertThat(rgb(image, 10, 10)).isEqualTo(0x12AB9F);
+        assertThat(rgb(image, 50, 10)).isEqualTo(0x00FF00);
+    }
+
+    @Test
     void shrinksSoTheLongestSideFits() throws IOException {
         DoodleRenderer small = new DoodleRenderer(PALETTE, 100);
 
@@ -60,7 +70,7 @@ class DoodleRendererTest {
     void refusesWhatIsNotADrawingWithoutQuotingIt() {
         for (String payload : List.of("비밀", "{\"v\":1,\"text\":\"비밀\"}", "{\"strokes\":[]}",
                 "{\"strokes\":[{\"c\":0,\"w\":4,\"p\":[1,2,3]}]}", "{\"strokes\":[{\"c\":9,\"w\":4,\"p\":[1,2]}]}",
-                "{\"strokes\":[{\"c\":0,\"w\":0,\"p\":[1,2]}]}")) {
+                "{\"strokes\":[{\"c\":0,\"w\":0,\"p\":[1,2]}]}", "{\"strokes\":[{\"c\":\"비밀\",\"w\":4,\"p\":[1,2]}]}")) {
             assertThatThrownBy(() -> renderer.render(payload)).isInstanceOf(IllegalArgumentException.class)
                     .satisfies(e -> assertThat(e.getMessage()).doesNotContain("비밀"));
         }

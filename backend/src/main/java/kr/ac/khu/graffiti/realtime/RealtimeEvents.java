@@ -28,10 +28,10 @@ public final class RealtimeEvents {
 
     /** One draft change; only the fields of its {@code op} are present (D-11, D-33: no text). */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record DraftUpdate(String type, String sid, String draftId, String op, Integer strokeIndex, Integer c,
+    public record DraftUpdate(String type, String sid, String draftId, String op, Integer strokeIndex, Object c,
             Integer w, int[] points, Box bbox) {
 
-        public static DraftUpdate points(String sid, String draftId, int strokeIndex, int c, int w, int[] points) {
+        public static DraftUpdate points(String sid, String draftId, int strokeIndex, Object c, int w, int[] points) {
             return new DraftUpdate("draft:update", sid, draftId, "points", strokeIndex, c, w, points, null);
         }
 
