@@ -48,7 +48,7 @@ class DraftController {
         PageSnapshot page = livePage.ifCurrent(pageId).orElseThrow(() -> new ApiException(ErrorCode.PAGE_ENDED));
         DraftRules.Limits limits = new DraftRules.Limits(page.geometry().width(), page.geometry().height(),
                 page.chunkSize(), doodle.palette().size(), doodle.strokeWidth().min(),
-                doodle.strokeWidth().max(), doodle.maxBbox(), doodle.maxDrawingBbox());
+                doodle.strokeWidth().max(), doodle.maxBbox(), doodle.maxDrawingBbox(), doodle.minColorAlpha());
         DraftRules.Op op;
         try {
             op = DraftRules.check(message, limits);

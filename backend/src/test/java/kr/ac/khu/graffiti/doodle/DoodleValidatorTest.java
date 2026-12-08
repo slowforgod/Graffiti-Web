@@ -21,7 +21,7 @@ class DoodleValidatorTest {
 
     private static final CellGeometry GEOMETRY = new CellGeometry(7680, 4320, 48);
     private static final Limits LIMITS = new Limits(GEOMETRY, 480, 12, 2, 16,
-            List.of(10, 12, 24, 96), 1024, 512, 50, List.of("pretendard", "jalnan"), 125);
+            List.of(10, 12, 24, 96), 1024, 512, 50, List.of("pretendard", "jalnan"), 125, 26);
 
     @Test
     void drawingBboxIsThePointsWidenedByHalfTheWidth() {
@@ -73,6 +73,7 @@ class DoodleValidatorTest {
                 "v", "unsupported");
         assertRefused(() -> drawing(stroke(12, 2, 1, 1)), "c", "not_in_palette");
         assertRefused(() -> drawing(stroke(-1, 2, 1, 1)), "c", "not_in_palette");
+        assertRefused(() -> drawing(new StrokeInput(null, 2, new int[] {1, 1})), "c", "not_in_palette");
         assertRefused(() -> drawing(stroke(0, 1, 1, 1)), "w", "not_allowed");
         assertRefused(() -> drawing(stroke(0, 17, 1, 1)), "w", "not_allowed");
         assertRefused(() -> drawing(new StrokeInput(0, 2, new int[] {1, 2, 3})), "p", "pairs");
@@ -120,6 +121,38 @@ class DoodleValidatorTest {
     }
 
     @Test
+    void aFreeColourIsKeptAsSentNextToPaletteIndices() {
+        // D-58: old palette indices stay valid; "#RRGGBB" and "#RRGGBBAA" are free colours.
+        Validated v = drawing(new StrokeInput("#12AB9F", 4, new int[] {10, 10}), new StrokeInput("#12AB9F80", 4,
+                new int[] {20, 20}), new StrokeInput(3, 4, new int[] {30, 30}));
+
+        assertThat(((DrawingPayload) v.payload()).strokes()).extracting(StrokeInput::c)
+                .containsExactly("#12AB9F", "#12AB9F80", 3);
+        assertThat(((TextPayload) textWith(new TextPayload(1, "가", "#00000040", 24, 0, 0, null), new Size(24, 24))
+                .payload()).c()).isEqualTo("#00000040");
+    }
+
+    @Test
+    void freeColoursAreRefusedOutsideTheirSpelling() {
+        assertRefused(() -> drawing(colour("#12ab9f")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour("12AB9F")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour("#12AB9")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour("#12AB9F8")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour("red")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour("#12AB9FFF")), "c", "not_a_color");
+        assertRefused(() -> drawing(colour(true)), "c", "not_a_color");
+        assertRefused(() -> drawing(colour(List.of(1))), "c", "not_a_color");
+        assertRefused(() -> drawing(colour(3.0)), "c", "not_in_palette");
+        assertRefused(() -> drawing(colour(3L)), "c", "not_in_palette");
+        // Below the least alpha (26): nearly invisible doodles would still fill the page.
+        assertRefused(() -> drawing(colour("#00000019")), "c", "too_transparent");
+        assertRefused(() -> drawing(colour("#00000000")), "c", "too_transparent");
+        assertThat(drawing(colour("#0000001A")).kind()).isEqualTo("DRAWING");
+        assertRefused(() -> textWith(new TextPayload(1, "a", "#ZZZZZZ", 24, 0, 0, null), new Size(1, 1)), "c",
+                "not_a_color");
+    }
+
+    @Test
     void textsAreRefusedField() {
         assertRefused(() -> text("", 24, 0, 0, 1, 24), "text", "blank");
         assertRefused(() -> text(" \n ", 24, 0, 0, 24, 48), "text", "blank");
@@ -147,6 +180,10 @@ class DoodleValidatorTest {
                 "not_allowed");
         assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, ""), new Size(24, 24)), "f",
                 "not_allowed");
+    }
+
+    private static StrokeInput colour(Object c) {
+        return new StrokeInput(c, 4, new int[] {10, 10});
     }
 
     private static StrokeInput stroke(int c, int w, int... points) {

@@ -3,6 +3,7 @@ package kr.ac.khu.graffiti.realtime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import kr.ac.khu.graffiti.doodle.DoodleColor;
 
 /**
  * Checks one {@code /app/draft} message (SEC-02, D-11) and finds the chunks it touches. Pure: the
@@ -18,7 +19,7 @@ public final class DraftRules {
 
     /** Sizes of the current page and the doodle limits from configuration. */
     public record Limits(int width, int height, int chunkSize, int paletteSize, int minStrokeWidth,
-            int maxStrokeWidth, int maxBbox, int maxDrawingBbox) {
+            int maxStrokeWidth, int maxBbox, int maxDrawingBbox, int minColorAlpha) {
     }
 
     /** A rectangle {@code [x, x + w) x [y, y + h)} in world pixels. */
@@ -28,8 +29,11 @@ public final class DraftRules {
     public sealed interface Op {
     }
 
-    /** New points of one stroke; {@code area} is their bounding box widened by half the width. */
-    public record Points(int strokeIndex, int color, int width, int[] points, Rect area) implements Op {
+    /**
+     * New points of one stroke; {@code area} is their bounding box widened by half the width. {@code color} is a
+     * palette index or a free colour (D-58).
+     */
+    public record Points(int strokeIndex, Object color, int width, int[] points, Rect area) implements Op {
     }
 
     public record Erase(int strokeIndex) implements Op {
@@ -94,7 +98,9 @@ public final class DraftRules {
 
     private static Points points(DraftMessage m, Limits limits) {
         int stroke = strokeIndex(m);
-        if (m.c() < 0 || m.c() >= limits.paletteSize()) {
+        try {
+            DoodleColor.check(m.c(), limits.paletteSize(), limits.minColorAlpha());
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("c");
         }
         if (m.w() == null || m.w() < limits.minStrokeWidth() || m.w() > limits.maxStrokeWidth()) {

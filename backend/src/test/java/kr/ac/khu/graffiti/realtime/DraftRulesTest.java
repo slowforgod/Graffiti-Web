@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 class DraftRulesTest {
 
     private static final DraftRules.Limits LIMITS =
-            new DraftRules.Limits(7680, 4320, 480, 12, 2, 16, 1024, 512);
+            new DraftRules.Limits(7680, 4320, 480, 12, 2, 16, 1024, 512, 26);
     private static final String ID = "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b";
 
     @Test
@@ -32,6 +32,13 @@ class DraftRulesTest {
     }
 
     @Test
+    void aFreeColourIsRelayedAsSent() {
+        // D-58
+        assertThat(((DraftRules.Points) DraftRules.check(colour("#FF000080"), LIMITS)).color()).isEqualTo("#FF000080");
+        assertThat(((DraftRules.Points) DraftRules.check(colour("#12AB9F"), LIMITS)).color()).isEqualTo("#12AB9F");
+    }
+
+    @Test
     void anyWholeWidthFromTheMinimumToTheMaximumIsAllowed() {
         for (int w : new int[] {2, 3, 7, 13, 16}) {
             assertThat(((DraftRules.Points) DraftRules.check(points(0, 0, w, 10, 10), LIMITS)).width()).isEqualTo(w);
@@ -47,6 +54,9 @@ class DraftRulesTest {
         assertThatThrownBy(() -> DraftRules.check(points(0, 0, 4), LIMITS)).hasMessage("points");
         assertThatThrownBy(() -> DraftRules.check(points(0, 12, 4, 10, 10), LIMITS)).hasMessage("c");
         assertThatThrownBy(() -> DraftRules.check(points(0, -1, 4, 10, 10), LIMITS)).hasMessage("c");
+        assertThatThrownBy(() -> DraftRules.check(colour("#ff0000"), LIMITS)).hasMessage("c");
+        assertThatThrownBy(() -> DraftRules.check(colour("#FF000010"), LIMITS)).hasMessage("c");
+        assertThatThrownBy(() -> DraftRules.check(colour(List.of("#FF0000")), LIMITS)).hasMessage("c");
         assertThatThrownBy(() -> DraftRules.check(points(0, 0, 1, 10, 10), LIMITS)).hasMessage("w");
         assertThatThrownBy(() -> DraftRules.check(points(0, 0, 17, 10, 10), LIMITS)).hasMessage("w");
         assertThatThrownBy(() -> DraftRules.check(points(-1, 0, 4, 10, 10), LIMITS)).hasMessage("strokeIndex");
@@ -109,6 +119,10 @@ class DraftRulesTest {
         assertThat(DraftRules.chunksOf(new DraftRules.Rect(0, 0, 480, 480), LIMITS)).containsExactly(0);
         assertThat(DraftRules.chunksOf(new DraftRules.Rect(470, 470, 20, 20), LIMITS)).containsExactly(0, 1, 16, 17);
         assertThat(DraftRules.chunksOf(new DraftRules.Rect(7679, 4319, 1, 1), LIMITS)).containsExactly(143);
+    }
+
+    private static DraftMessage colour(Object c) {
+        return new DraftMessage("1", ID, "points", 0, c, 4, new int[] {10, 10}, null);
     }
 
     private static DraftMessage points(int stroke, int c, int w, int... points) {

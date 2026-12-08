@@ -316,7 +316,7 @@ class RealtimeIT extends WebIntegrationTest {
         BlockingQueue<JsonNode> chunk0 = watcher.subscribe(chunk(0)).events;
         BlockingQueue<JsonNode> chunk1 = watcher.subscribe(chunk(1)).events;
         DoodleValidator.Limits limits = new DoodleValidator.Limits(page.geometry(), page.chunkSize(), 12,
-                2, 16, List.of(24), 1024, 1024, 50, List.of("pretendard"), 125);
+                2, 16, List.of(24), 1024, 1024, 50, List.of("pretendard"), 125, 26);
         DoodleValidator.Validated doodle = DoodleValidator.drawing(new DoodleValidator.DrawingPayload(1,
                 List.of(new DoodleValidator.StrokeInput(3, 8, new int[] {470, 10, 490, 12}))), null, limits);
 
@@ -327,6 +327,25 @@ class RealtimeIT extends WebIntegrationTest {
                 + "\"payload\":{\"v\":1,\"strokes\":[{\"c\":3,\"w\":8,\"p\":[470,10,490,12]}]}}}";
         assertThat(next(chunk0).toString()).isEqualTo(expected);
         assertThat(next(chunk1).toString()).isEqualTo(expected);
+    }
+
+    @Test
+    void aFreeColourIsRelayedAsSent() throws Exception {
+        // D-58
+        Client watcher = connect(null, ORIGIN);
+        BlockingQueue<JsonNode> chunk0 = watcher.subscribe(chunk(0)).events;
+        Client author = connect(cookie(author()), ORIGIN);
+        BlockingQueue<JsonNode> errors = author.subscribe("/user/queue/errors").events;
+        String id = UUID.randomUUID().toString();
+
+        author.send("/app/draft", Map.of("pageId", pageId(), "draftId", id, "op", "points", "strokeIndex", 0,
+                "c", "#12AB9F80", "w", 4, "points", new int[] {10, 10}));
+        assertThat(next(chunk0).get("c").asText()).isEqualTo("#12AB9F80");
+
+        author.send("/app/draft", Map.of("pageId", pageId(), "draftId", id, "op", "points", "strokeIndex", 0,
+                "c", "#12AB9F05", "w", 4, "points", new int[] {10, 10}));
+        assertThat(next(errors).get("code").asText()).isEqualTo("VALIDATION_FAILED");
+        assertThat(chunk0.poll(500, TimeUnit.MILLISECONDS)).isNull();
     }
 
     @Test

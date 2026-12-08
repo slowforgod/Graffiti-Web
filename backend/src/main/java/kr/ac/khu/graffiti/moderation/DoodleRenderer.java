@@ -15,11 +15,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 import javax.imageio.ImageIO;
+import kr.ac.khu.graffiti.doodle.DoodleColor;
 
 /**
  * Renders a drawing payload (DB.md §3) to the PNG the image checks look at (ARCHITECTURE.md §4.7): white
  * background, the strokes' bbox (widened by half the stroke width, as {@code DoodleValidator} does), round caps
- * and joins and a dot for a one-point stroke as the canvas draws them, shrunk so the longest side is at most
+ * and joins and a dot for a one-point stroke as the canvas draws them, free colours without their alpha (D-58), shrunk so the longest side is at most
  * {@code maxSide}. The same payload always gives the same bytes. Pure: no Spring, no I/O beyond memory.
  */
 public final class DoodleRenderer {
@@ -137,8 +138,12 @@ public final class DoodleRenderer {
         return w.asInt();
     }
 
+    // A free colour is drawn opaque (D-58): the checks judge the shape, and a faint stroke is still seen on the canvas.
     private Color color(JsonNode s) {
         JsonNode c = s.get("c");
+        if (c != null && c.isTextual()) {
+            return new Color(DoodleColor.rgb(c.asText()));
+        }
         if (c == null || !c.isIntegralNumber() || c.asInt() < 0 || c.asInt() >= palette.size()) {
             throw new IllegalArgumentException("stroke color is not in the palette");
         }

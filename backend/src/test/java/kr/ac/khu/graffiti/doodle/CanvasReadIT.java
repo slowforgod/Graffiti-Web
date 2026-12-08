@@ -93,6 +93,7 @@ class CanvasReadIT extends WebIntegrationTest {
                 .andExpect(jsonPath("$.config.fonts[0]").value("pretendard"))
                 .andExpect(jsonPath("$.config.defaultFont").value("pretendard"))
                 .andExpect(jsonPath("$.config.textWidthPercent").value(125))
+                .andExpect(jsonPath("$.config.minColorAlpha").value(26))
                 .andExpect(jsonPath("$.config.defaultFontSize").value(24))
                 .andExpect(jsonPath("$.config.textMaxLength").value(50))
                 .andExpect(jsonPath("$.config.maxBbox").value(1024))

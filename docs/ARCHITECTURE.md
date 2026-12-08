@@ -334,6 +334,7 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.query.top-liked` | 5 ("공감 많이 받은 낙서" 개수) | D-50 |
 | `graffiti.doodle.max-payload-bytes` | 2097152 | D-11 |
 | `graffiti.doodle.palette` | 12색 hex 배열 | D-07 |
+| `graffiti.doodle.min-color-alpha` | 26 (자유 색 `#RRGGBBAA`의 최소 알파, 1~255, 클라이언트 `minColorAlpha`) | D-58 |
 | `graffiti.doodle.stroke-width` | min 2, max 16, default-width 4 (그 사이 정수 아무 값) | D-07 |
 | `graffiti.doodle.font-sizes` | [10,11,12,13,14,15,16,20,24,32,36,40,48,64,96] | D-07 |
 | `graffiti.doodle.default-font-size` | 24 (font-sizes 안의 값이어야 함) | D-07 |
