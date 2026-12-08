@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import type { Me } from '../auth/me';
+import { savePng } from '../mine/png';
 import { fetchCurrentPage } from '../shared/pageConfig';
 import type { AdminAction, ReviewDoodle, ReviewFilter } from './adminApi';
 import { describeChecks, fetchActions, fetchAll, fetchReview, rejectDoodle, restoreDoodle, takenDown } from './adminApi';
@@ -44,6 +45,7 @@ export default function AdminScreen({ me, onClose }: Props) {
   const [actions, setActions] = useState<AdminAction[]>([]);
   const [total, setTotal] = useState(0);
   const [palette, setPalette] = useState<string[]>([]);
+  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const isAdmin = me?.authenticated === true && me.role === 'ADMIN';
@@ -92,6 +94,7 @@ export default function AdminScreen({ me, onClose }: Props) {
       (page) => {
         if (active) {
           setPalette(page.config.palette);
+          setCanvasSize({ width: page.config.width, height: page.config.height });
         }
       },
       () => {
@@ -116,6 +119,19 @@ export default function AdminScreen({ me, onClose }: Props) {
       setError(message(e));
     } finally {
       setBusy(null);
+    }
+  };
+
+  // One doodle as a PNG on white, at its own size, made in the browser like "내 낙서" (D-55).
+  const save = async (item: ReviewDoodle) => {
+    if (!canvasSize) {
+      return;
+    }
+    setError(null);
+    try {
+      await savePng([item], palette, canvasSize, `낙서-${item.id}.png`);
+    } catch {
+      setError('PNG를 만들지 못했어요.');
     }
   };
 
@@ -201,6 +217,9 @@ export default function AdminScreen({ me, onClose }: Props) {
               )}
             </dl>
             <div className="admin-actions">
+              <button type="button" disabled={!canvasSize} onClick={() => void save(item)}>
+                PNG 저장
+              </button>
               {(item.status === 'HELD' || item.status === 'REJECTED') && (
                 <button
                   type="button"

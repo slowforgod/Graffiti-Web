@@ -10,6 +10,9 @@ vi.mock('./DoodlePreview', () => ({
   default: ({ doodle }: { doodle: { id: string } }) => <span>preview {doodle.id}</span>,
 }));
 
+const savePng = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('../mine/png', () => ({ savePng }));
+
 const admin = {
   authenticated: true,
   id: '1',
@@ -209,6 +212,30 @@ describe('AdminScreen', () => {
     await act(async () => screen.getByRole('button', { name: '조치 기록' }).click());
     const logList = await screen.findByRole('list', { name: '조치 기록' });
     await waitFor(() => expect(within(logList).getAllByRole('listitem')).toHaveLength(120));
+  });
+});
+
+describe('AdminScreen PNG', () => {
+  it('saves one doodle as a PNG from its card', async () => {
+    route({
+      '/api/admin/doodles?moderation=HELD': () => reply({ items: [item('5', 'HELD')], page: 0, size: 100, total: 1 }),
+      '/api/pages/current': () => reply({ config: TEST_CONFIG }),
+    });
+    await act(async () => {
+      render(<AdminScreen me={admin} />);
+    });
+    const list = await screen.findByRole('list', { name: '낙서 목록' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
+
+    await act(async () => within(list).getByRole('button', { name: 'PNG 저장' }).click());
+
+    expect(savePng).toHaveBeenCalledWith(
+      [expect.objectContaining({ id: '5' })],
+      TEST_CONFIG.palette,
+      { width: TEST_CONFIG.width, height: TEST_CONFIG.height },
+      '낙서-5.png',
+    );
+    expect(fetchMock.mock.calls.filter((c) => c[1]?.method === 'POST')).toHaveLength(0);
   });
 });
 
