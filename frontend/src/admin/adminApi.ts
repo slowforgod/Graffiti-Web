@@ -28,6 +28,8 @@ export type ReviewDoodle = Doodle & {
   moderationDetail: ModerationDetail | null;
   submittedAt: string;
   author: { id: string; nickname: string; email: string };
+  // How many people liked it (D-49): shown for published doodles.
+  likes?: number;
 };
 
 export interface ReviewPage {
@@ -71,6 +73,23 @@ export interface AdminAction {
 
 export function fetchActions(page = 0, size = 50): Promise<{ items: AdminAction[]; total: number }> {
   return apiFetch(`/api/admin/actions?page=${page}&size=${size}`);
+}
+
+// The largest page the server serves (graffiti.query.admin-page-size-max).
+export const ADMIN_PAGE_SIZE = 100;
+
+// Every item of a paged admin list, a page at a time until the total is reached (D-54).
+export async function fetchAll<T>(
+  fetchPage: (page: number, size: number) => Promise<{ items: T[]; total: number }>,
+): Promise<{ items: T[]; total: number }> {
+  const items: T[] = [];
+  for (let page = 0; ; page++) {
+    const next = await fetchPage(page, ADMIN_PAGE_SIZE);
+    items.push(...next.items);
+    if (next.items.length < ADMIN_PAGE_SIZE || items.length >= next.total) {
+      return { items, total: next.total };
+    }
+  }
 }
 
 // One line for the card, e.g. "word-filter 통과 · chatkhu 미구현".

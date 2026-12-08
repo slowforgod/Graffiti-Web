@@ -222,6 +222,21 @@ class AdminReviewIT extends WebIntegrationTest {
         assertThat(item.get("status").asText()).isEqualTo("PUBLISHED");
         assertThat(item.get("moderationState").asText()).isEqualTo("PASSED");
         assertThat(item.at("/author/email").asText()).isEqualTo(author.getEmail());
+        assertThat(item.get("likes").asLong()).isZero();
+    }
+
+    @Test
+    void publishedDoodlesShowHowManyLikedThem() throws Exception {
+        long id = posted(ModerationState.PASSED);
+        jdbc.update("INSERT INTO doodle_like (doodle_id, user_id, created_at) VALUES (?, ?, NOW(3))", id,
+                author.getId());
+        jdbc.update("INSERT INTO doodle_like (doodle_id, user_id, created_at) VALUES (?, ?, NOW(3))", id,
+                admin.getId());
+
+        JsonNode body = read(mvc.perform(get("/api/admin/doodles").param("moderation", "PASSED")
+                .param("size", "100").with(authentication(session(admin)))).andExpect(status().isOk()));
+
+        assertThat(itemWithId(body, id).get("likes").asLong()).isEqualTo(2);
     }
 
     @Test
