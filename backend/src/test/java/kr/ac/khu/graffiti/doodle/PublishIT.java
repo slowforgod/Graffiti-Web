@@ -161,6 +161,16 @@ class PublishIT extends WebIntegrationTest {
     }
 
     @Test
+    void aFreeColourIsStoredAsSent() throws Exception {
+        // D-58: a stroke may carry "#RRGGBB" or "#RRGGBBAA" instead of a palette index.
+        String free = DRAWING.replace("\"c\": 3", "\"c\": \"#12AB9F80\"");
+        String id = read(publish(author, free).andExpect(status().isCreated())).at("/doodle/id").asText();
+
+        assertThat(json.readTree(jdbc.queryForObject("SELECT payload FROM doodle WHERE id = ?", String.class,
+                Long.parseLong(id))).at("/strokes/0/c").asText()).isEqualTo("#12AB9F80");
+    }
+
+    @Test
     void aTextKeepsItsFontAndATextWithoutOneIsStoredWithout() throws Exception {
         String withFont = TEXT.replace("\"y\": 900}", "\"y\": 900, \"f\": \"jalnan\"}");
         String id = read(publish(author, withFont).andExpect(status().isCreated())).at("/doodle/id").asText();
@@ -378,7 +388,9 @@ class PublishIT extends WebIntegrationTest {
                 bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 17, \"p\": [1, 2]}]}}", "w"),
                 bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [0, 0, 1100, 0]}]}}", "strokes"),
                 bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [1.5, 2]}]}}", "body"),
-                bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": \"0\", \"w\": 2, \"p\": [1, 2]}]}}", "body"),
+                bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": \"0\", \"w\": 2, \"p\": [1, 2]}]}}", "c"),
+                bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": \"#FF000010\", \"w\": 2, \"p\": [1, 2]}]}}", "c"),
+                bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": {\"r\": 1}, \"w\": 2, \"p\": [1, 2]}]}}", "c"),
                 bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [1, 2], \"z\": 1}]}}", "z"),
                 bad("{\"kind\": \"DRAWING\", \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [1, 2]}]}, \"bbox\": {\"w\": 1, \"h\": 1}}", "bbox"),
                 bad("{\"kind\": \"DRAWING\", \"userId\": 1, \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [1, 2]}]}}", "userId"),

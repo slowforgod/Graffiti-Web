@@ -3,6 +3,7 @@ package kr.ac.khu.graffiti.config;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -103,7 +104,8 @@ public record GraffitiProperties(
             @NotNull Duration draftIdleTimeout,
             @NotEmpty List<@NotNull @Pattern(regexp = "[a-z0-9-]{1,32}") String> fonts,
             @NotNull String defaultFont,
-            @Min(100) int textWidthPercent) {
+            @Min(100) int textWidthPercent,
+            @Min(1) @Max(255) int minColorAlpha) {
 
         @AssertTrue(message = "default-font-size must be one of font-sizes")
         public boolean isDefaultFontSizeListed() {

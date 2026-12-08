@@ -21,18 +21,19 @@ public final class DoodleValidator {
 
     /**
      * The page's sizes and the doodle limits from configuration. {@code textWidthPercent}: how wide a letter
-     * may be, in percent of the font size (D-31, 13).
+     * may be, in percent of the font size (D-31, 13). {@code minColorAlpha}: the least alpha of a free colour (D-58).
      */
     public record Limits(CellGeometry geometry, int chunkSize, int paletteSize, int minStrokeWidth,
             int maxStrokeWidth, List<Integer> fontSizes, int maxBbox, int maxDrawingBbox, int textMaxLength, List<String> fonts,
-            int textWidthPercent) {
+            int textWidthPercent, int minColorAlpha) {
     }
 
     /** {@code payload} of a drawing (DB.md §3). */
     public record DrawingPayload(Integer v, List<StrokeInput> strokes) {
     }
 
-    public record StrokeInput(Integer c, Integer w, int[] p) {
+    /** {@code c} is a palette index or a free colour ({@link DoodleColor}). */
+    public record StrokeInput(Object c, Integer w, int[] p) {
     }
 
     /**
@@ -40,7 +41,7 @@ public final class DoodleValidator {
      * from before fonts have none and are stored without it.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TextPayload(Integer v, String text, Integer c, Integer size, Integer x, Integer y, String f) {
+    public record TextPayload(Integer v, String text, Object c, Integer size, Integer x, Integer y, String f) {
     }
 
     /** The box size the client measured for a text (D-31). Drawings send none. */
@@ -215,9 +216,11 @@ public final class DoodleValidator {
         }
     }
 
-    private static void color(Integer c, Limits limits) {
-        if (c == null || c < 0 || c >= limits.paletteSize()) {
-            throw invalid("c", "not_in_palette");
+    private static void color(Object c, Limits limits) {
+        try {
+            DoodleColor.check(c, limits.paletteSize(), limits.minColorAlpha());
+        } catch (IllegalArgumentException e) {
+            throw invalid("c", e.getMessage());
         }
     }
 

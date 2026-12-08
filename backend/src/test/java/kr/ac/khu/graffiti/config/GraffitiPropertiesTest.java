@@ -174,6 +174,12 @@ class GraffitiPropertiesTest {
     }
 
     @Test
+    void rejectsAFreeColourAlphaOutsideOneTo255() {
+        assertStartupFails("graffiti.doodle.min-color-alpha=0");
+        assertStartupFails("graffiti.doodle.min-color-alpha=256");
+    }
+
+    @Test
     void rejectsShrinkFontSizeOutsideTheList() {
         assertStartupFails("graffiti.moderation.shrink-font-size=9");
     }
