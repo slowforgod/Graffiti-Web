@@ -43,6 +43,15 @@ export function publishBody(draft: Draft): PublishBody | null {
   return { kind: 'DRAWING', payload: { v: 1, strokes: liveStrokes(draft).map(({ c, w, p }) => ({ c, w, p: [...p] })) } };
 }
 
+// PUT /api/pages/{pageId}/doodles/{doodleId} (D-57): the edit of the author's own drawing. Published, it is a new
+// doodle with a new id and the old one is gone; held or rejected, the old one stays.
+export function replaceDoodle(pageId: string, doodleId: string, body: PublishBody): Promise<Published | Held> {
+  return apiFetch<Published | Held>(
+    `/api/pages/${encodeURIComponent(pageId)}/doodles/${encodeURIComponent(doodleId)}`,
+    { method: 'PUT', body: JSON.stringify(body) },
+  );
+}
+
 export function publishDoodle(pageId: string, body: PublishBody): Promise<Published | Held> {
   return apiFetch<Published | Held>(`/api/pages/${encodeURIComponent(pageId)}/doodles`, {
     method: 'POST',
