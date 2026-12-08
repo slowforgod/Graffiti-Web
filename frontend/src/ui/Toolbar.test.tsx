@@ -6,7 +6,12 @@ import type { Tool } from '../tools/useDraft';
 import type { DrawAccess } from './Toolbar';
 import Toolbar from './Toolbar';
 
-function show(access: DrawAccess, draftKind: 'DRAWING' | 'TEXT' | null = null, tool: Tool = 'move') {
+function show(
+  access: DrawAccess,
+  draftKind: 'DRAWING' | 'TEXT' | null = null,
+  tool: Tool = 'move',
+  history: { onUndo?: () => void; onRedo?: () => void } = {},
+) {
   const onTool = vi.fn();
   const onLogin = vi.fn();
   const onFont = vi.fn();
@@ -27,6 +32,8 @@ function show(access: DrawAccess, draftKind: 'DRAWING' | 'TEXT' | null = null, t
       onFontSize={vi.fn()}
       font="pretendard"
       onFont={onFont}
+      onUndo={history.onUndo}
+      onRedo={history.onRedo}
     />,
   );
   return { onTool, onLogin, onFont, onWidth };
@@ -71,8 +78,8 @@ describe('Toolbar', () => {
     expect(onTool).toHaveBeenCalledWith('eraser');
   });
 
-  it.each<Tool>(['pen', 'eraser'])('sets the %s width with a slider over the configured range', (tool) => {
-    const { onWidth } = show('ok', null, tool);
+  it('sets the pen width with a slider over the configured range', () => {
+    const { onWidth } = show('ok', null, 'pen');
     const slider = screen.getByRole('slider', { name: /굵기/ });
     expect(slider).toHaveAttribute('min', String(TEST_CONFIG.strokeWidthMin));
     expect(slider).toHaveAttribute('max', String(TEST_CONFIG.strokeWidthMax));
@@ -82,9 +89,27 @@ describe('Toolbar', () => {
     expect(onWidth).toHaveBeenCalledWith(11);
   });
 
-  it('shows no width slider for moving or text', () => {
+  it('shows no width slider for moving, text or the eraser (D-51)', () => {
     show('ok', null, 'text');
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+  });
+
+  it('gives the eraser no width', () => {
+    show('ok', 'DRAWING', 'eraser');
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+  });
+
+  it.each<Tool>(['pen', 'eraser'])('puts undo and redo next to the width with the %s (D-51)', async (tool) => {
+    const onUndo = vi.fn();
+    show('ok', 'DRAWING', tool, { onUndo });
+    await userEvent.click(screen.getByRole('button', { name: '되돌리기' }));
+    expect(onUndo).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: '다시 하기' })).toBeDisabled();
+  });
+
+  it('shows no undo or redo for moving or text', () => {
+    show('ok', null, 'text');
+    expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
   });
 
   it('puts the zoom buttons last and turns one off at its limit', async () => {
