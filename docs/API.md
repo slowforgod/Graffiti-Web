@@ -184,7 +184,7 @@
 
 07 틀에서 구현한 관리자 API (나머지는 10에서)
 - 목록: `moderation` 기본 `HELD`. HELD는 오래된 순(검토 대기열), REJECTED·PASSED·UNCHECKED는 최신순. PASSED·UNCHECKED는 게시 중인 것만(`status=PUBLISHED`). `size`는 1~`graffiti.query.admin-page-size-max`(100), `page` ≥ 0, 아니면 400 `VALIDATION_FAILED`
-  - 응답 `{ "items": [{ "id", "pageId", "pageEnded", "kind", "bbox", "payload", "status", "moderationState", "moderationDetail", "submittedAt", "author": { "id", "nickname", "email" } }], "page", "size", "total" }`. `moderationDetail` 형식은 DB.md §3
+  - 응답 `{ "items": [{ "id", "pageId", "pageEnded", "kind", "bbox", "payload", "status", "moderationState", "moderationDetail", "submittedAt", "author": { "id", "nickname", "email" }, "likes" }], "page", "size", "total" }`. `moderationDetail` 형식은 DB.md §3. `likes`는 좋아요 수(D-49). 관리자 화면은 `size=100`으로 `total`까지 모든 페이지를 읽는다(D-54)
 - `restore`: `200 { "doodle": { "id", "kind", "bbox", "payload" } }`. 게시와 같이 큐 안에서 점유율 반영, 청크마다 `doodle:published`, `moderation_action(ADMIN, APPROVE|RESTORE)`. 끝난 페이지면 `409 PAGE_ENDED`(보류 그대로), 이미 처리됐으면 `409 STATE_CONFLICT`, 없으면 `404`
 - `reject`: `200 { "id", "status": "REJECTED" }`, `moderation_action(ADMIN, REJECT)`. PUBLISHED였으면(필터가 놓친 낙서, D-47) 큐 안에서 칸을 빼고 청크마다 `doodle:removed`(현재 페이지일 때만), `removed_at`/`removed_by` 기록, `detail = {"from": "PUBLISHED"}`. `moderation_state`와 payload는 그대로. HELD·PUBLISHED가 아니면 `409 STATE_CONFLICT`
 - `actions`: `{ "items": [{ "id", "actorType", "actorId", "action", "targetDoodleId", "targetUserId", "reason", "detail", "createdAt" }], "page", "size", "total" }`

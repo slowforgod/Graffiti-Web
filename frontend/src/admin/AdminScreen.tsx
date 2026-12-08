@@ -3,7 +3,7 @@ import { ApiError } from '../api/client';
 import type { Me } from '../auth/me';
 import { fetchCurrentPage } from '../shared/pageConfig';
 import type { AdminAction, ReviewDoodle, ReviewFilter } from './adminApi';
-import { describeChecks, fetchActions, fetchReview, rejectDoodle, restoreDoodle, takenDown } from './adminApi';
+import { describeChecks, fetchActions, fetchAll, fetchReview, rejectDoodle, restoreDoodle, takenDown } from './adminApi';
 import DoodlePreview from './DoodlePreview';
 
 interface Props {
@@ -23,7 +23,6 @@ const TABS: { filter: View; label: string }[] = [
 ];
 
 const PREVIEW_PX = 160;
-const PAGE_SIZE = 20;
 
 const ERRORS: Record<string, string> = {
   PAGE_ENDED: '이미 끝난 페이지의 낙서라 게시할 수 없어요.',
@@ -59,8 +58,8 @@ export default function AdminScreen({ me, onClose }: Props) {
     let active = true;
     const load =
       filter === 'ACTIONS'
-        ? fetchActions(0, PAGE_SIZE).then((page) => ({ ...page, items: [], actions: page.items }))
-        : fetchReview(filter, 0, PAGE_SIZE).then((page) => ({ ...page, actions: [] }));
+        ? fetchAll(fetchActions).then((all) => ({ ...all, items: [], actions: all.items }))
+        : fetchAll((page, size) => fetchReview(filter, page, size)).then((all) => ({ ...all, actions: [] }));
     load.then(
       (page) => {
         if (active) {
@@ -186,6 +185,12 @@ export default function AdminScreen({ me, onClose }: Props) {
                 {item.pageId}
                 {item.pageEnded ? ' (끝난 페이지)' : ''}
               </dd>
+              {item.status === 'PUBLISHED' && (
+                <>
+                  <dt>좋아요</dt>
+                  <dd>{item.likes ?? 0} ❤️</dd>
+                </>
+              )}
               <dt>검사</dt>
               <dd>{describeChecks(item.moderationDetail)}</dd>
               {takenDown(item) && (

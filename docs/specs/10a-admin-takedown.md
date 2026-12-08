@@ -1,6 +1,6 @@
 # 10a-admin-takedown: 통과 낙서 목록과 게시된 낙서 거부
 
-- **상태**: IN_PROGRESS
+- **상태**: MERGED (PR #79), 변경 1은 IN_PROGRESS
 - **승인자**: 현 (요청 그대로 진행) / 승인일: 2026-10-30
 - **브랜치**: `feat/10-admin-takedown-passed`
 - **선행 명세**: 07-moderation-frame, 07-moderation
@@ -63,3 +63,8 @@ POST /api/admin/doodles/{id}/reject
 |---|---|---|
 | 통합 | AC-1~4 | `AdminReviewIT` |
 | 프론트 | AC-5 | `AdminScreen.test.tsx` |
+
+## 변경 1 (2026-12-08, 현 요청, D-54)
+- 관리자 화면의 모든 탭(보류·거부·통과 게시·미검사 게시·조치 기록)이 처음 20개만 보이던 것을, 서버 상한(100개)씩 끝까지 읽어 전부 보여 준다(`adminApi.ts`의 `fetchAll`). API는 그대로 페이지 단위
+- 목록 응답에 `likes`(좋아요 수)를 넣고, 게시 중인 낙서 카드에 `N ❤️`로 보여 준다
+- 테스트: `AdminReviewIT.publishedDoodlesShowHowManyLikedThem`, `AdminScreen.test.tsx`(130개 두 페이지, 조치 기록 120개)
