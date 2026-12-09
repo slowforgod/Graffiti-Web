@@ -396,11 +396,10 @@ class PublishIT extends WebIntegrationTest {
                 bad("{\"kind\": \"DRAWING\", \"userId\": 1, \"payload\": {\"v\": 1, \"strokes\": [{\"c\": 0, \"w\": 2, \"p\": [1, 2]}]}}", "userId"),
                 bad("{\"kind\": \"IMAGE\", \"payload\": {}}", "kind"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 1, \"h\": 24}}", "text"),
-                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"" + "가".repeat(51) + "\", \"c\": 0, \"size\": 10, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 510, \"h\": 10}}", "text"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"   \", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 72, \"h\": 24}}", "text"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"a\\u0007\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "text"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": 5, \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "body"),
-                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 25, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "size"),
+                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 513, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "size"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 61, \"h\": 24}}", "bbox"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0, \"f\": \"papyrus\"}, \"bbox\": {\"w\": 48, \"h\": 24}}", "f"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}}", "bbox"),
@@ -447,16 +446,17 @@ class PublishIT extends WebIntegrationTest {
 
     @Test
     void reachingTheThresholdStartsTheCountdown() throws Exception {
-        // Text boxes of 1024 x 960 from an admin (no cooldown); 28 of them would cover 83% of the canvas.
+        // Text boxes of 512 x 480 from an admin (no cooldown): 15 cover a band of 10 cell rows, 11% of the canvas,
+        // so 70% comes after 6 bands and about 5 more boxes.
         User admin = newAuthor();
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", admin.getId());
         int published = 0;
         outer:
-        for (int y = 0; y + 960 <= 4320; y += 960) {
-            for (int x = 0; x + 1024 <= 7680; x += 1024) {
-                String text = "{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"" + "가".repeat(11)
-                        + "\\n".repeat(9) + "\", \"c\": 0, \"size\": 96, \"x\": " + x + ", \"y\": " + y
-                        + "}, \"bbox\": {\"w\": 1024, \"h\": 960}}";
+        for (int y = 0; y + 480 <= 4320; y += 480) {
+            for (int x = 0; x + 512 <= 7680; x += 512) {
+                String text = "{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"" + "가".repeat(5)
+                        + "\\n".repeat(4) + "\", \"c\": 0, \"size\": 96, \"x\": " + x + ", \"y\": " + y
+                        + "}, \"bbox\": {\"w\": 512, \"h\": 480}}";
                 JsonNode status = read(mvc.perform(get("/api/pages/current")));
                 if ("COUNTDOWN".equals(status.get("status").asText())) {
                     break outer;
@@ -471,7 +471,7 @@ class PublishIT extends WebIntegrationTest {
                 .containsExactly(PageStatus.COUNTDOWN);
         assertThat(jdbc.queryForObject("SELECT status FROM page WHERE id = ?", String.class, page.id()))
                 .isEqualTo("COUNTDOWN");
-        assertThat(published).isBetween(20, 28);
+        assertThat(published).isBetween(90, 100);
     }
 
     @Test

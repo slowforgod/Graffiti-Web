@@ -49,10 +49,9 @@ public record GraffitiProperties(
         return realtime == null || query == null || realtime.maxSubscriptions() > query.maxChunks();
     }
 
-    @AssertTrue(message = "moderation.shrink-font-size must be one of doodle.font-sizes")
-    public boolean isShrinkFontSizeListed() {
-        return doodle == null || moderation == null || doodle.fontSizes() == null
-                || doodle.fontSizes().contains(moderation.shrinkFontSize());
+    @AssertTrue(message = "moderation.shrink-font-size must be within doodle.font-size-min..font-size-max")
+    public boolean isShrinkFontSizeInRange() {
+        return doodle == null || moderation == null || doodle.allowsFontSize(moderation.shrinkFontSize());
     }
 
     public record Canvas(
@@ -98,18 +97,23 @@ public record GraffitiProperties(
             @Positive int maxPayloadBytes,
             @NotEmpty List<@NotNull @Pattern(regexp = "#[0-9A-Fa-f]{6}") String> palette,
             @NotNull @Valid StrokeWidth strokeWidth,
-            @NotEmpty List<@NotNull @Positive Integer> fontSizes,
+            @Positive int fontSizeMin,
+            @Positive int fontSizeMax,
             @Positive int defaultFontSize,
-            @Positive int textMaxLength,
             @NotNull Duration draftIdleTimeout,
             @NotEmpty List<@NotNull @Pattern(regexp = "[a-z0-9-]{1,32}") String> fonts,
             @NotNull String defaultFont,
             @Min(100) int textWidthPercent,
             @Min(1) @Max(255) int minColorAlpha) {
 
-        @AssertTrue(message = "default-font-size must be one of font-sizes")
-        public boolean isDefaultFontSizeListed() {
-            return fontSizes != null && fontSizes.contains(defaultFontSize);
+        /** Any whole text size from {@code font-size-min} to {@code font-size-max} (D-59). */
+        public boolean allowsFontSize(int size) {
+            return fontSizeMin <= size && size <= fontSizeMax;
+        }
+
+        @AssertTrue(message = "font-size-min <= default-font-size <= font-size-max <= max-bbox")
+        public boolean isFontSizeRangeOrdered() {
+            return allowsFontSize(defaultFontSize) && fontSizeMax <= maxBbox;
         }
 
         @AssertTrue(message = "default-font must be one of fonts")

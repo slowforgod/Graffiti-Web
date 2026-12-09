@@ -43,17 +43,16 @@ class GraffitiPropertiesTest {
             assertThat(p.page().maxLifetime()).isEqualTo(Duration.ofDays(7));
             assertThat(p.page().countdownWarning()).isEqualTo(Duration.ofMinutes(5));
 
-            assertThat(p.doodle().maxBbox()).isEqualTo(1024);
+            assertThat(p.doodle().maxBbox()).isEqualTo(512);
             assertThat(p.doodle().maxDrawingBbox()).isEqualTo(512);
             assertThat(p.query().topLiked()).isEqualTo(5);
             assertThat(p.doodle().maxPayloadBytes()).isEqualTo(2_097_152);
             assertThat(p.doodle().palette()).hasSize(12);
             assertThat(p.doodle().strokeWidth())
                     .isEqualTo(new GraffitiProperties.StrokeWidth(2, 16, 4));
-            assertThat(p.doodle().fontSizes())
-                    .containsExactly(10, 11, 12, 13, 14, 15, 16, 20, 24, 32, 36, 40, 48, 64, 96);
+            assertThat(p.doodle().fontSizeMin()).isEqualTo(10);
+            assertThat(p.doodle().fontSizeMax()).isEqualTo(512);
             assertThat(p.doodle().defaultFontSize()).isEqualTo(24);
-            assertThat(p.doodle().textMaxLength()).isEqualTo(50);
             assertThat(p.doodle().draftIdleTimeout()).isEqualTo(Duration.ofMinutes(10));
 
             assertThat(p.postCooldown()).isEqualTo(Duration.ZERO);
@@ -159,8 +158,10 @@ class GraffitiPropertiesTest {
     }
 
     @Test
-    void rejectsDefaultFontSizeOutsideTheList() {
-        assertStartupFails("graffiti.doodle.default-font-size=25");
+    void rejectsAFontSizeRangeThatIsOutOfOrderOrPastTheBox() {
+        assertStartupFails("graffiti.doodle.default-font-size=9");
+        assertStartupFails("graffiti.doodle.default-font-size=513");
+        assertStartupFails("graffiti.doodle.font-size-max=513");
     }
 
     @Test
@@ -180,7 +181,7 @@ class GraffitiPropertiesTest {
     }
 
     @Test
-    void rejectsShrinkFontSizeOutsideTheList() {
+    void rejectsShrinkFontSizeOutsideTheRange() {
         assertStartupFails("graffiti.moderation.shrink-font-size=9");
     }
 

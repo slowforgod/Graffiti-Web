@@ -73,7 +73,7 @@ graffiti:
     max-lifetime: 7d
     countdown-warning: 5m   # T-5 minutes warning, computed by the client (D-16)
   doodle:
-    max-bbox: 1024          # largest text box (D-11)
+    max-bbox: 512           # largest text box; its lines wrap at this width (D-59)
     max-drawing-bbox: 512   # largest drawing, the pen's dashed square (D-48)
     max-payload-bytes: 2097152
     # D-07 order: black, white, red, orange, yellow, green, sky, blue, purple, pink, brown, gray
@@ -95,9 +95,10 @@ graffiti:
       min: 2
       max: 16
       default-width: 4
-    font-sizes: [10, 11, 12, 13, 14, 15, 16, 20, 24, 32, 36, 40, 48, 64, 96]
+    # D-59: any whole text size in this range, typed in the toolbar. No letter limit: the box limit bounds a text.
+    font-size-min: 10
+    font-size-max: 512
     default-font-size: 24
-    text-max-length: 50
     draft-idle-timeout: 10m
     # Font ids of text doodles (specs/13-text-fonts.md); the client maps each to its files and picker image.
     fonts: [pretendard, gowun-dodum, galmuri, jalnan, kyobo-hand, cafe24-ssurround]
@@ -129,7 +130,7 @@ graffiti:
     # personal-info, word-filter, chatkhu, openai-text, openai-image. Ones not built yet run as stubs (SKIPPED).
     text-checks: [personal-info, word-filter, chatkhu, openai-text]
     drawing-checks: [openai-image]
-    # A text with profanity only is published at this size, its bbox shrunk alike (D-43). One of font-sizes.
+    # A text with profanity only is published at this size, its bbox shrunk alike (D-43). Within font-size-min..max.
     shrink-font-size: 10
     chatkhu:
       base-url: https://factchat-cloud.mindlogic.ai/v1/gateway

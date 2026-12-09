@@ -96,7 +96,7 @@ CREATE TABLE doodle (
   moderation_detail JSON        NULL,                        -- 검사별 결과 (아래 3절). 원문 글자 없음 (SEC-05)
   bbox_x            INT         NOT NULL,                    -- 월드 좌표, 서버가 계산/검증
   bbox_y            INT         NOT NULL,
-  bbox_w            INT         NOT NULL,                    -- ≤ 1024 (D-11)
+  bbox_w            INT         NOT NULL,                    -- ≤ 1024 (D-11). 새 낙서는 ≤ 512 (D-48, D-59)
   bbox_h            INT         NOT NULL,
   payload           JSON        NOT NULL,                    -- 아래 3절 형식
   payload_bytes     INT         NOT NULL,                    -- ≤ 2MB (D-11)
@@ -202,7 +202,7 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
 // kind = TEXT
 {
   "v": 1,
-  "text": "안녕 경희대!\n두 번째 줄",   // ≤ 50자 (줄바꿈 제외)
+  "text": "안녕 경희대!\n두 번째 줄",   // 글자 수 상한 없음, 상자 ≤ 512² (D-59). 자동 줄바꿈도 \n
   "c": 0,
   "size": 24,
   "x": 1500, "y": 900,                 // 왼쪽 위 기준
