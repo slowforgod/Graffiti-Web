@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { ICONS } from '../ui/icons';
 import type { Me } from './me';
 import { LOGIN_URL } from './me';
 
@@ -7,12 +8,16 @@ interface Props {
   me: Me | undefined;
   onLogout: () => void;
   onWithdraw: () => Promise<void>;
+  menuOpen: boolean;
+  onMenu: (open: boolean) => void;
+  // The canvas puts the "내 낙서" tab here (D-64); absent while the menu is closed.
+  mineSlotRef: (element: HTMLDivElement | null) => void;
 }
 
-// Account bar at the top right: the login link, or logout and withdrawal. The nickname is not shown (D-50); others
-// see it on the cursor. Drawing tools are in the toolbar, admin tools behind the settings button. The withdrawal
-// dialog goes to the body, above the header's stacking context, like the consent dialog.
-export default function AuthBar({ me, onLogout, onWithdraw }: Props) {
+// Account at the top right: the login link, or the profile picture (D-64). It opens a menu, top to bottom
+// 내 낙서 (a tab that unfolds), 로그아웃, 탈퇴 (D-63). The nickname is not shown (D-50). The menu and the
+// withdrawal dialog go to the body, above the header's stacking context, like the consent dialog.
+export default function AuthBar({ me, onLogout, onWithdraw, menuOpen, onMenu, mineSlotRef }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -40,13 +45,37 @@ export default function AuthBar({ me, onLogout, onWithdraw }: Props) {
   };
 
   return (
-    <nav aria-label="계정">
-      <button type="button" onClick={onLogout}>
-        로그아웃
-      </button>{' '}
-      <button type="button" onClick={() => setConfirming(true)}>
-        탈퇴
+    <>
+      <button
+        type="button"
+        className="icon-button profile-button"
+        aria-label="내 정보"
+        title="내 정보"
+        aria-expanded={menuOpen}
+        onClick={() => onMenu(!menuOpen)}
+      >
+        <img src={ICONS.profile} alt="" />
       </button>
+      {menuOpen &&
+        createPortal(
+          <nav className="profile-menu" aria-label="계정">
+            <div ref={mineSlotRef} />
+            <button
+              type="button"
+              className="profile-menu-item"
+              onClick={() => {
+                onMenu(false);
+                onLogout();
+              }}
+            >
+              로그아웃
+            </button>
+            <button type="button" className="profile-menu-item" onClick={() => setConfirming(true)}>
+              탈퇴
+            </button>
+          </nav>,
+          document.body,
+        )}
       {confirming &&
         createPortal(
           <section className="withdraw-confirm" role="alertdialog" aria-modal="true" aria-labelledby="withdraw-title">
@@ -69,6 +98,6 @@ export default function AuthBar({ me, onLogout, onWithdraw }: Props) {
           </section>,
           document.body,
         )}
-    </nav>
+    </>
   );
 }

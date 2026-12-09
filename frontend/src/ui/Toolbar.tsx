@@ -36,9 +36,6 @@ interface Props {
   // Where a text's lines sit (D-60); absent hides the buttons.
   align?: TextAlign;
   onAlign?: (a: TextAlign) => void;
-  // Opens the "내 낙서" panel (D-13); absent for people who cannot have doodles.
-  onMine?: () => void;
-  mineOpen?: boolean;
   // Zoom buttons for people without a wheel or pinch; absent when the screen offers none.
   zoom?: { percent: number; onIn?: () => void; onOut?: () => void };
 }
@@ -194,21 +191,6 @@ export default function Toolbar(props: Props) {
               ))}
             </div>
           )}
-        </div>
-      )}
-      {props.onMine && (
-        <div className="toolbar-group">
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="내 낙서"
-            title="내 낙서"
-            aria-pressed={props.mineOpen ?? false}
-            disabled={draftKind !== null}
-            onClick={props.onMine}
-          >
-            <img src={ICONS.find} alt="" />
-          </button>
         </div>
       )}
       {hint && <span className="toolbar-hint">{hint}</span>}

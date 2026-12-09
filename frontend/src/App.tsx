@@ -36,6 +36,9 @@ export default function App() {
   const [loginError, setLoginError] = useState<string | null>(takeLoginError);
   // Where the canvas puts "공감 많이 받은 낙서", next to the title (D-50).
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
+  // The profile menu (D-64) and where the canvas puts its "내 낙서" tab in it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [mineSlot, setMineSlot] = useState<HTMLDivElement | null>(null);
 
   const refresh = useCallback(async () => {
     setMe(await loadMe());
@@ -64,6 +67,7 @@ export default function App() {
   // A failed withdrawal throws, so the dialog can say so; on success the bar turns back into the login link.
   const leave = useCallback(async () => {
     await withdraw();
+    setMenuOpen(false);
     await refresh();
   }, [refresh]);
 
@@ -81,13 +85,20 @@ export default function App() {
 
   return (
     <main>
-      <CanvasScreen me={me} headerSlot={headerSlot} />
+      <CanvasScreen me={me} headerSlot={headerSlot} mineSlot={mineSlot} menuOpen={menuOpen} />
       <header className="app-header">
         <h1>경희대 낙서장</h1>
         <div className="header-slot" ref={setHeaderSlot} />
         <div className="header-right">
           <AdminMenu me={me} />
-          <AuthBar me={me} onLogout={() => void signOut()} onWithdraw={leave} />
+          <AuthBar
+            me={me}
+            onLogout={() => void signOut()}
+            onWithdraw={leave}
+            menuOpen={menuOpen}
+            onMenu={setMenuOpen}
+            mineSlotRef={setMineSlot}
+          />
         </div>
       </header>
       <LoginErrorBanner code={loginError} onClose={() => setLoginError(null)} />

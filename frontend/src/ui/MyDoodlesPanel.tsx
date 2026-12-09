@@ -7,18 +7,13 @@ interface Props {
   canDelete: boolean;
 }
 
-// The "내 낙서" panel (D-13). Doodles are picked on the canvas; the panel acts on the selection.
+// The "내 낙서" panel (D-13), unfolded under its tab in the profile menu (D-64). Doodles are picked on the canvas;
+// the panel acts on the selection.
 export default function MyDoodlesPanel({ mine, canDelete }: Props) {
   const count = mine.items?.length ?? 0;
   const picked = mine.selected.size;
   return (
     <section className="mine-panel" aria-label="내 낙서">
-      <header className="mine-header">
-        <strong>내 낙서</strong>
-        <button type="button" onClick={mine.close}>
-          닫기
-        </button>
-      </header>
       {mine.items === null ? (
         <p>불러오는 중이에요…</p>
       ) : count === 0 ? (

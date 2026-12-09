@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Me } from '../auth/me';
 import { FakeLink } from '../realtime/fakeLink';
@@ -106,6 +106,14 @@ function reply(body: unknown, status = 200): Response {
 }
 
 const pageEnded = { error: { code: 'PAGE_ENDED', message: '' } };
+
+
+// The profile menu's slot for the "내 낙서" tab (D-64), as App gives it while the menu is open.
+function profileMenu(): HTMLDivElement {
+  const slot = document.createElement('div');
+  document.body.appendChild(slot);
+  return slot;
+}
 
 describe('CanvasScreen', () => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -693,7 +701,7 @@ describe('CanvasScreen', () => {
         deletes.push(`${init?.method} ${url}`);
         return new Response(null, { status: 204 });
       });
-      render(<CanvasScreen me={me} />);
+      render(<CanvasScreen me={me} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
 
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
@@ -713,9 +721,26 @@ describe('CanvasScreen', () => {
       expect(screen.getByText('이 페이지에 게시한 낙서가 없어요.')).toBeInTheDocument();
     });
 
+    it('puts the tab in the profile menu and folds it when the menu closes (D-64)', async () => {
+      serve(() => new Response(null, { status: 204 }));
+      const slot = profileMenu();
+      const { rerender } = render(<CanvasScreen me={me} mineSlot={slot} menuOpen />);
+      expect(await screen.findByText('11')).toBeInTheDocument();
+
+      const tab = within(slot).getByRole('button', { name: '내 낙서' });
+      expect(tab).toHaveAttribute('aria-expanded', 'false');
+      act(() => tab.click());
+      expect(await within(slot).findByText(/내 낙서가 1개 있어요/)).toBeInTheDocument();
+      expect(tab).toHaveAttribute('aria-expanded', 'true');
+
+      rerender(<CanvasScreen me={me} mineSlot={slot} menuOpen={false} />);
+      expect(screen.queryByText(/내 낙서가 1개 있어요/)).not.toBeInTheDocument();
+      expect(within(slot).getByRole('button', { name: '내 낙서' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('keeps the doodles and says why when the deletion is refused', async () => {
       serve(() => reply({ error: { code: 'STATE_CONFLICT', message: '이미 처리된 요청이에요.' } }, 409));
-      render(<CanvasScreen me={me} />);
+      render(<CanvasScreen me={me} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
       const all = await screen.findByRole('button', { name: '모두 고르기' });
@@ -730,7 +755,7 @@ describe('CanvasScreen', () => {
 
     it('lets a banned author look and save but not delete', async () => {
       serve(() => reply({}, 404));
-      render(<CanvasScreen me={{ ...me, banned: true }} />);
+      render(<CanvasScreen me={{ ...me, banned: true }} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
       expect(await screen.findByText(/내 낙서가 1개 있어요/)).toBeInTheDocument();
@@ -757,7 +782,7 @@ describe('CanvasScreen', () => {
         if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [drawn] });
         return reply({}, 404);
       });
-      render(<CanvasScreen me={me} />);
+      render(<CanvasScreen me={me} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
       expect(await screen.findByText(/내 낙서가 1개 있어요/)).toBeInTheDocument();
@@ -786,7 +811,7 @@ describe('CanvasScreen', () => {
         if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [drawn] });
         return reply({}, 404);
       });
-      render(<CanvasScreen me={me} />);
+      render(<CanvasScreen me={me} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
       await screen.findByText(/내 낙서가 1개 있어요/);
@@ -809,7 +834,7 @@ describe('CanvasScreen', () => {
         if (url.startsWith('/api/pages/3/doodles')) return reply({ pageId: '3', doodles: [text] });
         return reply({}, 404);
       });
-      render(<CanvasScreen me={me} />);
+      render(<CanvasScreen me={me} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       act(() => screen.getByRole('button', { name: '내 낙서' }).click());
       await screen.findByText(/내 낙서가 1개 있어요/);
@@ -822,7 +847,7 @@ describe('CanvasScreen', () => {
 
     it('is not offered to signed-out visitors', async () => {
       serve(() => reply({}, 404));
-      render(<CanvasScreen me={{ authenticated: false }} />);
+      render(<CanvasScreen me={{ authenticated: false }} mineSlot={profileMenu()} menuOpen />);
       expect(await screen.findByText('11')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: '내 낙서' })).not.toBeInTheDocument();
     });
