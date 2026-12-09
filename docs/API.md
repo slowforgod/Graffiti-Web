@@ -22,7 +22,7 @@
 | `FORBIDDEN` | 403 | 권한 없음 (남의 doodle 등) |
 | `BANNED` | 403 | 차단된 사용자 |
 | `CSRF_INVALID` | 403 | CSRF 토큰 불일치 |
-| `DOMAIN_NOT_ALLOWED` | 403 | 학교 계정이 아님 (로그인 리다이렉트 결과로 전달) |
+| `EMAIL_NOT_VERIFIED` | 403 | Google이 이메일을 검증하지 않은 계정 (로그인 리다이렉트 결과로 전달, D-61) |
 | `NOT_FOUND` | 404 | 대상 없음 |
 | `PAGE_ENDED` | 409 | 현재 페이지가 아님 (INV-04) |
 | `STATE_CONFLICT` | 409 | 대상의 상태가 이미 바뀜 (관리자가 이미 처리한 보류 doodle 등) |
@@ -40,7 +40,7 @@
 | 메서드 | 경로 | 권한 | 설명 |
 |---|---|---|---|
 | GET | `/oauth2/authorization/google` | 공개 | Google 로그인 시작 (Spring Security 기본) |
-| GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 도메인 검증(SEC-04) 후 `/`로 리다이렉트. 학교 계정이 아니면 `/?loginError=DOMAIN_NOT_ALLOWED`, 그 밖의 실패(사용자 취소, Google 오류)는 `/?loginError=LOGIN_FAILED` |
+| GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 계정 검증(SEC-04, 모든 Google 계정, D-61) 후 `/`로 리다이렉트. `email_verified`가 아니면 `/?loginError=EMAIL_NOT_VERIFIED`, 그 밖의 실패(사용자 취소, Google 오류)는 `/?loginError=LOGIN_FAILED` |
 | POST | `/api/auth/logout` | 로그인(동의 전 허용) | 세션 무효화. 204 |
 | GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false }` |
 | POST | `/api/me/consent` | 로그인(동의 전 허용) | 개인정보 동의 기록. 응답은 `GET /api/me`와 같은 형식. 다시 호출해도 최초 시각 유지 |

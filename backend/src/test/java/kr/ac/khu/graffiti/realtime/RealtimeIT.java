@@ -184,7 +184,7 @@ class RealtimeIT extends WebIntegrationTest {
         anonymous.send("/app/cursor", cursor(10, 10));
         assertThat(anonymous.nextError()).isEqualTo("UNAUTHENTICATED");
 
-        User noConsent = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr");
+        User noConsent = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr", true);
         Client unconsented = connect(cookie(noConsent), ORIGIN);
         unconsented.send("/app/cursor", cursor(10, 10));
         assertThat(unconsented.nextError()).isEqualTo("CONSENT_REQUIRED");
@@ -553,7 +553,7 @@ class RealtimeIT extends WebIntegrationTest {
     }
 
     private User author() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "w-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "w-" + UUID.randomUUID() + "@khu.ac.kr", true);
         return accounts.consent(user.getId());
     }
 

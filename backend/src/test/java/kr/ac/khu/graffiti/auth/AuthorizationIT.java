@@ -39,7 +39,7 @@ class AuthorizationIT extends WebIntegrationTest {
     private JdbcTemplate jdbc;
 
     private User newUser() {
-        return accounts.loginOrRegister("sub-" + UUID.randomUUID(), "z-" + UUID.randomUUID() + "@khu.ac.kr");
+        return accounts.loginOrRegister("sub-" + UUID.randomUUID(), "z-" + UUID.randomUUID() + "@khu.ac.kr", true);
     }
 
     private static Authentication session(User user, String role) {

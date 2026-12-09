@@ -32,8 +32,8 @@ description: graffiti 배포 전 보안 감사. docs/SECURITY.md의 SEC-01~17을
 ### 3. 규칙별 점검
 SEC마다 다음을 기록한다.
 ```
-SEC-04 학교 도메인 우회 — PASS | FAIL | PARTIAL | UNVERIFIED
-근거: backend/.../DomainVerifier.java:31 (hd, email_verified, @khu.ac.kr 접미사 모두 검사)
+SEC-04 검증 안 된 Google 계정, 관리자 사칭 — PASS | FAIL | PARTIAL | UNVERIFIED
+근거: backend/.../GoogleAccountVerifier.java:21 (email_verified 확인, 관리자는 @gmail.com 또는 hd == 이메일 도메인)
 테스트: DomainVerifierTest.rejects_lookalike_domain — 실행 결과 통과
 발견: (없음 | 내용과 위험도)
 ```

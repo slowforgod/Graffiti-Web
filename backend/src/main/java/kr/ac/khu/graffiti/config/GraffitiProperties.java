@@ -217,7 +217,6 @@ public record GraffitiProperties(
     }
 
     public record Auth(
-            @NotBlank String allowedDomain,
             @NotNull List<String> adminEmails,
             @NotNull Duration sessionTimeout,
             @Positive int nicknameMaxAttempts) {

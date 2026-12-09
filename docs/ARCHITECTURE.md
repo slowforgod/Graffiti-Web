@@ -35,7 +35,7 @@
                        │ mysql:8 (Docker 내부 네트워크만, 외부 포트 없음)                 │
                        └─────────────────────────────────────────────────────────────┘
                                ▲ 매일 mysqldump → S3 (SEC-11)
- Google OAuth ◀── 로그인 리다이렉트 (hd=khu.ac.kr 검증, SEC-04)
+ Google OAuth ◀── 로그인 리다이렉트 (모든 Google 계정, email_verified 검증, SEC-04·D-61)
 ```
 
 ## 2. 백엔드 패키지 구조
@@ -45,7 +45,7 @@
 ```
 backend/src/main/java/kr/ac/khu/graffiti/
 ├── config/        설정 바인딩(GraffitiProperties), SecurityConfig(필터 체인, SPA CSRF, 401/403 JSON), WebSocket
-├── auth/          KhuDomainVerifier(SEC-04 순수 로직), KhuOidcUserService, 로그인 성공·실패 핸들러,
+├── auth/          GoogleAccountVerifier(SEC-04 순수 로직), KhuOidcUserService, 로그인 성공·실패 핸들러,
 │                  SessionUser(세션에는 userId만), @CurrentUser + Access(SIGNED_IN/LOGIN/AUTHOR/ADMIN), MeController
 ├── user/          User 엔티티, UserAccountService(첫 로그인 가입, 역할 동기화, 동의), NicknameGenerator(순수 로직)
 ├── page/          ★ 핵심 도메인
@@ -216,17 +216,18 @@ PageTimer (scheduled_end_at 도달) ──▶ 큐: EndPage(pageId)   (현재 페
 - 상태 전이는 `UPDATE ... WHERE id=? AND status=?`처럼 **이전 상태를 조건으로** 실행합니다. 영향받은 행이 0이면 예외를 던집니다.
 - T−5분 카운트다운은 클라이언트가 `scheduledEndAt`과 서버 시각 차이(`serverTime`)로 계산합니다. 서버 푸시는 필요 없습니다. 상태바(`ui/StatusBar.tsx`)와 카운트다운(`ui/TurnWarning.tsx`)은 `page:status`로 상태와 종료 시각을, `minimap:diff`로 점유율을 갱신하고, 시계는 경고 1분 전부터 1초마다, 그 전에는 30초마다 다시 봅니다(`ui/pageTime.ts`, 09).
 
-### 4.4a 로그인 (D-21, SEC-04, SEC-13)
+### 4.4a 로그인 (D-21, D-61, SEC-04, SEC-13)
 
 ```
-브라우저 ─▶ /oauth2/authorization/google  (hd=khu.ac.kr 힌트) ─▶ Google ─▶ /login/oauth2/code/google
+브라우저 ─▶ /oauth2/authorization/google  (hd 힌트 없음, D-61) ─▶ Google ─▶ /login/oauth2/code/google
   Spring Security: ID 토큰 서명, iss, aud, exp, nonce 검증
   KhuOidcUserService (userinfo 호출 없음, ID 토큰 클레임만 사용)
-    KhuDomainVerifier: hd == khu.ac.kr && email_verified == true && email이 "@khu.ac.kr"로 끝남
-      실패 ─▶ LoginFailureHandler: 세션 무효화, /?loginError=DOMAIN_NOT_ALLOWED (그 밖의 실패는 LOGIN_FAILED)
-    UserAccountService.loginOrRegister(sub, email): google_sub로 조회, 없으면 닉네임·커서 색과 함께 INSERT
+    GoogleAccountVerifier.isAllowed: email_verified == true && email 있음 (모든 Google 계정)
+      실패 ─▶ LoginFailureHandler: 세션 무효화, /?loginError=EMAIL_NOT_VERIFIED (그 밖의 실패는 LOGIN_FAILED)
+    GoogleAccountVerifier.isGoogleAuthoritative: email이 @gmail.com, 또는 hd == email 도메인
+    UserAccountService.loginOrRegister(sub, email, authoritative): google_sub로 조회, 없으면 닉네임·커서 색과 함께 INSERT
       유니크 충돌(동시 첫 로그인, 닉네임 중복)은 새 트랜잭션으로 재시도 (최대 nickname-max-attempts)
-      role = ADMIN_EMAILS 포함 여부로 매 로그인 동기화 (D-23)
+      role = authoritative && ADMIN_EMAILS 포함 여부로 매 로그인 동기화 (D-23, D-61)
   LoginSuccessHandler: 인증 객체를 SessionUser(userId)만 담은 것으로 교체해 세션에 저장, / 로 리다이렉트
      (ID 토큰, 이메일, Google 액세스 토큰은 세션에 남지 않음)
 
@@ -368,7 +369,6 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.moderation.ml.timeout` | 3s | D-36 |
 | `graffiti.moderation.ml.max-in-flight` | 4 (SHADOW 백그라운드 분석 동시 상한, 넘치면 건너뜀) | 07b 결정 6 |
 | `graffiti.moderation.ml.render-max-side` | 1024 (ML 서버로 보내는 PNG의 긴 변) | 07b, API.md §7 |
-| `graffiti.auth.allowed-domain` | khu.ac.kr | D-21 |
 | `graffiti.auth.admin-emails` | 환경변수 `ADMIN_EMAILS` | D-23 |
 | `graffiti.auth.session-timeout` | 30d (세션 쿠키 max-age와 Spring Session 만료에 같이 사용) | D-21 |
 | `graffiti.auth.nickname-max-attempts` | 10 | D-22 |

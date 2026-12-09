@@ -41,12 +41,13 @@ public class UserAccountService {
     }
 
     /**
-     * Returns the account for a verified school login, creating it on first login. The role follows
-     * {@code ADMIN_EMAILS} on every login (D-23). Safe under concurrent first logins: the unique keys
-     * decide, and the loser re-reads.
+     * Returns the account for a verified Google login, creating it on first login. The role follows
+     * {@code ADMIN_EMAILS} on every login (D-23), but only when Google is authoritative for the email
+     * (D-61, {@code GoogleAccountVerifier#isGoogleAuthoritative}). Safe under concurrent first logins:
+     * the unique keys decide, and the loser re-reads.
      */
-    public User loginOrRegister(String googleSub, String email) {
-        Role role = adminEmails.contains(normalize(email)) ? Role.ADMIN : Role.USER;
+    public User loginOrRegister(String googleSub, String email, boolean emailOwnedByGoogle) {
+        Role role = emailOwnedByGoogle && adminEmails.contains(normalize(email)) ? Role.ADMIN : Role.USER;
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 User user = tx.execute(s -> users.findByGoogleSub(googleSub)

@@ -187,7 +187,7 @@ class LikesIT extends WebIntegrationTest {
         mvc.perform(put("/api/doodles/{id}/like", doodle).with(authentication(session(fan))))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("CSRF_INVALID"));
         mvc.perform(withCsrf(put("/api/doodles/{id}/like", doodle))).andExpect(status().isUnauthorized());
-        User fresh = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr");
+        User fresh = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr", true);
         like(fresh).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("CONSENT_REQUIRED"));
         jdbc.update("UPDATE users SET banned_at = ? WHERE id = ?", LocalDateTime.now(ZoneOffset.UTC), fan.getId());
         like(fan).andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("BANNED"));
@@ -237,7 +237,7 @@ class LikesIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "l-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "l-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return user;
     }

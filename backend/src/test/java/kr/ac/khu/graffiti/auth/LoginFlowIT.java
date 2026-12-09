@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import kr.ac.khu.graffiti.support.IntegrationTest;
+import kr.ac.khu.graffiti.user.Role;
 import kr.ac.khu.graffiti.user.User;
 import kr.ac.khu.graffiti.user.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -95,19 +96,34 @@ class LoginFlowIT extends IntegrationTest {
         assertThat(again.getCursorColor()).isEqualTo(user.getCursorColor());
     }
 
-    // AC-3 (SEC-04): each condition on its own blocks the account.
+    // D-61: any verified Google account logs in, school or not.
     @ParameterizedTest
     @CsvSource(nullValues = "NULL", value = {
-            "NULL,      true,  a@khu.ac.kr",
-            "gmail.com, true,  a@khu.ac.kr",
+            "NULL,        gmail.com",
+            "example.com, example.com",
+            "NULL,        naver.com"})
+    void anyVerifiedGoogleAccountLogsInAsUser(String hd, String domain) {
+        String sub = "sub-" + UUID.randomUUID();
+        String email = "u-" + UUID.randomUUID() + "@" + domain;
+
+        oidcUserService.loadUser(request(sub, hd, true, email));
+
+        assertThat(users.findByGoogleSub(sub).orElseThrow().getRole()).isEqualTo(Role.USER);
+    }
+
+    // AC-3 (SEC-04, D-61): an unverified or missing email blocks the account.
+    @ParameterizedTest
+    @CsvSource(nullValues = "NULL", value = {
             "khu.ac.kr, false, a@khu.ac.kr",
-            "khu.ac.kr, true,  x@khu.ac.kr.evil.com"})
-    void nonSchoolLoginCreatesNoAccount(String hd, Boolean verified, String email) throws Exception {
+            "NULL,      false, a@gmail.com",
+            "NULL,      NULL,  a@gmail.com",
+            "NULL,      true,  NULL"})
+    void unverifiedLoginCreatesNoAccount(String hd, Boolean verified, String email) throws Exception {
         String sub = "sub-" + UUID.randomUUID();
 
         assertThatThrownBy(() -> oidcUserService.loadUser(request(sub, hd, verified, email)))
                 .isInstanceOfSatisfying(OAuth2AuthenticationException.class, e -> assertThat(
-                        e.getError().getErrorCode()).isEqualTo(KhuOidcUserService.DOMAIN_NOT_ALLOWED));
+                        e.getError().getErrorCode()).isEqualTo(KhuOidcUserService.EMAIL_NOT_VERIFIED));
         assertThat(rowsFor(sub)).isZero();
 
         MockHttpServletRequest http = new MockHttpServletRequest();
@@ -119,7 +135,7 @@ class LoginFlowIT extends IntegrationTest {
             new LoginFailureHandler().onAuthenticationFailure(http, response, e);
         }
         assertThat(http.getSession(false)).isNull();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/?loginError=DOMAIN_NOT_ALLOWED");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/?loginError=EMAIL_NOT_VERIFIED");
     }
 
     // AC-12
@@ -130,14 +146,14 @@ class LoginFlowIT extends IntegrationTest {
         oidcUserService.loadUser(request(sub, "khu.ac.kr", true, email));
         String rejectedEmail = "rejected-" + UUID.randomUUID() + "@gmail.com";
         try {
-            oidcUserService.loadUser(request(sub + "x", "gmail.com", true, rejectedEmail));
+            oidcUserService.loadUser(request(sub + "x", null, false, rejectedEmail));
         } catch (OAuth2AuthenticationException e) {
             new LoginFailureHandler().onAuthenticationFailure(
                     new MockHttpServletRequest(), new MockHttpServletResponse(), e);
         }
 
         assertThat(output.getAll())
-                .contains("logged in", "Login rejected: DOMAIN_NOT_ALLOWED")
+                .contains("logged in", "Login rejected: EMAIL_NOT_VERIFIED")
                 .doesNotContain(email, rejectedEmail, sub, TOKEN_VALUE);
     }
 }

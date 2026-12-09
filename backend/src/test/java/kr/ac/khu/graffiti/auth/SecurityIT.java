@@ -96,7 +96,7 @@ class SecurityIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        return accounts.loginOrRegister("sub-" + UUID.randomUUID(), "s-" + UUID.randomUUID() + "@khu.ac.kr");
+        return accounts.loginOrRegister("sub-" + UUID.randomUUID(), "s-" + UUID.randomUUID() + "@khu.ac.kr", true);
     }
 
     private HttpResponse<String> post(String path, Browser browser, boolean csrfHeader, String body)
@@ -229,14 +229,14 @@ class SecurityIT extends WebIntegrationTest {
     }
 
     @Test
-    void oauthStartRedirectsToGoogleWithSchoolHint() throws Exception {
+    void oauthStartRedirectsToGoogleWithoutDomainHint() throws Exception {
         HttpResponse<String> res = get("/oauth2/authorization/google");
 
         assertThat(res.statusCode()).isEqualTo(302);
         assertThat(res.headers().firstValue("Location").orElseThrow())
                 .startsWith("https://accounts.google.com/")
-                .contains("hd=khu.ac.kr", "scope=openid%20email%20profile", "nonce=")
-                .doesNotContain("prompt=");
+                .contains("scope=openid%20email%20profile", "nonce=")
+                .doesNotContain("hd=", "prompt=");
     }
 
     @Test
@@ -247,6 +247,7 @@ class SecurityIT extends WebIntegrationTest {
         assertThat(res.statusCode()).isEqualTo(302);
         assertThat(res.headers().firstValue("Location").orElseThrow())
                 .startsWith("https://accounts.google.com/")
-                .contains("hd=khu.ac.kr", "prompt=select_account");
+                .contains("prompt=select_account")
+                .doesNotContain("hd=");
     }
 }

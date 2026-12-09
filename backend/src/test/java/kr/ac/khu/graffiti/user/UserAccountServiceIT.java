@@ -58,8 +58,8 @@ class UserAccountServiceIT extends IntegrationTest {
     @Test
     void secondLoginReusesTheAccount() {
         String sub = unique("sub");
-        User first = accounts.loginOrRegister(sub, unique("a") + "@khu.ac.kr");
-        User second = accounts.loginOrRegister(sub, first.getEmail());
+        User first = accounts.loginOrRegister(sub, unique("a") + "@khu.ac.kr", true);
+        User second = accounts.loginOrRegister(sub, first.getEmail(), true);
 
         assertThat(second.getId()).isEqualTo(first.getId());
         assertThat(second.getNickname()).isEqualTo(first.getNickname());
@@ -75,7 +75,7 @@ class UserAccountServiceIT extends IntegrationTest {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         try {
             List<Callable<Long>> logins = IntStream.range(0, threads)
-                    .<Callable<Long>>mapToObj(i -> () -> accounts.loginOrRegister(sub, email).getId())
+                    .<Callable<Long>>mapToObj(i -> () -> accounts.loginOrRegister(sub, email, true).getId())
                     .toList();
             Set<Long> ids = pool.invokeAll(logins).stream().map(UserAccountServiceIT::get)
                     .collect(Collectors.toSet());
@@ -88,25 +88,25 @@ class UserAccountServiceIT extends IntegrationTest {
 
     @Test
     void nicknameCollisionRetriesWithAnotherNickname() {
-        User existing = accounts.loginOrRegister(unique("sub"), unique("e") + "@khu.ac.kr");
+        User existing = accounts.loginOrRegister(unique("sub"), unique("e") + "@khu.ac.kr", true);
         String fresh = "fresh " + UUID.randomUUID().toString().substring(0, 8);
         UserAccountService service = serviceWith(
                 nicknames(existing.getNickname(), existing.getNickname(), fresh), adminEmails(List.of()), 10);
 
-        User created = service.loginOrRegister(unique("sub"), unique("n") + "@khu.ac.kr");
+        User created = service.loginOrRegister(unique("sub"), unique("n") + "@khu.ac.kr", true);
 
         assertThat(created.getNickname()).isEqualTo(fresh);
     }
 
     @Test
     void givesUpAfterMaxAttempts() {
-        User existing = accounts.loginOrRegister(unique("sub"), unique("e") + "@khu.ac.kr");
+        User existing = accounts.loginOrRegister(unique("sub"), unique("e") + "@khu.ac.kr", true);
         String sub = unique("sub");
         UserAccountService service = serviceWith(
                 nicknames(existing.getNickname(), existing.getNickname(), existing.getNickname()),
                 adminEmails(List.of()), 3);
 
-        assertThatThrownBy(() -> service.loginOrRegister(sub, unique("g") + "@khu.ac.kr"))
+        assertThatThrownBy(() -> service.loginOrRegister(sub, unique("g") + "@khu.ac.kr", true))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(rowsFor(sub)).isZero();
     }
@@ -119,18 +119,31 @@ class UserAccountServiceIT extends IntegrationTest {
         NicknameGenerator generator = new NicknameGenerator(new Random(), List.of("#000000"));
 
         User asAdmin = serviceWith(generator, adminEmails(List.of(" " + email.toUpperCase() + " ")), 10)
-                .loginOrRegister(sub, email);
+                .loginOrRegister(sub, email, true);
         assertThat(asAdmin.getRole()).isEqualTo(Role.ADMIN);
 
-        User removed = serviceWith(generator, adminEmails(List.of()), 10).loginOrRegister(sub, email);
+        User removed = serviceWith(generator, adminEmails(List.of()), 10).loginOrRegister(sub, email, true);
         assertThat(removed.getRole()).isEqualTo(Role.USER);
         assertThat(users.findById(removed.getId()).orElseThrow().getRole()).isEqualTo(Role.USER);
+    }
+
+    // D-61: a listed email Google does not own never gets the admin role, and loses it if it had it.
+    @Test
+    void listedEmailIsNoAdminWhenGoogleDoesNotOwnIt() {
+        String sub = unique("sub");
+        String email = unique("admin") + "@naver.com";
+        NicknameGenerator generator = new NicknameGenerator(new Random(), List.of("#000000"));
+        UserAccountService service = serviceWith(generator, adminEmails(List.of(email)), 10);
+
+        assertThat(service.loginOrRegister(sub, email, false).getRole()).isEqualTo(Role.USER);
+        assertThat(service.loginOrRegister(sub, email, true).getRole()).isEqualTo(Role.ADMIN);
+        assertThat(service.loginOrRegister(sub, email, false).getRole()).isEqualTo(Role.USER);
     }
 
     // AC-6: consent keeps the first time.
     @Test
     void consentKeepsTheFirstTime() {
-        User user = accounts.loginOrRegister(unique("sub"), unique("k") + "@khu.ac.kr");
+        User user = accounts.loginOrRegister(unique("sub"), unique("k") + "@khu.ac.kr", true);
         User first = accounts.consent(user.getId());
         clock.advance(Duration.ofHours(1));
         User second = accounts.consent(user.getId());
@@ -144,8 +157,8 @@ class UserAccountServiceIT extends IntegrationTest {
     void logsNeverContainEmailOrSubject(CapturedOutput output) {
         String sub = unique("secret-sub");
         String email = unique("private") + "@khu.ac.kr";
-        accounts.loginOrRegister(sub, email);
-        accounts.loginOrRegister(sub, email);
+        accounts.loginOrRegister(sub, email, true);
+        accounts.loginOrRegister(sub, email, true);
 
         assertThat(output.getAll()).contains("logged in").doesNotContain(email, sub);
     }
@@ -153,13 +166,13 @@ class UserAccountServiceIT extends IntegrationTest {
     private UserAccountService serviceWith(NicknameGenerator generator, GraffitiProperties props, int maxAttempts) {
         GraffitiProperties.Auth auth = props.auth();
         when(props.auth()).thenReturn(new GraffitiProperties.Auth(
-                auth.allowedDomain(), auth.adminEmails(), auth.sessionTimeout(), maxAttempts));
+                auth.adminEmails(), auth.sessionTimeout(), maxAttempts));
         return new UserAccountService(users, generator, tx, clock, props);
     }
 
     private static GraffitiProperties adminEmails(List<String> emails) {
         GraffitiProperties props = mock(GraffitiProperties.class);
-        when(props.auth()).thenReturn(new GraffitiProperties.Auth("khu.ac.kr", emails, Duration.ofDays(30), 10));
+        when(props.auth()).thenReturn(new GraffitiProperties.Auth(emails, Duration.ofDays(30), 10));
         return props;
     }
 

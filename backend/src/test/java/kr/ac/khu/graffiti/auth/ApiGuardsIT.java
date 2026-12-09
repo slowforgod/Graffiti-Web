@@ -101,7 +101,7 @@ class ApiGuardsIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        User created = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "g-" + UUID.randomUUID() + "@khu.ac.kr");
+        User created = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "g-" + UUID.randomUUID() + "@khu.ac.kr", true);
         return accounts.consent(created.getId());
     }
 

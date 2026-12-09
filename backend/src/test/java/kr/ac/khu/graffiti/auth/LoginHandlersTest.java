@@ -54,17 +54,17 @@ class LoginHandlersTest {
     }
 
     @Test
-    void domainFailureInvalidatesSessionAndReportsDomainNotAllowed() throws Exception {
+    void unverifiedEmailInvalidatesSessionAndReportsEmailNotVerified() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest();
         MockHttpSession session = new MockHttpSession();
         request.setSession(session);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         new LoginFailureHandler().onAuthenticationFailure(request, response,
-                new OAuth2AuthenticationException(new OAuth2Error(KhuOidcUserService.DOMAIN_NOT_ALLOWED)));
+                new OAuth2AuthenticationException(new OAuth2Error(KhuOidcUserService.EMAIL_NOT_VERIFIED)));
 
         assertThat(session.isInvalid()).isTrue();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/?loginError=DOMAIN_NOT_ALLOWED");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/?loginError=EMAIL_NOT_VERIFIED");
     }
 
     @Test

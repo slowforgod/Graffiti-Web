@@ -63,7 +63,7 @@ class CanvasReadIT extends WebIntegrationTest {
     @BeforeEach
     void startOnFreshPage() {
         page = FreshPage.start(context, clock);
-        authorId = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "r-" + UUID.randomUUID() + "@khu.ac.kr")
+        authorId = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "r-" + UUID.randomUUID() + "@khu.ac.kr", true)
                 .getId();
     }
 
