@@ -1019,7 +1019,7 @@ body {
 }
 
 .feedback-dialog fieldset {
-  margin: 0;
+  margin: 0 0 14px;
   padding: 0;
   border: 0;
 }

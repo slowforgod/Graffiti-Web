@@ -34,14 +34,13 @@ class FeedbackController {
     /** The key all signed-out senders share in the limiter; user ids start at 1. */
     private static final long SIGNED_OUT = 0L;
 
-    record FeedbackRequest(String question, List<String> choices, String other) {
+    record FeedbackRequest(List<FeedbackCatalog.Raw> answers) {
     }
 
     record Saved(String id) {
     }
 
-    record Item(String id, String question, List<String> choices, String other, boolean signedIn,
-            Instant createdAt) {
+    record Item(String id, boolean signedIn, Instant createdAt, List<FeedbackCatalog.Answer> answers) {
     }
 
     record FeedbackPage(List<Item> items, int page, int size, long total, Map<String, Map<String, Long>> counts) {
@@ -67,16 +66,15 @@ class FeedbackController {
         if (body == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, Map.of("field", "body", "reason", "required"));
         }
-        FeedbackCatalog.Answer answer = FeedbackCatalog.check(body.question(), body.choices(), body.other(),
-                otherMaxLength);
+        List<FeedbackCatalog.Answer> answers = FeedbackCatalog.checkAll(body.answers(), otherMaxLength);
         Long userId = sessionUserId();
         if (!limiter.tryAcquire(userId == null ? SIGNED_OUT : userId)) {
             throw new ApiException(ErrorCode.RATE_LIMITED);
         }
-        return new Saved(Long.toString(store.save(answer, userId != null, clock.instant())));
+        return new Saved(Long.toString(store.save(answers, userId != null, clock.instant())));
     }
 
-    /** {@code GET /api/admin/feedback}: every answer, newest first, and how often each choice was ticked. */
+    /** {@code GET /api/admin/feedback}: every submission, newest first, and how often each choice was ticked. */
     @GetMapping("/api/admin/feedback")
     FeedbackPage list(@CurrentUser(Access.ADMIN) AuthUser admin, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
@@ -87,8 +85,7 @@ class FeedbackController {
             throw invalid("size");
         }
         List<Item> items = store.list(page, size).stream()
-                .map(r -> new Item(Long.toString(r.id()), r.question(), r.choices(), r.other(), r.signedIn(),
-                        r.createdAt()))
+                .map(r -> new Item(Long.toString(r.id()), r.signedIn(), r.createdAt(), r.answers()))
                 .toList();
         return new FeedbackPage(items, page, size, store.count(), store.counts());
     }

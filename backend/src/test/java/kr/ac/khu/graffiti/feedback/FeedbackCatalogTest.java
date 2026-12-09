@@ -14,9 +14,9 @@ class FeedbackCatalogTest {
 
     @Test
     void severalChoicesComeBackInCatalogOrderWithoutWords() {
-        FeedbackCatalog.Answer answer = FeedbackCatalog.check(Q, List.of("too-many-eyes", "no-need"), null, 500);
+        FeedbackCatalog.Answer answer = FeedbackCatalog.check(Q, List.of("no-need", "too-many-eyes", "no-topic"), null, 500);
 
-        assertThat(answer.choices()).containsExactly("no-need", "too-many-eyes");
+        assertThat(answer.choices()).containsExactly("no-topic", "too-many-eyes", "no-need");
         assertThat(answer.other()).isNull();
     }
 
@@ -38,6 +38,38 @@ class FeedbackCatalogTest {
         String emoji = "😀".repeat(5);
         assertThat(FeedbackCatalog.check(Q, List.of("other"), emoji, 5).other()).isEqualTo(emoji);
         rejects(Q, List.of("other"), emoji + "a", 5, "other", "too_long");
+    }
+
+    @Test
+    void aSubmissionAnswersEachQuestionOnceInCatalogOrder() {
+        List<FeedbackCatalog.Answer> answers = FeedbackCatalog.checkAll(List.of(
+                new FeedbackCatalog.Raw("what-would-help", List.of("other", "balance-game"), "같이 그리기 이벤트"),
+                new FeedbackCatalog.Raw(Q, List.of("embarrassed"), null)), 500);
+
+        assertThat(answers).extracting(FeedbackCatalog.Answer::question).containsExactly(Q, "what-would-help");
+        assertThat(answers.get(1).choices()).containsExactly("balance-game", "other");
+        assertThat(answers.get(1).other()).isEqualTo("같이 그리기 이벤트");
+    }
+
+    @Test
+    void theDisplayOrderNamesEveryQuestion() {
+        assertThat(FeedbackCatalog.order()).containsExactlyInAnyOrderElementsOf(FeedbackCatalog.QUESTIONS.keySet());
+    }
+
+    @Test
+    void aSubmissionNeedsAnAnswerAndEachQuestionOnlyOnce() {
+        assertThatThrownBy(() -> FeedbackCatalog.checkAll(List.of(), 500))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details())
+                        .containsEntry("field", "answers").containsEntry("reason", "required"));
+        assertThatThrownBy(() -> FeedbackCatalog.checkAll(null, 500)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> FeedbackCatalog.checkAll(List.of(new FeedbackCatalog.Raw(Q, List.of("no-need"), null),
+                new FeedbackCatalog.Raw(Q, List.of("no-topic"), null)), 500))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details())
+                        .containsEntry("field", "question").containsEntry("reason", "repeated"));
+        assertThatThrownBy(() -> FeedbackCatalog.checkAll(List.of(
+                new FeedbackCatalog.Raw("what-would-help", List.of("no-need"), null)), 500))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.details())
+                        .containsEntry("field", "choices").containsEntry("question", "what-would-help"));
     }
 
     @Test

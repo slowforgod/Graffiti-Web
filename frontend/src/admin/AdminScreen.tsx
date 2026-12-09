@@ -220,9 +220,12 @@ export default function AdminScreen({ me, onClose }: Props) {
             {feedback.map((f) => (
               <li key={f.id}>
                 <time>{new Date(f.createdAt).toLocaleString('ko-KR')}</time> ({f.signedIn ? '로그인' : '비로그인'}){' '}
-                {QUESTIONS.length > 1 && `${questionTitle(f.question)} · `}
-                {f.choices.map((c) => choiceLabel(f.question, c)).join(', ')}
-                {f.other && <p className="admin-feedback-words">{f.other}</p>}
+                {f.answers.map((a) => (
+                  <div key={a.question}>
+                    {questionTitle(a.question)} → {a.choices.map((c) => choiceLabel(a.question, c)).join(', ')}
+                    {a.other && <p className="admin-feedback-words">{a.other}</p>}
+                  </div>
+                ))}
               </li>
             ))}
           </ul>

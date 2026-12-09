@@ -147,24 +147,32 @@ CREATE TABLE doodle_like (
   CONSTRAINT fk_like_user   FOREIGN KEY (user_id)   REFERENCES users(id)
 ) ENGINE=InnoDB;
 
--- "피드백 to 기획자" 응답 (V10, 17-feedback, D-66). 익명: 사용자 id 열이 없고 로그인 상태였는지만 남긴다.
--- 그래서 탈퇴(D-63)로 지울 것이 없다. 응답 하나(문항 하나)에 1행, 문항·선택지 id는 FeedbackCatalog
+-- "피드백 to 기획자" 제출 (V10, 17-feedback, D-66). 익명: 사용자 id 열이 없고 로그인 상태였는지만 남긴다.
+-- 그래서 탈퇴(D-63)로 지울 것이 없다. 문항·선택지 id는 FeedbackCatalog
 CREATE TABLE feedback (
-  id          BIGINT       NOT NULL AUTO_INCREMENT,
-  question    VARCHAR(40)  NOT NULL,       -- 예: why-no-doodle
-  other_text  VARCHAR(500) NULL,           -- "다른 의견" 글(앞뒤 공백 뺌), 고르지 않았으면 NULL
-  signed_in   BOOLEAN      NOT NULL,       -- 보낼 때 로그인 상태였는지
-  created_at  DATETIME(3)  NOT NULL,
-  PRIMARY KEY (id),
-  KEY idx_feedback_question (question, id)
+  id          BIGINT      NOT NULL AUTO_INCREMENT,
+  signed_in   BOOLEAN     NOT NULL,       -- 보낼 때 로그인 상태였는지
+  created_at  DATETIME(3) NOT NULL,
+  PRIMARY KEY (id)
 ) ENGINE=InnoDB;
 
--- 응답 하나에 체크한 선택지들 (복수 선택)
+-- 제출 하나에서 답한 문항마다 1행 (답하지 않은 문항은 없음)
+CREATE TABLE feedback_answer (
+  feedback_id BIGINT       NOT NULL,
+  question    VARCHAR(40)  NOT NULL,      -- 예: why-no-doodle, what-would-help
+  other_text  VARCHAR(500) NULL,          -- 글을 받는 선택지("다른 의견", "직접 입력")의 글, 앞뒤 공백 뺌
+  PRIMARY KEY (feedback_id, question),
+  KEY idx_feedback_answer_question (question),
+  CONSTRAINT fk_feedback_answer FOREIGN KEY (feedback_id) REFERENCES feedback(id)
+) ENGINE=InnoDB;
+
+-- 답 하나에 체크한 선택지들 (복수 선택)
 CREATE TABLE feedback_choice (
   feedback_id BIGINT      NOT NULL,
-  choice      VARCHAR(40) NOT NULL,        -- 예: no-need, too-many-eyes, other
-  PRIMARY KEY (feedback_id, choice),
-  CONSTRAINT fk_feedback_choice FOREIGN KEY (feedback_id) REFERENCES feedback(id)
+  question    VARCHAR(40) NOT NULL,
+  choice      VARCHAR(40) NOT NULL,       -- 예: no-topic, balance-game, other
+  PRIMARY KEY (feedback_id, question, choice),
+  CONSTRAINT fk_feedback_choice FOREIGN KEY (feedback_id, question) REFERENCES feedback_answer(feedback_id, question)
 ) ENGINE=InnoDB;
 
 CREATE TABLE moderation_action (

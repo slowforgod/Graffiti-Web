@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,31 +16,33 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The {@code feedback} and {@code feedback_choice} tables (DB.md §2, V10). Parameters only (SEC-01). */
+/** The {@code feedback}, {@code feedback_answer} and {@code feedback_choice} tables (DB.md §2, V10). Parameters only (SEC-01). */
 @Repository
 class FeedbackStore {
 
-    record Row(long id, String question, List<String> choices, String other, boolean signedIn, Instant createdAt) {
+    record Row(long id, boolean signedIn, Instant createdAt, List<FeedbackCatalog.Answer> answers) {
     }
 
     private static final String INSERT = """
-            INSERT INTO feedback (question, other_text, signed_in, created_at)
-            VALUES (:question, :other, :signedIn, :createdAt)""";
+            INSERT INTO feedback (signed_in, created_at) VALUES (:signedIn, :createdAt)""";
+
+    private static final String INSERT_ANSWER = """
+            INSERT INTO feedback_answer (feedback_id, question, other_text) VALUES (:id, :question, :other)""";
 
     private static final String INSERT_CHOICE = """
-            INSERT INTO feedback_choice (feedback_id, choice) VALUES (:id, :choice)""";
+            INSERT INTO feedback_choice (feedback_id, question, choice) VALUES (:id, :question, :choice)""";
 
     private static final String LIST = """
-            SELECT id, question, other_text, signed_in, created_at FROM feedback
-            ORDER BY id DESC LIMIT :limit OFFSET :offset""";
+            SELECT id, signed_in, created_at FROM feedback ORDER BY id DESC LIMIT :limit OFFSET :offset""";
+
+    private static final String ANSWERS = """
+            SELECT feedback_id, question, other_text FROM feedback_answer WHERE feedback_id IN (:ids)""";
 
     private static final String CHOICES = """
-            SELECT feedback_id, choice FROM feedback_choice WHERE feedback_id IN (:ids)""";
+            SELECT feedback_id, question, choice FROM feedback_choice WHERE feedback_id IN (:ids)""";
 
     private static final String COUNTS = """
-            SELECT f.question, c.choice, COUNT(*) AS n
-            FROM feedback_choice c JOIN feedback f ON f.id = c.feedback_id
-            GROUP BY f.question, c.choice""";
+            SELECT question, choice, COUNT(*) AS n FROM feedback_choice GROUP BY question, choice""";
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -49,38 +51,54 @@ class FeedbackStore {
     }
 
     @Transactional
-    long save(FeedbackCatalog.Answer answer, boolean signedIn, Instant at) {
-        MapSqlParameterSource params = new MapSqlParameterSource("question", answer.question())
-                .addValue("other", answer.other())
-                .addValue("signedIn", signedIn)
+    long save(List<FeedbackCatalog.Answer> answers, boolean signedIn, Instant at) {
+        MapSqlParameterSource params = new MapSqlParameterSource("signedIn", signedIn)
                 .addValue("createdAt", LocalDateTime.ofInstant(at, ZoneOffset.UTC));
         KeyHolder key = new GeneratedKeyHolder();
         jdbc.update(INSERT, params, key, new String[] {"id"});
         long id = key.getKey().longValue();
-        SqlParameterSource[] choices = answer.choices().stream()
-                .map(c -> new MapSqlParameterSource("id", id).addValue("choice", c))
-                .toArray(SqlParameterSource[]::new);
-        jdbc.batchUpdate(INSERT_CHOICE, choices);
+        jdbc.batchUpdate(INSERT_ANSWER, answers.stream()
+                .map(a -> new MapSqlParameterSource("id", id).addValue("question", a.question())
+                        .addValue("other", a.other()))
+                .toArray(SqlParameterSource[]::new));
+        jdbc.batchUpdate(INSERT_CHOICE, answers.stream()
+                .flatMap(a -> a.choices().stream().map(c -> new MapSqlParameterSource("id", id)
+                        .addValue("question", a.question()).addValue("choice", c)))
+                .toArray(SqlParameterSource[]::new));
         return id;
     }
 
-    /** Newest first. Choices come back in catalog order. */
+    /** Newest first. Answers and choices come back in catalog order. */
     List<Row> list(int page, int size) {
         MapSqlParameterSource window = new MapSqlParameterSource("limit", size).addValue("offset", (long) page * size);
-        List<Row> rows = jdbc.query(LIST, window, (rs, n) -> new Row(rs.getLong("id"), rs.getString("question"),
-                new ArrayList<>(), rs.getString("other_text"), rs.getBoolean("signed_in"),
-                rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
-        if (rows.isEmpty()) {
-            return rows;
+        record Head(long id, boolean signedIn, Instant createdAt) {
         }
-        Map<Long, Row> byId = new HashMap<>();
-        rows.forEach(r -> byId.put(r.id(), r));
-        jdbc.query(CHOICES, new MapSqlParameterSource("ids", byId.keySet()),
-                rs -> {
-                    byId.get(rs.getLong("feedback_id")).choices().add(rs.getString("choice"));
-                });
-        return rows.stream().map(r -> new Row(r.id(), r.question(), inCatalogOrder(r.question(), r.choices()),
-                r.other(), r.signedIn(), r.createdAt())).toList();
+        List<Head> heads = jdbc.query(LIST, window, (rs, n) -> new Head(rs.getLong("id"), rs.getBoolean("signed_in"),
+                rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC)));
+        if (heads.isEmpty()) {
+            return List.of();
+        }
+        MapSqlParameterSource ids = new MapSqlParameterSource("ids", heads.stream().map(Head::id).toList());
+        Map<Long, Map<String, String>> others = new LinkedHashMap<>();
+        jdbc.query(ANSWERS, ids, rs -> {
+            others.computeIfAbsent(rs.getLong("feedback_id"), k -> new LinkedHashMap<>())
+                    .put(rs.getString("question"), rs.getString("other_text"));
+        });
+        Map<Long, Map<String, List<String>>> choices = new LinkedHashMap<>();
+        jdbc.query(CHOICES, ids, rs -> {
+            choices.computeIfAbsent(rs.getLong("feedback_id"), k -> new LinkedHashMap<>())
+                    .computeIfAbsent(rs.getString("question"), k -> new ArrayList<>()).add(rs.getString("choice"));
+        });
+        return heads.stream().map(h -> {
+            Map<String, String> words = others.getOrDefault(h.id(), Map.of());
+            Map<String, List<String>> picked = choices.getOrDefault(h.id(), Map.of());
+            List<FeedbackCatalog.Answer> answers = FeedbackCatalog.order().stream()
+                    .filter(words::containsKey)
+                    .map(q -> new FeedbackCatalog.Answer(q, inCatalogOrder(q, picked.getOrDefault(q, List.of())),
+                            words.get(q)))
+                    .toList();
+            return new Row(h.id(), h.signedIn(), h.createdAt(), answers);
+        }).toList();
     }
 
     long count() {
@@ -88,7 +106,7 @@ class FeedbackStore {
         return n == null ? 0 : n;
     }
 
-    /** Question id → choice id → how many answers ticked it. */
+    /** Question id → choice id → how many submissions ticked it. */
     Map<String, Map<String, Long>> counts() {
         Map<String, Map<String, Long>> counts = new LinkedHashMap<>();
         jdbc.query(COUNTS, rs -> {
@@ -100,13 +118,9 @@ class FeedbackStore {
 
     private static List<String> inCatalogOrder(String question, List<String> choices) {
         List<String> order = FeedbackCatalog.QUESTIONS.getOrDefault(question, List.of());
-        return choices.stream()
-                .sorted((a, b) -> Integer.compare(rank(order, a), rank(order, b)))
-                .toList();
-    }
-
-    private static int rank(List<String> order, String choice) {
-        int i = order.indexOf(choice);
-        return i < 0 ? Integer.MAX_VALUE : i;
+        return choices.stream().sorted(Comparator.comparingInt(c -> {
+            int i = order.indexOf(c);
+            return i < 0 ? Integer.MAX_VALUE : i;
+        })).toList();
     }
 }
