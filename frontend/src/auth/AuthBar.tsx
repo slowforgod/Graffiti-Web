@@ -15,7 +15,7 @@ export default function AuthBar({ me, onLogout }: Props) {
   if (!me.authenticated) {
     return (
       <nav aria-label="계정">
-        <a href={LOGIN_URL}>경희대 계정으로 로그인</a>
+        <a href={LOGIN_URL}>구글 계정으로 로그인</a>
       </nav>
     );
   }

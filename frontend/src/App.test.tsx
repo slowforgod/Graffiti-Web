@@ -37,7 +37,7 @@ describe('App', () => {
     fetchMock.mockResolvedValue(reply({ authenticated: false }));
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('경희대 낙서장');
-    await screen.findByRole('link', { name: '경희대 계정으로 로그인' });
+    await screen.findByRole('link', { name: '구글 계정으로 로그인' });
   });
 
   it('shows the settings button to admins only and opens the admin tools from it', async () => {
@@ -72,7 +72,7 @@ describe('App', () => {
     fetchMock.mockResolvedValue(reply({ authenticated: false }));
     render(<App />);
 
-    const link = await screen.findByRole('link', { name: '경희대 계정으로 로그인' });
+    const link = await screen.findByRole('link', { name: '구글 계정으로 로그인' });
     expect(link).toHaveAttribute('href', '/oauth2/authorization/google');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -113,17 +113,17 @@ describe('App', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }));
 
-    expect(await screen.findByRole('link', { name: '경희대 계정으로 로그인' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '구글 계정으로 로그인' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
   });
 
   it('explains a non-school login and clears the query', async () => {
-    window.history.replaceState(null, '', '/?loginError=DOMAIN_NOT_ALLOWED');
+    window.history.replaceState(null, '', '/?loginError=EMAIL_NOT_VERIFIED');
     fetchMock.mockResolvedValue(reply({ authenticated: false }));
     render(<App />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('경희대학교 계정으로만 로그인할 수 있어요.');
+    expect(screen.getByRole('alert')).toHaveTextContent('이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요.');
     expect(window.location.search).toBe('');
-    await screen.findByRole('link', { name: '경희대 계정으로 로그인' });
+    await screen.findByRole('link', { name: '구글 계정으로 로그인' });
   });
 });
