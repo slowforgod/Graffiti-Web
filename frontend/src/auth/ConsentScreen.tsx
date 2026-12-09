@@ -5,7 +5,9 @@ interface Props {
   onCancel: () => void;
 }
 
-// Only what is collected, why, and for how long (SEC-13, D-63).
+// Only what is collected, why, and for how long (SEC-13, D-63). The rest, such as the checking services doodles go
+// to, is in the privacy policy page (D-65).
+const PRIVACY_URL = '/privacy.html';
 export default function ConsentScreen({ onAgree, onCancel }: Props) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -31,8 +33,13 @@ export default function ConsentScreen({ onAgree, onCancel }: Props) {
         <dt>이용 목적</dt>
         <dd>부적절한 낙서 검사와 삭제</dd>
         <dt>보관 기간</dt>
-        <dd>탈퇴할 때까지 (탈퇴하면 바로 삭제)</dd>
+        <dd>탈퇴할 때까지 (탈퇴하면 바로 삭제. 차단된 계정은 다시 가입하지 못하게 식별 번호의 해시값만 남겨요)</dd>
       </dl>
+      <p className="consent-policy">
+        <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+          개인정보 처리방침
+        </a>
+      </p>
       {failed && <p role="alert">동의를 저장하지 못했어요. 다시 시도해 주세요.</p>}
       <button type="button" onClick={agree} disabled={busy}>
         동의하고 시작하기

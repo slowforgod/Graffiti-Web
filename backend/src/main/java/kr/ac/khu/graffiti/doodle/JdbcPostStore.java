@@ -79,6 +79,11 @@ class JdbcPostStore implements PostStore {
             "UPDATE moderation_action SET actor_id = NULL WHERE actor_id = :userId",
             "DELETE c FROM doodle_chunk c JOIN doodle d ON d.id = c.doodle_id WHERE d.author_id = :userId",
             "DELETE FROM doodle WHERE author_id = :userId",
+            // A ban outlives the account as a hash of the Google subject (D-65).
+            """
+            INSERT INTO banned_account (sub_hash, banned_at, ban_reason)
+            SELECT SHA2(google_sub, 256), banned_at, ban_reason FROM users WHERE id = :userId AND banned_at IS NOT NULL
+            ON DUPLICATE KEY UPDATE banned_at = VALUES(banned_at), ban_reason = VALUES(ban_reason)""",
             "DELETE FROM users WHERE id = :userId");
 
     private final NamedParameterJdbcTemplate jdbc;

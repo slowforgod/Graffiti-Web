@@ -105,6 +105,12 @@ public class User {
         return bannedAt != null;
     }
 
+    /** A new account of a Google account that was banned when it withdrew stays banned (D-65). */
+    void carryBan(Instant at, String reason) {
+        this.bannedAt = at;
+        this.banReason = reason;
+    }
+
     void changeRole(Role newRole) {
         this.role = newRole;
     }

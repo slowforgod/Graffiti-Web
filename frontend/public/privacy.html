@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>개인정보 처리방침 · 경희대 낙서장</title>
+    <style>
+      body { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; font-family: system-ui, sans-serif;
+        line-height: 1.6; color: #212121; }
+      h1 { font-size: 22px; }
+      h2 { margin-top: 28px; font-size: 17px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { padding: 6px 8px; border: 1px solid #e0e0e0; text-align: left; vertical-align: top; }
+      th { background: #fafafa; }
+    </style>
+  </head>
+  <body>
+    <!-- D-65. Keep in step with the consent screen (frontend/src/auth/ConsentScreen.tsx) and docs/SECURITY.md SEC-13. -->
+    <h1>개인정보 처리방침</h1>
+    <p><a href="/">경희대 낙서장으로 돌아가기</a></p>
+
+    <h2>1. 수집하는 항목과 이용 목적</h2>
+    <table>
+      <tr><th>항목</th><th>이용 목적</th></tr>
+      <tr><td>구글 계정 이메일과 식별 번호</td><td>로그인, 부적절한 낙서를 남긴 계정 확인과 차단</td></tr>
+      <tr><td>작성한 낙서(그림·글)</td><td>낙서 게시, 부적절한 낙서 검사와 삭제</td></tr>
+      <tr><td>좋아요 기록</td><td>좋아요 수 표시</td></tr>
+    </table>
+    <p>낙서를 남기려면 첫 로그인 때 수집·이용에 동의해야 해요. 동의하지 않아도 낙서는 볼 수 있어요.</p>
+
+    <h2>2. 보관 기간과 삭제</h2>
+    <ul>
+      <li>탈퇴할 때까지 보관해요. 오른쪽 위 프로필 → 탈퇴 → "예"를 누르면 계정, 모든 낙서, 좋아요, 낙서 검사 기록을 바로 지워요.</li>
+      <li>차단된 계정이 탈퇴하면, 같은 구글 계정으로 다시 가입하지 못하게 구글 식별 번호를 되돌릴 수 없게 바꾼 값(해시)과 차단 사유만 남겨요.</li>
+      <li>서버 접속 기록에는 IP 주소의 앞부분만 남기고(예: 1.2.3.0), 기록은 정해진 크기를 넘으면 오래된 것부터 지워요.</li>
+    </ul>
+
+    <h2>3. 처리 위탁과 국외 이전</h2>
+    <p>부적절한 낙서를 검사하려고 낙서 내용을 아래 회사의 검사 서비스로 보내요. 이메일, 식별 번호, 닉네임 같은 작성자 정보는 보내지 않아요.</p>
+    <table>
+      <tr><th>받는 곳</th><th>보내는 항목</th><th>나라</th><th>목적</th></tr>
+      <tr><td>마인드로직(ChatKHU)</td><td>글 낙서 내용</td><td>대한민국</td><td>부적절한 글 검사</td></tr>
+      <tr><td>OpenAI</td><td>글 낙서 내용, 그림 낙서 이미지</td><td>미국(인터넷으로 게시할 때마다 전송)</td><td>부적절한 내용 검사</td></tr>
+    </table>
+    <p>각 회사는 검사 결과를 돌려주는 데 필요한 만큼만 처리하고, 보관 기간은 각 회사의 정책을 따라요.</p>
+  </body>
+</html>
