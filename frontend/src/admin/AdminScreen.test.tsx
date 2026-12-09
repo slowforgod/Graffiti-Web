@@ -215,6 +215,55 @@ describe('AdminScreen', () => {
   });
 });
 
+describe('AdminScreen feedback (D-66)', () => {
+  it('shows how often each choice was ticked and every answer with its words', async () => {
+    route({
+      '/api/admin/doodles?moderation=HELD': () => reply({ items: [], page: 0, size: 100, total: 0 }),
+      '/api/admin/feedback?page=0&size=100': () =>
+        reply({
+          items: [
+            {
+              id: '2',
+              question: 'why-no-doodle',
+              choices: ['too-many-eyes', 'other'],
+              other: '부끄러워요',
+              signedIn: false,
+              createdAt: '2026-12-09T00:00:00Z',
+            },
+            {
+              id: '1',
+              question: 'why-no-doodle',
+              choices: ['no-need'],
+              other: null,
+              signedIn: true,
+              createdAt: '2026-12-08T00:00:00Z',
+            },
+          ],
+          page: 0,
+          size: 100,
+          total: 2,
+          counts: { 'why-no-doodle': { 'no-need': 1, 'too-many-eyes': 1, other: 1 } },
+        }),
+      '/api/pages/current': () => reply({ config: TEST_CONFIG }),
+    });
+    await act(async () => {
+      render(<AdminScreen me={admin} />);
+    });
+
+    await act(async () => screen.getByRole('button', { name: '의견' }).click());
+    const list = await screen.findByRole('list', { name: '의견 목록' });
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(
+      '(비로그인) 익명이라도 너무 많은 사람들이 봐서 부담스러움, 다른 의견부끄러워요',
+    );
+    expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent('(로그인) 딱히 낙서를 할 필요를 못 느낌');
+    const summary = screen.getByRole('region', { name: '낙서를 안 하게 되는 이유가 있다면? 집계' });
+    expect(summary).toHaveTextContent('딱히 낙서를 할 필요를 못 느낌: 1');
+    expect(summary).toHaveTextContent('다른 의견: 1');
+    expect(screen.getByText('2개')).toBeInTheDocument();
+  });
+});
+
 describe('AdminScreen PNG', () => {
   it('saves one doodle as a PNG from its card', async () => {
     route({

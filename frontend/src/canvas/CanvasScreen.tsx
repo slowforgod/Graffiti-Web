@@ -27,6 +27,7 @@ import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
 import FadingNotice from '../ui/FadingNotice';
 import { controlScale } from '../ui/controlScale';
+import FeedbackButton from '../feedback/FeedbackButton';
 import MineTab from '../ui/MineTab';
 import MyDoodlesPanel from '../ui/MyDoodlesPanel';
 import Minimap from '../ui/Minimap';
@@ -630,6 +631,8 @@ function PageCanvas({
           onOut: zoomOut < viewport.scale ? () => zoomTo(zoomOut) : undefined,
         }}
       />
+      {/* After the toolbar, which it measures on a phone. */}
+      <FeedbackButton />
       {mineSlot &&
         hasMine &&
         createPortal(

@@ -6,6 +6,8 @@ import { fetchCurrentPage } from '../shared/pageConfig';
 import type { AdminAction, ReviewDoodle, ReviewFilter } from './adminApi';
 import { describeChecks, fetchActions, fetchAll, fetchReview, rejectDoodle, restoreDoodle, takenDown } from './adminApi';
 import DoodlePreview from './DoodlePreview';
+import type { FeedbackItem, FeedbackPage } from '../feedback/feedbackApi';
+import { QUESTIONS, choiceLabel, fetchFeedback, questionTitle } from '../feedback/feedbackApi';
 
 interface Props {
   me: Me | undefined;
@@ -13,7 +15,7 @@ interface Props {
   onClose?: () => void;
 }
 
-type View = ReviewFilter | 'ACTIONS';
+type View = ReviewFilter | 'ACTIONS' | 'FEEDBACK';
 
 const TABS: { filter: View; label: string }[] = [
   { filter: 'HELD', label: '보류' },
@@ -21,6 +23,7 @@ const TABS: { filter: View; label: string }[] = [
   { filter: 'PASSED', label: '통과 게시' },
   { filter: 'UNCHECKED', label: '미검사 게시' },
   { filter: 'ACTIONS', label: '조치 기록' },
+  { filter: 'FEEDBACK', label: '의견' },
 ];
 
 const PREVIEW_PX = 160;
@@ -43,6 +46,8 @@ export default function AdminScreen({ me, onClose }: Props) {
   const [filter, setFilter] = useState<View>('HELD');
   const [items, setItems] = useState<ReviewDoodle[]>([]);
   const [actions, setActions] = useState<AdminAction[]>([]);
+  const [feedback, setFeedback] = useState<FeedbackItem[]>([]);
+  const [counts, setCounts] = useState<FeedbackPage['counts']>({});
   const [total, setTotal] = useState(0);
   const [palette, setPalette] = useState<string[]>([]);
   const [canvasSize, setCanvasSize] = useState<{ width: number; height: number } | null>(null);
@@ -58,16 +63,26 @@ export default function AdminScreen({ me, onClose }: Props) {
       return;
     }
     let active = true;
+    const none = { items: [] as ReviewDoodle[], actions: [] as AdminAction[], feedback: [] as FeedbackItem[] };
+    let latestCounts: FeedbackPage['counts'] = {};
     const load =
       filter === 'ACTIONS'
-        ? fetchAll(fetchActions).then((all) => ({ ...all, items: [], actions: all.items }))
-        : fetchAll((page, size) => fetchReview(filter, page, size)).then((all) => ({ ...all, actions: [] }));
+        ? fetchAll(fetchActions).then((all) => ({ ...none, total: all.total, actions: all.items }))
+        : filter === 'FEEDBACK'
+          ? fetchAll(async (page, size) => {
+              const next = await fetchFeedback(page, size);
+              latestCounts = next.counts;
+              return next;
+            }).then((all) => ({ ...none, total: all.total, feedback: all.items }))
+          : fetchAll((page, size) => fetchReview(filter, page, size)).then((all) => ({ ...none, ...all }));
     load.then(
       (page) => {
         if (active) {
           setError(null);
           setItems(page.items);
           setActions(page.actions);
+          setFeedback(page.feedback);
+          setCounts(latestCounts);
           setTotal(page.total);
         }
       },
@@ -75,6 +90,8 @@ export default function AdminScreen({ me, onClose }: Props) {
         if (active) {
           setItems([]);
           setActions([]);
+          setFeedback([]);
+          setCounts({});
           setTotal(0);
           setError(message(e));
         }
@@ -184,6 +201,32 @@ export default function AdminScreen({ me, onClose }: Props) {
             </li>
           ))}
         </ul>
+      )}
+      {filter === 'FEEDBACK' && (
+        <>
+          {QUESTIONS.map((q) => (
+            <section key={q.id} aria-label={`${q.title} 집계`}>
+              <h2 className="admin-feedback-title">{q.title}</h2>
+              <ul className="admin-feedback-counts">
+                {q.choices.map((c) => (
+                  <li key={c.id}>
+                    {c.label}: <strong>{counts[q.id]?.[c.id] ?? 0}</strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <ul className="admin-log" aria-label="의견 목록">
+            {feedback.map((f) => (
+              <li key={f.id}>
+                <time>{new Date(f.createdAt).toLocaleString('ko-KR')}</time> ({f.signedIn ? '로그인' : '비로그인'}){' '}
+                {QUESTIONS.length > 1 && `${questionTitle(f.question)} · `}
+                {f.choices.map((c) => choiceLabel(f.question, c)).join(', ')}
+                {f.other && <p className="admin-feedback-words">{f.other}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <ul className="admin-list" aria-label="낙서 목록">
         {items.map((item) => (
