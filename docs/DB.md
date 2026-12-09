@@ -147,6 +147,26 @@ CREATE TABLE doodle_like (
   CONSTRAINT fk_like_user   FOREIGN KEY (user_id)   REFERENCES users(id)
 ) ENGINE=InnoDB;
 
+-- "피드백 to 기획자" 응답 (V10, 17-feedback, D-66). 익명: 사용자 id 열이 없고 로그인 상태였는지만 남긴다.
+-- 그래서 탈퇴(D-63)로 지울 것이 없다. 응답 하나(문항 하나)에 1행, 문항·선택지 id는 FeedbackCatalog
+CREATE TABLE feedback (
+  id          BIGINT       NOT NULL AUTO_INCREMENT,
+  question    VARCHAR(40)  NOT NULL,       -- 예: why-no-doodle
+  other_text  VARCHAR(500) NULL,           -- "다른 의견" 글(앞뒤 공백 뺌), 고르지 않았으면 NULL
+  signed_in   BOOLEAN      NOT NULL,       -- 보낼 때 로그인 상태였는지
+  created_at  DATETIME(3)  NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_feedback_question (question, id)
+) ENGINE=InnoDB;
+
+-- 응답 하나에 체크한 선택지들 (복수 선택)
+CREATE TABLE feedback_choice (
+  feedback_id BIGINT      NOT NULL,
+  choice      VARCHAR(40) NOT NULL,        -- 예: no-need, too-many-eyes, other
+  PRIMARY KEY (feedback_id, choice),
+  CONSTRAINT fk_feedback_choice FOREIGN KEY (feedback_id) REFERENCES feedback(id)
+) ENGINE=InnoDB;
+
 CREATE TABLE moderation_action (
   id               BIGINT      NOT NULL AUTO_INCREMENT,
   actor_type       ENUM('AI','ADMIN','SYSTEM') NOT NULL,

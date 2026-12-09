@@ -66,5 +66,10 @@
 - **What**: 손글씨 한국어 욕설 대응 (범용 비전 LLM 등)
 - **Context**: `ModerationProvider` 인터페이스로 교체 가능 (D-19)
 
+### "피드백 to 기획자" 관리 기능
+- **What**: 관리자가 응답을 지우기, CSV로 내보내기, 새 문항 추가
+- **Why**: 자유 글에 개인정보나 장난 글이 들어올 수 있고, 응답이 많아지면 표로 보고 싶을 수 있다
+- **Context**: D-66, `specs/17-feedback.md`. 새 문항은 `FeedbackCatalog`·`feedbackApi.ts`에 항목만 더하면 됨
+
 ### 수익 구조
 - 설계 범위 밖 (D-04)
