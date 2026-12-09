@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import TextDraftEditor from './TextDraftEditor';
 
-const draft = { id: 't', kind: 'TEXT' as const, raw: '너가 뭘 원하는지', text: '너가 뭘 원하는지', c: 0, f: 'jalnan', size: 40, x: 100, y: 200, w: 300, h: 40 };
+const draft = { id: 't', kind: 'TEXT' as const, a: 'left' as const, ax: 100, raw: '너가 뭘 원하는지', text: '너가 뭘 원하는지', c: 0, f: 'jalnan', size: 40, x: 100, y: 200, w: 300, h: 40 };
 
 describe('TextDraftEditor', () => {
   it('leaves room above and below the line so tall letters are not cut off', () => {
@@ -24,5 +24,21 @@ describe('TextDraftEditor', () => {
     const box = screen.getByRole('textbox', { name: '낙서 글자' });
     expect(box).toHaveValue('가나다라마');
     expect(box.style.width).toBe('256px');
+  });
+
+  it('spans the wrap width around the centre or up to the right edge the text grows from (D-60)', () => {
+    const centred = { ...draft, a: 'center' as const, ax: 400, x: 350, w: 100 };
+    const { unmount } = render(
+      <TextDraftEditor draft={centred} color="#000000" viewport={{ x: 0, y: 0, scale: 1 }} wrapWidth={512} onChange={vi.fn()} />,
+    );
+    let box = screen.getByRole('textbox', { name: '낙서 글자' });
+    expect(box.style.left).toBe(`${400 - 256}px`);
+    expect(box.style.textAlign).toBe('center');
+    unmount();
+    const right = { ...draft, a: 'right' as const, ax: 600, x: 500, w: 100 };
+    render(<TextDraftEditor draft={right} color="#000000" viewport={{ x: 0, y: 0, scale: 1 }} wrapWidth={512} onChange={vi.fn()} />);
+    box = screen.getByRole('textbox', { name: '낙서 글자' });
+    expect(box.style.left).toBe(`${600 - 512}px`);
+    expect(box.style.textAlign).toBe('right');
   });
 });

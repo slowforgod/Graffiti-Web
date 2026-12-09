@@ -26,7 +26,8 @@ function lineWidth(line: string, size: number, family: string, widthPercent: num
 
 // The author's text with a line break wherever a line would grow wider than `maxWidth` (D-59). Breaks go
 // between any two letters, as the editor's textarea wraps (`word-break: break-all`). A space that does not fit
-// at the end of a line is dropped instead of starting the next one, as a textarea lets it hang out of sight.
+// at the end of a line is dropped instead of starting the next one, as a textarea lets it hang out of sight, and
+// spaces left at a line's end are cut, so a centred or right-aligned line (D-60) sits as the textarea shows it.
 // A single letter wider than `maxWidth` stays on its own line; the box check then refuses it.
 export function wrapText(
   text: string,
@@ -46,7 +47,7 @@ export function wrapText(
       }
       broke = false;
       if (line !== '' && lineWidth(line + ch, size, family, widthPercent, measure) > maxWidth) {
-        out.push(line);
+        out.push(line.trimEnd());
         if (/\s/.test(ch)) {
           line = '';
           broke = true;
@@ -57,7 +58,10 @@ export function wrapText(
         line += ch;
       }
     }
-    out.push(line);
+    // Spaces that overflowed right before the author's own line break open no empty line, as in a textarea.
+    if (!broke) {
+      out.push(line.trimEnd());
+    }
   }
   return out.join('\n');
 }

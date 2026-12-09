@@ -17,7 +17,17 @@ export type Doodle =
       kind: 'TEXT';
       bbox: Rect;
       likes?: number;
-      payload: { v: number; text: string; c: DoodleColor; size: number; x: number; y: number; f?: string };
+      payload: {
+        v: number;
+        text: string;
+        c: DoodleColor;
+        size: number;
+        x: number;
+        y: number;
+        f?: string;
+        // Line alignment in the box (D-60); absent is left.
+        a?: 'center' | 'right';
+      };
     };
 
 export async function fetchChunkDoodles(pageId: string, chunks: number[]): Promise<Doodle[]> {

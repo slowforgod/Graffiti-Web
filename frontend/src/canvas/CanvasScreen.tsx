@@ -549,7 +549,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
           draft={own}
           color={cssColor(own.c, config.palette)}
           viewport={viewport}
-          wrapWidth={wrapWidth(config, own)}
+          wrapWidth={wrapWidth(config, own.a, own.ax)}
           onChange={tools.editText}
         />
       )}
@@ -598,6 +598,8 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
         onFontSize={tools.setFontSize}
         font={tools.font}
         onFont={tools.setFont}
+        align={tools.align}
+        onAlign={tools.setAlign}
         onMine={hasMine ? () => (mine.open ? mine.close() : void mine.show()) : undefined}
         mineOpen={mine.open}
         zoom={{

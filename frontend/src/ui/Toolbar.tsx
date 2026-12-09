@@ -2,6 +2,7 @@ import { fontInfo, FONTS } from '../fonts/fonts';
 import { cssColor, isFreeColor } from '../shared/color';
 import type { DoodleColor } from '../shared/color';
 import type { ClientConfig } from '../shared/pageConfig';
+import type { TextAlign } from '../tools/draft';
 import type { Tool } from '../tools/useDraft';
 import ColorPicker from './ColorPicker';
 import FontPicker from './FontPicker';
@@ -32,6 +33,9 @@ interface Props {
   onFontSize: (size: number) => void;
   font: string;
   onFont: (id: string) => void;
+  // Where a text's lines sit (D-60); absent hides the buttons.
+  align?: TextAlign;
+  onAlign?: (a: TextAlign) => void;
   // Opens the "내 낙서" panel (D-13); absent for people who cannot have doodles.
   onMine?: () => void;
   mineOpen?: boolean;
@@ -172,6 +176,24 @@ export default function Toolbar(props: Props) {
             onChange={props.onFontSize}
           />
           <FontPicker fonts={pickable(config.fonts)} value={props.font} onChange={props.onFont} />
+          {props.onAlign && (
+            <div className="align-buttons" role="radiogroup" aria-label="글자 정렬">
+              {ALIGNS.map(({ a, label }) => (
+                <button
+                  key={a}
+                  type="button"
+                  role="radio"
+                  className="icon-button align-button"
+                  aria-label={label}
+                  title={label}
+                  aria-checked={props.align === a}
+                  onClick={() => props.onAlign?.(a)}
+                >
+                  <AlignIcon a={a} />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       {props.onMine && (
@@ -221,6 +243,22 @@ export default function Toolbar(props: Props) {
 
 // Undo points left, redo is the same arrow mirrored to point right (D-51). Drawn, not a text arrow:
 // fonts draw ↶ ↷ curling downwards.
+const ALIGNS: { a: TextAlign; label: string }[] = [
+  { a: 'left', label: '왼쪽 정렬' },
+  { a: 'center', label: '가운데 정렬' },
+  { a: 'right', label: '오른쪽 정렬' },
+];
+
+// Four lines, the short ones pushed to the side or middle the text goes to.
+function AlignIcon({ a }: { a: TextAlign }) {
+  const short = a === 'left' ? 'M4 10h10M4 18h10' : a === 'center' ? 'M7 10h10M7 18h10' : 'M10 10h10M10 18h10';
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d={`M4 6h16M4 14h16${short.replace(/^/, ' ')}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function HistoryArrow({ redo = false }: { redo?: boolean }) {
   return (
     <svg

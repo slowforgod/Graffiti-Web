@@ -25,6 +25,7 @@ export default function TextDraftEditor({ draft, color, viewport, wrapWidth, onC
   useEffect(() => box.current?.focus(), []);
   const s = viewport.scale;
   const edge = Math.ceil(draft.size * s * EDGE_EM);
+  const width = Math.max(wrapWidth, draft.w);
   return (
     <textarea
       ref={box}
@@ -35,9 +36,12 @@ export default function TextDraftEditor({ draft, color, viewport, wrapWidth, onC
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => e.stopPropagation()}
       style={{
-        left: draft.x * s + viewport.x,
+        // Lines sit in the textarea as in the box (D-60): it spans the wrap width from the left edge, around
+        // the centre, or up to the right edge the text grows from.
+        left: (draft.ax - (draft.a === 'left' ? 0 : draft.a === 'center' ? width / 2 : width)) * s + viewport.x,
         top: draft.y * s + viewport.y - edge,
-        width: Math.max(wrapWidth, draft.w) * s,
+        width: width * s,
+        textAlign: draft.a,
         height: draft.h * s,
         paddingTop: edge,
         paddingBottom: edge,

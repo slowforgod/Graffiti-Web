@@ -265,6 +265,17 @@ PR revert. DB 변경 없음. 프론트는 04의 보기 전용 화면으로 돌�
 - [x] C6-4: 글자 크기를 직접 치고 범위 안 정수만 적용된다 (`Toolbar.test`, `useDraft.test`, `DoodleValidatorTest`)
 - [x] C6-5: 입력 상자는 친 글을 보여 주고 줄바꿈 너비만큼 넓다 (`TextDraftEditor.test`)
 
+## 변경 7 (2026-12-09, 현 요청, D-60)
+- 텍스트 툴바에 정렬 버튼 3개(왼쪽·가운데·오른쪽, `글자 정렬` 라디오 묶음). 초안은 `a`(정렬)와 `ax`(자라는 기준 x: 왼쪽 모서리·가운데·오른쪽 모서리)를 갖고, 상자의 `x`는 `ax`와 너비로 정한다. 옮기면 `ax`도 함께 옮긴다
+- 줄바꿈 너비는 `wrapWidth(config, a, ax)`. 입력 상자는 그 너비만큼 `ax`에서 그 방향으로 놓이고 `text-align`을 쓴다
+- 게시 payload에 `a`(가운데·오른쪽만). `DoodleShape`는 `a`가 있으면 bbox 너비로 `align`·`wrap="none"`, PNG 저장은 `textAlign`
+- 줄 끝 공백은 보내는 글에서 자른다(`wrapText`)
+- [x] C7-1: 가운데는 누른 곳을 가운데로 양쪽으로, 오른쪽은 왼쪽으로 자라고, 정렬을 바꾸면 상자는 제자리 (`useDraft.test`)
+- [x] C7-2: 가운데 정렬은 가까운 캔버스 끝 거리의 두 배에서 줄을 넘긴다 (`useDraft.test`)
+- [x] C7-3: 입력 상자가 가운데·오른쪽 기준으로 놓이고 `text-align`을 쓴다 (`TextDraftEditor.test`)
+- [x] C7-4: payload `a`는 가운데·오른쪽만 보내고 서버는 그 둘만 받아 저장, 축소해도 유지 (`publish.test`, `DoodleValidatorTest`, `TextShrinkerTest`, `PublishIT`)
+- [x] C7-5: PNG 저장도 정렬대로 (`png.test`), 툴바 버튼 (`Toolbar.test`)
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-22 자체 리뷰 (전체 diff)
   - 04에서 숨어 있던 문제: Tomcat WebSocket 텍스트 버퍼 기본값 8KB가 실제 수신 한도였다(D-27의 64KB보다 작음, 8KB 넘는 프레임은 1009로 연결 종료). `WebSocketConfig`가 컨테이너 버퍼를 `inbound-message-max-bytes`로 맞춤. 서블릿 컨테이너가 없는 테스트 컨텍스트에선 건너뜀

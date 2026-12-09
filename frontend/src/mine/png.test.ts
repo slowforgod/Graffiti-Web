@@ -78,4 +78,17 @@ describe('paintDoodles', () => {
 
     expect(calls).toContain('font=24px gf-jalnan, sans-serif');
   });
+
+  it('draws each line from the centre or right edge of an aligned text box (D-60)', () => {
+    const { ctx, calls } = recorder();
+    const centred: Doodle = { ...text, payload: { ...text.payload, a: 'center' } };
+    const right: Doodle = { ...text, id: '4', payload: { ...text.payload, a: 'right' } };
+
+    paintDoodles(ctx, [centred, right], palette, { x: 40, y: 380, w: 100, h: 100 });
+
+    expect(calls).toContain('textAlign=center');
+    expect(calls).toContain('fillText(안녕,34,20)');
+    expect(calls).toContain('textAlign=right');
+    expect(calls).toContain('fillText(하세요,58,44)');
+  });
 });
