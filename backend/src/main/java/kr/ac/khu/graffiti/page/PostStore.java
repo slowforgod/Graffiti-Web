@@ -78,4 +78,14 @@ public interface PostStore {
     boolean replaceOwn(long doodleId, long pageId, long authorId, long newId, Instant at);
 
     void recordAction(Action action, Instant at);
+
+    /** Ids of the author's PUBLISHED doodles on {@code pageId}. */
+    List<Long> publishedIds(long pageId, long authorId);
+
+    /**
+     * Withdrawal (D-63): deletes the user and everything of theirs for good, on every page: their doodles with
+     * chunk rows, likes, ML predictions and the {@code moderation_action} rows about them or their doodles. Where
+     * they acted as an admin on others, the action and the doodle keep their row with the actor cleared.
+     */
+    void deleteAccount(long userId);
 }

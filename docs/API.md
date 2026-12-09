@@ -43,6 +43,7 @@
 | GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 계정 검증(SEC-04, 모든 Google 계정, D-61) 후 `/`로 리다이렉트. `email_verified`가 아니면 `/?loginError=EMAIL_NOT_VERIFIED`, 그 밖의 실패(사용자 취소, Google 오류)는 `/?loginError=LOGIN_FAILED` |
 | POST | `/api/auth/logout` | 로그인(동의 전 허용) | 세션 무효화. 204 |
 | GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false }` |
+| DELETE | `/api/me` | 로그인(동의 전·차단 상태 허용) | 탈퇴(D-63). 계정과 그 사람의 낙서·좋아요·검사 기록을 DB에서 지우고, 현재 페이지의 게시된 낙서는 `doodle:removed`로 내린다. 이 세션과 다른 세션을 끝낸다. 204 |
 | POST | `/api/me/consent` | 로그인(동의 전 허용) | 개인정보 동의 기록. 응답은 `GET /api/me`와 같은 형식. 다시 호출해도 최초 시각 유지 |
 
 - 모든 `/api/**`는 비로그인이면 리다이렉트가 아니라 401 `UNAUTHENTICATED`입니다(`GET /api/me` 제외).
