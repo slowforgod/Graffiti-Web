@@ -70,7 +70,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 - **INV-04** 모든 쓰기는 `pageId`를 포함하고 현재 페이지가 아니면 `PAGE_ENDED`
 - **INV-05** 모더레이션 결과가 PASSED/UNCHECKED일 때만 게시
 - **INV-06** 초안은 저장하지 않는다
-- **INV-07** doodle과 page 행은 삭제하지 않는다(상태만 변경)
+- **INV-07** doodle과 page 행은 삭제하지 않는다(상태만 변경). 예외: 탈퇴하면 그 사람의 행을 모두 지운다(D-63)
 - **INV-08** 쿨다운은 큐 안에서 확인. 거부돼도 소모, 삭제해도 반환 없음
 - **INV-09** 클라이언트 로딩은 구독 → REST 조회 → ID 병합
 - **INV-10** 수치는 `GraffitiProperties` 한 곳에만. 숫자 하드코딩 금지

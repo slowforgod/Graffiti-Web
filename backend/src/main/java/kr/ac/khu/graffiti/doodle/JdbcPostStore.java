@@ -3,6 +3,7 @@ package kr.ac.khu.graffiti.doodle;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import kr.ac.khu.graffiti.page.PostStore;
@@ -62,6 +63,23 @@ class JdbcPostStore implements PostStore {
 
     private static final String INSERT_CHUNK = """
             INSERT INTO doodle_chunk (page_id, chunk_index, doodle_id) VALUES (:pageId, :chunk, :doodleId)""";
+
+    private static final String PUBLISHED_IDS = """
+            SELECT id FROM doodle WHERE page_id = :pageId AND author_id = :authorId AND status = 'PUBLISHED'""";
+
+    // Withdrawal (D-63), in foreign key order. Edits point only at the author's own rows (D-57).
+    private static final List<String> DELETE_ACCOUNT = List.of(
+            "UPDATE doodle SET replaced_by = NULL WHERE author_id = :userId AND replaced_by IS NOT NULL",
+            "UPDATE doodle SET removed_by = NULL WHERE removed_by = :userId AND author_id <> :userId",
+            "DELETE FROM doodle_like WHERE user_id = :userId",
+            "DELETE l FROM doodle_like l JOIN doodle d ON d.id = l.doodle_id WHERE d.author_id = :userId",
+            "DELETE p FROM ml_prediction p JOIN doodle d ON d.id = p.doodle_id WHERE d.author_id = :userId",
+            "DELETE a FROM moderation_action a JOIN doodle d ON d.id = a.target_doodle_id WHERE d.author_id = :userId",
+            "DELETE FROM moderation_action WHERE target_user_id = :userId",
+            "UPDATE moderation_action SET actor_id = NULL WHERE actor_id = :userId",
+            "DELETE c FROM doodle_chunk c JOIN doodle d ON d.id = c.doodle_id WHERE d.author_id = :userId",
+            "DELETE FROM doodle WHERE author_id = :userId",
+            "DELETE FROM users WHERE id = :userId");
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -138,6 +156,20 @@ class JdbcPostStore implements PostStore {
                 .addValue("authorId", authorId)
                 .addValue("newId", newId)
                 .addValue("at", utc(at))) == 1;
+    }
+
+    @Override
+    public List<Long> publishedIds(long pageId, long authorId) {
+        return jdbc.queryForList(PUBLISHED_IDS, new MapSqlParameterSource("pageId", pageId)
+                .addValue("authorId", authorId), Long.class);
+    }
+
+    @Override
+    public void deleteAccount(long userId) {
+        MapSqlParameterSource id = new MapSqlParameterSource("userId", userId);
+        for (String statement : DELETE_ACCOUNT) {
+            jdbc.update(statement, id);
+        }
     }
 
     @Override

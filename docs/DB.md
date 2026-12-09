@@ -183,7 +183,7 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
 ```
 
 - `doodle_chunk`는 doodle을 **저장할 때** 함께 넣습니다(PUBLISHED, REJECTED, HELD 모두). 관리자가 보류·거부를 게시하면 이 행을 그대로 써서 청크에 알립니다. HIDDEN이나 DELETED가 돼도 행은 남기며, 조회할 때 `doodle.status='PUBLISHED'`로 거릅니다.
-- 행은 삭제하지 않습니다(INV-07).
+- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고, 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
 
 ## 3. payload JSON 형식
 

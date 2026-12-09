@@ -129,6 +129,23 @@ public sealed interface PageCommand<R> {
         }
     }
 
+    /**
+     * The user withdraws (D-63): deletes them and all their rows for good, and takes their doodles of the current
+     * page off the canvas. {@code removals} must be exactly their PUBLISHED doodles of {@code pageId}, else
+     * {@code STATE_CONFLICT} (a post or page turn came in between; the caller reads again).
+     */
+    record WithdrawUser(long pageId, long userId, List<Removal> removals) implements PageCommand<Boolean> {
+
+        public WithdrawUser {
+            removals = List.copyOf(removals);
+        }
+
+        @Override
+        public Boolean executeOn(PageCommandHandler handler) {
+            return handler.withdraw(this);
+        }
+    }
+
     /** One doodle to take off the canvas: its cells, and the chunk topics that showed it. */
     record Removal(long doodleId, Footprint footprint, List<Integer> chunks) {
 

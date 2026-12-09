@@ -154,6 +154,12 @@ PR revert. `V1__users.sql`, `V2__spring_session.sql`은 새 테이블만 추가�
   - 관리자(AC-9): `ADMIN_EMAILS` 정확히 일치 **그리고** Google이 그 주소의 주인(`@gmail.com`, 또는 `hd` == 이메일 도메인). 아니면 일반 사용자(`UserAccountService.loginOrRegister(sub, email, authoritative)`)
 - 테스트: `GoogleAccountVerifierTest`, `LoginFlowIT`(학교 밖 계정 로그인, 미검증 거절), `AdminEmailLoginIT`(D-23a의 `OutsideAdminLoginIT` 대체), `UserAccountServiceIT`, `LoginHandlersTest`, `ErrorCodeTest`, 프론트 `App.test.tsx`
 
+## 변경 2 (2026-12-09, D-63): 탈퇴와 동의 화면 정리
+- 현 요청: 동의 화면은 수집 항목·이용 목적(부적절한 낙서 검사와 삭제)·보관 기간만. 탈퇴 버튼 → "탈퇴하시겠어요?" → "예"로 탈퇴하고, DB에서 사용자의 낙서 기록까지 지운다
+- API `DELETE /api/me`(`MeController.withdraw`, 접근 SIGNED_IN, CSRF 필요, 변경 요청 속도 제한 적용) → `WithdrawalService`가 현재 페이지의 게시된 낙서 칸을 읽고 큐 명령 `WithdrawUser`로 지움(목록이 그사이 바뀌면 `STATE_CONFLICT` 후 최대 3번 다시 읽음). 지우는 범위는 D-63
+- 화면: 상단 로그아웃 옆 "탈퇴" 버튼, 확인 창(`role=alertdialog`, "예"/"아니요"), 실패하면 창에 안내
+- 테스트: `WithdrawalIT`(지우는 범위·남기는 범위·현재 페이지 칸과 이벤트, 차단·동의 전 탈퇴, 401·CSRF, 같은 Google 계정 재가입), 프론트 `App.test.tsx`(예·아니요·실패)
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-21 · `7647971` · CRITICAL 0 / INFO 5 · AUTO-FIX 3 · ASK 없음 · PASS
   - AUTO-FIX 1: `application.yml`에 `server:` 블록을 넣으면서 `spring.jackson.time-zone`이 `server.jackson` 아래로 밀려 무시되던 것을 되돌림

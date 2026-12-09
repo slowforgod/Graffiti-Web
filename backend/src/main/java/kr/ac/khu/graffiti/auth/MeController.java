@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import kr.ac.khu.graffiti.config.GraffitiProperties;
+import kr.ac.khu.graffiti.doodle.WithdrawalService;
 import kr.ac.khu.graffiti.user.Role;
 import kr.ac.khu.graffiti.user.User;
 import kr.ac.khu.graffiti.user.UserAccountService;
@@ -13,6 +14,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,14 +26,19 @@ import org.springframework.web.bind.annotation.RestController;
 class MeController {
 
     private final UserAccountService accounts;
+    private final WithdrawalService withdrawals;
+    private final FindByIndexNameSessionRepository<? extends Session> sessions;
     private final Clock clock;
     private final Duration postCooldown;
     private static final MeResponse ANONYMOUS = new Anonymous(false);
 
     private final SecurityContextLogoutHandler logout = new SecurityContextLogoutHandler();
 
-    MeController(UserAccountService accounts, Clock clock, GraffitiProperties props) {
+    MeController(UserAccountService accounts, WithdrawalService withdrawals,
+            FindByIndexNameSessionRepository<? extends Session> sessions, Clock clock, GraffitiProperties props) {
         this.accounts = accounts;
+        this.withdrawals = withdrawals;
+        this.sessions = sessions;
         this.clock = clock;
         this.postCooldown = props.postCooldown();
     }
@@ -51,6 +60,20 @@ class MeController {
     ResponseEntity<Void> logout(@CurrentUser(Access.SIGNED_IN) AuthUser user, HttpServletRequest request,
             HttpServletResponse response) {
         logout.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
+        LogoutMark.set(response);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Withdrawal (D-63): deletes the account and everything of it, then ends this session and the user's other
+     * sessions. Banned and unconsented users may withdraw too.
+     */
+    @DeleteMapping("/api/me")
+    ResponseEntity<Void> withdraw(@CurrentUser(Access.SIGNED_IN) AuthUser user, HttpServletRequest request,
+            HttpServletResponse response) {
+        withdrawals.withdraw(user.id());
+        logout.logout(request, response, SecurityContextHolder.getContext().getAuthentication());
+        sessions.findByPrincipalName(Long.toString(user.id())).keySet().forEach(sessions::deleteById);
         LogoutMark.set(response);
         return ResponseEntity.noContent().build();
     }

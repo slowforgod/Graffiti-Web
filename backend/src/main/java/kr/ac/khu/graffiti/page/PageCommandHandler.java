@@ -204,6 +204,34 @@ class PageCommandHandler {
         return c.removals().stream().map(PageCommand.Removal::doodleId).toList();
     }
 
+    Boolean withdraw(PageCommand.WithdrawUser c) {
+        PageState state = requireCurrent();
+        if (state.id() != c.pageId()) {
+            throw new ApiException(ErrorCode.STATE_CONFLICT);
+        }
+        OccupancyGrid grid = state.grid().copy();
+        List<Integer> clear = new ArrayList<>();
+        tx.execute(s -> {
+            List<Long> expected = c.removals().stream().map(PageCommand.Removal::doodleId).sorted().toList();
+            if (!posts.publishedIds(c.pageId(), c.userId()).stream().sorted().toList().equals(expected)) {
+                throw new ApiException(ErrorCode.STATE_CONFLICT);
+            }
+            posts.deleteAccount(c.userId());
+            for (PageCommand.Removal r : c.removals()) {
+                clear.addAll(grid.apply(r.footprint(), -1).clear());
+            }
+            return null;
+        });
+        // A countdown never stops once started (INV-03), so removing cells only changes the grid.
+        current = state.withGrid(grid);
+        c.removals().forEach(r -> events.publishEvent(new DoodleRemoved(c.pageId(), r.doodleId(), r.chunks())));
+        if (!clear.isEmpty()) {
+            events.publishEvent(new OccupancyChanged(c.pageId(), List.of(), List.copyOf(clear),
+                    grid.occupancyPermille()));
+        }
+        return true;
+    }
+
     PageCommand.Published replace(PageCommand.ReplaceDoodle c) {
         PostStore.NewDoodle doodle = c.doodle();
         PageState state = requireCurrent(doodle.pageId());
