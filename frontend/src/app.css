@@ -189,7 +189,8 @@ body {
 
 /* The consent dialog (01) over everything, with the canvas dimmed behind it: until it is answered
    the drawing tools stay off, so it must never be hidden under the fixed canvas. */
-.consent-screen {
+.consent-screen,
+.withdraw-confirm {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -205,7 +206,8 @@ body {
   box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
 }
 
-.consent-screen h2 {
+.consent-screen h2,
+.withdraw-confirm h2 {
   margin-top: 0;
   font-size: 18px;
 }

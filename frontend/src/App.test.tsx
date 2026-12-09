@@ -84,7 +84,9 @@ describe('App', () => {
     render(<App />);
 
     const dialog = await screen.findByRole('dialog', { name: '개인정보 수집·이용 동의' });
-    expect(dialog).toHaveTextContent('부적절한 낙서 판별 모델 개선');
+    expect(dialog).toHaveTextContent('부적절한 낙서 검사와 삭제');
+    expect(dialog).toHaveTextContent('탈퇴할 때까지');
+    expect(dialog).not.toHaveTextContent('모델');
     await userEvent.click(screen.getByRole('button', { name: '동의하고 시작하기' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -115,6 +117,40 @@ describe('App', () => {
 
     expect(await screen.findByRole('link', { name: '구글 계정으로 로그인' })).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', expect.objectContaining({ method: 'POST' }));
+  });
+
+  it('withdraws after "예" and returns to the signed-out bar', async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ ...signedIn, consentRequired: false }))
+      .mockResolvedValueOnce(reply(undefined, 204))
+      .mockResolvedValueOnce(reply({ authenticated: false }));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴' }));
+    expect(screen.getByRole('alertdialog', { name: '탈퇴하시겠어요?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '예' }));
+
+    expect(await screen.findByRole('link', { name: '구글 계정으로 로그인' })).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith('/api/me', expect.objectContaining({ method: 'DELETE' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the account when "아니요" is chosen, and says so when withdrawing fails', async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply({ ...signedIn, consentRequired: false }))
+      .mockResolvedValueOnce(reply({ error: { code: 'INTERNAL', message: '오류' } }, 500));
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴' }));
+    await userEvent.click(screen.getByRole('button', { name: '아니요' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('button', { name: '탈퇴' }));
+    await userEvent.click(screen.getByRole('button', { name: '예' }));
+
+    expect(await screen.findByText('탈퇴하지 못했어요. 다시 시도해 주세요.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
   });
 
   it('explains a non-school login and clears the query', async () => {

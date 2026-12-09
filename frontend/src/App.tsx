@@ -7,7 +7,7 @@ import CanvasScreen from './canvas/CanvasScreen';
 import ConsentScreen from './auth/ConsentScreen';
 import LoginErrorBanner from './auth/LoginErrorBanner';
 import type { Me } from './auth/me';
-import { consent, fetchMe, logout } from './auth/me';
+import { consent, fetchMe, logout, withdraw } from './auth/me';
 
 const LOGIN_ERROR_PARAM = 'loginError';
 
@@ -61,6 +61,12 @@ export default function App() {
     }
   }, [refresh]);
 
+  // A failed withdrawal throws, so the dialog can say so; on success the bar turns back into the login link.
+  const leave = useCallback(async () => {
+    await withdraw();
+    await refresh();
+  }, [refresh]);
+
   const agree = useCallback(async () => {
     setMe(await consent());
   }, []);
@@ -81,7 +87,7 @@ export default function App() {
         <div className="header-slot" ref={setHeaderSlot} />
         <div className="header-right">
           <AdminMenu me={me} />
-          <AuthBar me={me} onLogout={() => void signOut()} />
+          <AuthBar me={me} onLogout={() => void signOut()} onWithdraw={leave} />
         </div>
       </header>
       <LoginErrorBanner code={loginError} onClose={() => setLoginError(null)} />

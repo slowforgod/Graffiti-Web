@@ -26,3 +26,8 @@ export function consent(): Promise<Me> {
 export function logout(): Promise<void> {
   return apiFetch<void>('/api/auth/logout', { method: 'POST' });
 }
+
+// Withdrawal (D-63): deletes the account and everything of it, and ends the session.
+export function withdraw(): Promise<void> {
+  return apiFetch<void>('/api/me', { method: 'DELETE' });
+}
