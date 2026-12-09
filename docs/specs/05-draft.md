@@ -276,6 +276,10 @@ PR revert. DB 변경 없음. 프론트는 04의 보기 전용 화면으로 돌�
 - [x] C7-4: payload `a`는 가운데·오른쪽만 보내고 서버는 그 둘만 받아 저장, 축소해도 유지 (`publish.test`, `DoodleValidatorTest`, `TextShrinkerTest`, `PublishIT`)
 - [x] C7-5: PNG 저장도 정렬대로 (`png.test`), 툴바 버튼 (`Toolbar.test`)
 
+## 변경 8 (2026-12-10, 현 요청)
+- 텍스트 초안의 점선 상자는 줄바꿈 너비(입력 상자)가 아니라 글자 상자(`x`, `w`, `h`)만큼만 그린다(`.text-draft-frame`). 그래서 상자가 글자 수에 맞게 자라고 이동·✓·✗ 버튼이 상자 모서리에 붙어 있다. 입력 상자(textarea)는 테두리 없이 줄바꿈 너비 그대로
+- [x] C8-1: 점선 상자 크기는 글자 상자, 입력 상자는 줄바꿈 너비 (`TextDraftEditor.test`)
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-22 자체 리뷰 (전체 diff)
   - 04에서 숨어 있던 문제: Tomcat WebSocket 텍스트 버퍼 기본값 8KB가 실제 수신 한도였다(D-27의 64KB보다 작음, 8KB 넘는 프레임은 1009로 연결 종료). `WebSocketConfig`가 컨테이너 버퍼를 `inbound-message-max-bytes`로 맞춤. 서블릿 컨테이너가 없는 테스트 컨텍스트에선 건너뜀
