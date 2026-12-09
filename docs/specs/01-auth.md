@@ -160,6 +160,12 @@ PR revert. `V1__users.sql`, `V2__spring_session.sql`은 새 테이블만 추가�
 - 화면: 상단 로그아웃 옆 "탈퇴" 버튼, 확인 창(`role=alertdialog`, "예"/"아니요"), 실패하면 창에 안내
 - 테스트: `WithdrawalIT`(지우는 범위·남기는 범위·현재 페이지 칸과 이벤트, 차단·동의 전 탈퇴, 401·CSRF, 같은 Google 계정 재가입), 프론트 `App.test.tsx`(예·아니요·실패)
 
+## 변경 3 (2026-12-09, D-65): 탈퇴 후 차단 유지, 접속 IP 가리기, 처리방침
+- 차단된 사람이 탈퇴하면 `banned_account`(V9)에 `sub` 해시·차단 시각·사유만 남기고, 같은 Google 계정의 새 가입을 처음부터 차단(`BannedAccounts`, `User.carryBan`)
+- nginx 접속 로그는 IP 앞부분만(`map $remote_addr $remote_net`), web 컨테이너 로그 10 MB × 3
+- `frontend/public/privacy.html` 처리방침(처리 위탁·국외 이전 포함), 동의 화면 보관 기간에 차단 해시를 덧붙이고 처리방침 링크
+- 테스트: `WithdrawalIT.aBannedGoogleAccountComesBackBanned`, 프론트 `App.test.tsx`(동의 화면 문구·링크)
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-21 · `7647971` · CRITICAL 0 / INFO 5 · AUTO-FIX 3 · ASK 없음 · PASS
   - AUTO-FIX 1: `application.yml`에 `server:` 블록을 넣으면서 `spring.jackson.time-zone`이 `server.jackson` 아래로 밀려 무시되던 것을 되돌림

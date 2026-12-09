@@ -128,6 +128,15 @@ CREATE TABLE doodle_chunk (
 
 -- 좋아요 (14, D-49). 한 사람당 doodle 하나에 1행. 취소하면 행을 지운다(doodle 행은 그대로, INV-07).
 -- 좋아요 수는 COUNT(*)로 센다(따로 저장하지 않아 어긋날 일이 없음). 누가 눌렀는지는 공개하지 않는다(SEC-13)
+-- D-65. 차단된 사람이 탈퇴하면 남는 유일한 행. 같은 Google 계정이 다시 가입하면 이 행을 보고 처음부터 차단한다.
+-- 이메일·닉네임·낙서는 없음. 키는 Google sub의 SHA-256(소문자 16진수, MySQL SHA2(google_sub, 256)과 같음).
+CREATE TABLE banned_account (
+  sub_hash    CHAR(64)     NOT NULL,
+  banned_at   DATETIME(3)  NOT NULL,
+  ban_reason  VARCHAR(500) NULL,
+  PRIMARY KEY (sub_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE doodle_like (
   doodle_id   BIGINT      NOT NULL,
   user_id     BIGINT      NOT NULL,
@@ -183,7 +192,7 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
 ```
 
 - `doodle_chunk`는 doodle을 **저장할 때** 함께 넣습니다(PUBLISHED, REJECTED, HELD 모두). 관리자가 보류·거부를 게시하면 이 행을 그대로 써서 청크에 알립니다. HIDDEN이나 DELETED가 돼도 행은 남기며, 조회할 때 `doodle.status='PUBLISHED'`로 거릅니다.
-- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고, 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
+- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고(차단된 사람이면 그 전에 `banned_account`에 `SHA2(google_sub, 256)`·차단 시각·사유를 남김, D-65), 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
 
 ## 3. payload JSON 형식
 

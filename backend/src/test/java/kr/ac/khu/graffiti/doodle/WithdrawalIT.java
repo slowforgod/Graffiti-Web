@@ -174,6 +174,29 @@ class WithdrawalIT extends WebIntegrationTest {
         assertThat(again.hasConsented()).isFalse();
     }
 
+    // D-65: a ban outlives the withdrawal as a hash of the Google subject, and nothing else.
+    @Test
+    void aBannedGoogleAccountComesBackBanned() throws Exception {
+        String sub = "sub-" + UUID.randomUUID();
+        User banned = accounts.loginOrRegister(sub, "b-" + UUID.randomUUID() + "@gmail.com", true);
+        jdbc.update("UPDATE users SET banned_at = ?, ban_reason = '도배' WHERE id = ?", now(), banned.getId());
+
+        mvc.perform(withCsrf(delete("/api/me")).with(authentication(session(banned))))
+                .andExpect(status().isNoContent());
+        mvc.perform(withCsrf(delete("/api/me")).with(authentication(session(author))))
+                .andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForList("SELECT * FROM banned_account WHERE sub_hash = SHA2(?, 256)", sub))
+                .singleElement().satisfies(row -> assertThat(row).containsOnlyKeys("sub_hash", "banned_at",
+                        "ban_reason").containsEntry("ban_reason", "도배"));
+        assertThat(count("SELECT COUNT(*) FROM banned_account WHERE sub_hash = SHA2(?, 256)", author.getGoogleSub()))
+                .isZero();
+        User again = accounts.loginOrRegister(sub, "b2-" + UUID.randomUUID() + "@gmail.com", true);
+        assertThat(again.isBanned()).isTrue();
+        assertThat(count("SELECT COUNT(*) FROM users WHERE id = ? AND banned_at IS NOT NULL", again.getId()))
+                .isEqualTo(1);
+    }
+
     // --- helpers ---
 
     private long publish(User user, String body) throws Exception {

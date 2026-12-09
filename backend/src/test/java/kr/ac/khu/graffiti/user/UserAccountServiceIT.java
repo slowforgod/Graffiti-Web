@@ -39,6 +39,9 @@ class UserAccountServiceIT extends IntegrationTest {
     private UserRepository users;
 
     @Autowired
+    private BannedAccounts bans;
+
+    @Autowired
     private TransactionTemplate tx;
 
     @Autowired
@@ -167,7 +170,7 @@ class UserAccountServiceIT extends IntegrationTest {
         GraffitiProperties.Auth auth = props.auth();
         when(props.auth()).thenReturn(new GraffitiProperties.Auth(
                 auth.adminEmails(), auth.sessionTimeout(), maxAttempts));
-        return new UserAccountService(users, generator, tx, clock, props);
+        return new UserAccountService(users, generator, tx, clock, bans, props);
     }
 
     private static GraffitiProperties adminEmails(List<String> emails) {

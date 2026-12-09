@@ -24,11 +24,13 @@ public class UserAccountService {
     private final NicknameGenerator nicknames;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final BannedAccounts bans;
     private final Set<String> adminEmails;
     private final int maxAttempts;
 
     public UserAccountService(UserRepository users, NicknameGenerator nicknames, TransactionTemplate tx,
-            Clock clock, GraffitiProperties props) {
+            Clock clock, BannedAccounts bans, GraffitiProperties props) {
+        this.bans = bans;
         this.users = users;
         this.nicknames = nicknames;
         this.tx = tx;
@@ -78,6 +80,7 @@ public class UserAccountService {
     private User register(String googleSub, String email, Role role) {
         User user = new User(googleSub, email, nicknames.nickname(), nicknames.cursorColor(), role,
                 clock.instant().truncatedTo(ChronoUnit.MILLIS));
+        bans.find(googleSub).ifPresent(b -> user.carryBan(b.at(), b.reason()));
         User saved = users.saveAndFlush(user);
         log.info("User {} registered", saved.getId());
         return saved;
