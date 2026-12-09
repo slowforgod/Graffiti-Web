@@ -159,7 +159,7 @@ class ExternalChecksIT extends WebIntegrationTest {
 
     // A new author each time, so the cooldown never refuses.
     private ResultActions publish(String body) throws Exception {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "x-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "x-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return mvc.perform(post("/api/pages/{p}/doodles", page.id())
                 .cookie(new Cookie("XSRF-TOKEN", CSRF_TOKEN)).header("X-XSRF-TOKEN", CSRF_TOKEN)

@@ -372,7 +372,7 @@ class AdminReviewIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "a-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "a-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return user;
     }

@@ -26,8 +26,8 @@ public class LoginFailureHandler implements AuthenticationFailureHandler {
             session.invalidate();
         }
         String reason = exception instanceof OAuth2AuthenticationException oauth
-                && KhuOidcUserService.DOMAIN_NOT_ALLOWED.equals(oauth.getError().getErrorCode())
-                        ? ErrorCode.DOMAIN_NOT_ALLOWED.name()
+                && KhuOidcUserService.EMAIL_NOT_VERIFIED.equals(oauth.getError().getErrorCode())
+                        ? ErrorCode.EMAIL_NOT_VERIFIED.name()
                         : LOGIN_FAILED;
         // The exception message can contain provider details; log the reason code only.
         log.info("Login rejected: {}", reason);

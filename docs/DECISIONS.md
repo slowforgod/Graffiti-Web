@@ -193,9 +193,9 @@
 
 ## 6. 인증과 사용자
 
-### D-21 Google 로그인 — ACCEPTED (D-21a 대체)
-- khu.ac.kr은 Google Workspace(MX 레코드 확인)라서 **학교 Google 계정 OAuth**
-- 서버에서 `hd == "khu.ac.kr"` **그리고** `email_verified == true` **그리고** 이메일이 `@khu.ac.kr`로 끝나는지 세 가지 모두 검사
+### D-21 Google 로그인 — ACCEPTED (D-21a 대체, 학교 계정 제한은 D-61로 SUPERSEDED)
+- ~~khu.ac.kr은 Google Workspace(MX 레코드 확인)라서 **학교 Google 계정 OAuth**~~ → 모든 Google 계정(D-61)
+- ~~서버에서 `hd == "khu.ac.kr"` **그리고** `email_verified == true` **그리고** 이메일이 `@khu.ac.kr`로 끝나는지 세 가지 모두 검사~~ → `email_verified == true`만(D-61)
 - 비로그인 상태에서도 열람 가능. **펜을 처음 잡을 때** 로그인
 - Spring Session JDBC로 세션을 MySQL에 저장, 30일 유지
 - 첫 로그인 시 **개인정보 수집·이용 동의** 화면
@@ -210,7 +210,7 @@
 - 환경변수 `ADMIN_EMAILS`로 지정 (관리자 지정 화면이나 API 없음)
 - 기능: ① 모든 doodle 삭제(종료된 페이지 포함) ② 거부(`REJECTED`), 보류(`HELD`, D-42), 미검사(`UNCHECKED`) 내역 확인, 복구·게시 ③ 사용자 차단(현재 페이지 낙서 일괄 숨김 선택 가능) ④ AI 적발 횟수 순 사용자 목록
 - 모든 관리자 조치는 `moderation_action`에 기록
-- **D-23a** (2026-10-29, 현): `ADMIN_EMAILS`에 있는 이메일은 `@khu.ac.kr`이 아니어도 로그인 허용(운영자 개인 계정). 이메일 정확히 일치 + `email_verified == true`만 확인. 다른 학교 밖 계정은 그대로 거절
+- ~~**D-23a** (2026-10-29, 현): `ADMIN_EMAILS`에 있는 이메일은 `@khu.ac.kr`이 아니어도 로그인 허용(운영자 개인 계정). 이메일 정확히 일치 + `email_verified == true`만 확인. 다른 학교 밖 계정은 그대로 거절~~ — SUPERSEDED by D-61 (이제 누구나 로그인, 관리자는 Google이 주인인 주소만)
 
 ---
 
@@ -396,3 +396,12 @@
 - **그리기**: 캔버스(Konva `align`, 다시 줄바꿈하지 않음)·입력 상자(CSS `text-align`, 상자를 줄바꿈 너비만큼 그 방향으로 둠)·PNG 저장(`textAlign`) 모두 같은 규칙. 줄 끝 공백은 보내는 글에서 잘라 정렬이 입력 상자와 같게 한다
 - **이유**: 현 요청(2026-12-09, "왼쪽에 몰지 가운데에 배치할지 오른쪽에 몰지")
 - **명세**: `specs/05-draft.md` 변경 7
+
+### D-61 모든 Google 계정으로 로그인 — ACCEPTED (현, 2026-12-09, D-21의 학교 계정 제한과 D-23a를 바꿈)
+- **결정**: `@khu.ac.kr`뿐 아니라 모든 Google 계정이 로그인할 수 있다. 서버는 Google이 검증한 ID 토큰(서명, 발급자, 대상, 만료, nonce)에서 `email_verified == true`이고 이메일이 있는지만 본다(`GoogleAccountVerifier`). 로그인 요청에 `hd` 힌트를 보내지 않는다. 로그인 버튼 문구는 "구글 계정으로 로그인"
+- **거절**: `email_verified`가 `true`가 아니거나 이메일이 없으면 계정을 만들지 않고 세션을 무효화한 뒤 `/?loginError=EMAIL_NOT_VERIFIED`("이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요."). 에러 코드 `DOMAIN_NOT_ALLOWED`는 없앤다
+- **관리자**: 여전히 `ADMIN_EMAILS`와 이메일이 정확히 일치해야 하고(D-23), 그 이메일의 주인이 Google이어야 한다. 곧 `@gmail.com` 주소이거나, `hd`가 이메일 도메인과 같은 Google Workspace 주소(예: `hd == "khu.ac.kr"`인 `@khu.ac.kr`). 그 밖의 주소(네이버 메일 등으로 만든 Google 계정)는 `email_verified`가 Google이 한때 메일함을 확인했다는 뜻일 뿐 지금 주인이 같다는 보장이 없다(Google ID 토큰 안내). 그런 계정은 목록에 있어도 일반 사용자로 로그인하고, 관리자였다면 다음 로그인에서 일반 사용자로 바뀐다
+- **계정 식별**: 계정은 여전히 Google `sub`로 찾는다(이메일이 바뀌어도 같은 계정). 이메일은 관리자 확인과 관리자 화면 표시(D-22)에만 쓴다
+- **이유**: 현 요청(2026-12-09, "@khu.ac.kr뿐만 아니라 구글 계정이면 다 되도록"). 학교 밖 사람도 낙서할 수 있게 함
+- **영향**: 학교 계정이라는 신원 보장이 사라지므로 부적절한 낙서 대응은 모더레이션(07, 07b)과 관리자 차단(D-23 ③)에 더 기대게 된다. 한 사람이 Google 계정을 여러 개 만들어 쿨다운(D-12)과 차단을 우회하기 쉬워진다. 동의서의 수집 항목(이메일)은 그대로다
+- **문서**: `SECURITY.md` SEC-04, `API.md` §0·§1, `ARCHITECTURE.md` §4.4a·§6, `specs/01-auth.md` 변경 1

@@ -84,7 +84,7 @@ cd Graffiti-Web
 | 키 | 값 |
 |---|---|
 | `DB_URL` | 백엔드의 DB 주소. 비우면 `application.yml`의 기본값 |
-| `ADMIN_EMAILS` | 관리자 이메일, 쉼표로 구분 (D-23). 여기 적은 이메일은 학교 계정이 아니어도 로그인됨 (D-23a) |
+| `ADMIN_EMAILS` | 관리자 이메일, 쉼표로 구분 (D-23). `@gmail.com`이거나 Google Workspace 주소여야 관리자가 됨 (D-61) |
 | `POST_COOLDOWN` | 게시 후 다음 게시까지 기다리는 시간. 기본 `0s`(바로 다시 게시), 사용자가 늘면 `30m` (D-12) |
 | `OPENAI_API_KEY`, `CHATKHU_API_KEY` | 모더레이션 제공자 키 (07) |
 | `ML_MODE` | 그림의 ML 검사(손글씨 OCR 포함) 모드. 기본 `ENFORCE`, 오탐이 많으면 `SHADOW`(기록만) 또는 `OFF` (D-46) |
@@ -113,7 +113,7 @@ npm ci        # 처음 한 번, 또는 package-lock.json이 바뀐 뒤
 npm run dev
 ```
 
-Chrome에서 <http://localhost:5173>을 열고 @khu.ac.kr Google 계정으로 로그인합니다.
+Chrome에서 <http://localhost:5173>을 열고 아무 Google 계정으로 로그인합니다(D-61).
 
 끌 때는 각 터미널에서 `Ctrl+C`를 누르고, DB는 `docker compose stop mysql`로 멈춥니다.
 

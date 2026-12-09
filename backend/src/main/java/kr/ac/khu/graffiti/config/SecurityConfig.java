@@ -42,13 +42,13 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, KhuOidcUserService oidcUserService,
-            ClientRegistrationRepository registrations, GraffitiProperties props, ObjectMapper json)
+            ClientRegistrationRepository registrations, ObjectMapper json)
             throws Exception {
         CookieCsrfTokenRepository csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrfTokens.setCookieCustomizer(c -> c.secure(true).sameSite("Lax").path("/"));
 
         OAuth2AuthorizationRequestResolver authorizationRequests = new AfterLogout(
-                authorizationRequests(registrations, props, false), authorizationRequests(registrations, props, true));
+                authorizationRequests(registrations, false), authorizationRequests(registrations, true));
 
         http
                 .authorizeHttpRequests(a -> a
@@ -84,16 +84,14 @@ class SecurityConfig {
     }
 
     private static DefaultOAuth2AuthorizationRequestResolver authorizationRequests(
-            ClientRegistrationRepository registrations, GraffitiProperties props, boolean chooseAccount) {
+            ClientRegistrationRepository registrations, boolean chooseAccount) {
         DefaultOAuth2AuthorizationRequestResolver resolver =
                 new DefaultOAuth2AuthorizationRequestResolver(registrations, AUTHORIZATION_BASE_URI);
-        // Hint Google to show school accounts only; the server still verifies (SEC-04).
-        resolver.setAuthorizationRequestCustomizer(c -> c.additionalParameters(p -> {
-            p.put("hd", props.auth().allowedDomain());
-            if (chooseAccount) {
-                p.put("prompt", "select_account");
-            }
-        }));
+        // Any Google account may log in (D-61), so no hd hint; the server still checks the token (SEC-04).
+        if (chooseAccount) {
+            resolver.setAuthorizationRequestCustomizer(
+                    c -> c.additionalParameters(p -> p.put("prompt", "select_account")));
+        }
         return resolver;
     }
 

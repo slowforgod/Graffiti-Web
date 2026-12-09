@@ -113,7 +113,7 @@ class MyDoodlesIT extends WebIntegrationTest {
     void theListNeedsALoginAndTheCurrentPage() throws Exception {
         mvc.perform(get("/api/me/doodles").param("pageId", Long.toString(page.id())))
                 .andExpect(status().isUnauthorized());
-        User fresh = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr");
+        User fresh = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "n-" + UUID.randomUUID() + "@khu.ac.kr", true);
         mvc.perform(get("/api/me/doodles").param("pageId", Long.toString(page.id()))
                 .with(authentication(session(fresh))))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.error.code").value("CONSENT_REQUIRED"));
@@ -312,7 +312,7 @@ class MyDoodlesIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "m-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "m-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return user;
     }

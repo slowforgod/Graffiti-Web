@@ -321,7 +321,7 @@ class EditDoodleIT extends WebIntegrationTest {
     }
 
     private User newUser() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "e-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "e-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return user;
     }

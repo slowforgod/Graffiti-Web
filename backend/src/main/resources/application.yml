@@ -150,7 +150,6 @@ graffiti:
       max-in-flight: 4
       render-max-side: 1024
   auth:
-    allowed-domain: khu.ac.kr
     admin-emails: ${ADMIN_EMAILS:}
     session-timeout: 30d
     nickname-max-attempts: 10

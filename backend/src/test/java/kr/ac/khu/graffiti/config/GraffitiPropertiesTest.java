@@ -87,7 +87,6 @@ class GraffitiPropertiesTest {
             assertThat(p.moderation().ml().maxInFlight()).isEqualTo(4);
             assertThat(p.moderation().ml().renderMaxSide()).isEqualTo(1024);
 
-            assertThat(p.auth().allowedDomain()).isEqualTo("khu.ac.kr");
             assertThat(p.auth().sessionTimeout()).isEqualTo(Duration.ofDays(30));
             assertThat(p.auth().nicknameMaxAttempts()).isEqualTo(10);
 

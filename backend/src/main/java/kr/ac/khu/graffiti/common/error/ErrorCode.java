@@ -9,7 +9,7 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없어요."),
     BANNED(HttpStatus.FORBIDDEN, "이용이 제한된 계정이에요."),
     CSRF_INVALID(HttpStatus.FORBIDDEN, "요청이 만료됐어요. 페이지를 새로고침해 주세요."),
-    DOMAIN_NOT_ALLOWED(HttpStatus.FORBIDDEN, "경희대학교 계정으로만 로그인할 수 있어요."),
+    EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "찾을 수 없어요."),
     PAGE_ENDED(HttpStatus.CONFLICT, "이 페이지는 이미 넘어갔어요."),
     STATE_CONFLICT(HttpStatus.CONFLICT, "이미 다른 처리가 끝났어요. 목록을 새로고침해 주세요."),

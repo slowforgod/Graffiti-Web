@@ -22,7 +22,7 @@
 - **SEC-01**: 문자열로 SQL 조립(`"... IN (" + ids + ")"`), `@Query(nativeQuery)`에 문자열 연결
 - **SEC-02**: 요청 본문의 `userId`/`authorId` 사용, 서버 재검증 누락(범위, 팔레트, 굵기, 크기, 글자 수, 2MB), 클라이언트가 보낸 그림 bbox를 그대로 사용, 알 수 없는 필드 허용
 - **SEC-03**: CSRF 비활성화(`csrf().disable()`), `allowedOrigins("*")`, 쿠키 속성 누락
-- **SEC-04**: 도메인 검증 세 조건 중 일부만 검사, `endsWith("khu.ac.kr")`처럼 `@` 없는 비교
+- **SEC-04**: `email_verified`를 `Boolean.TRUE`로 비교하지 않음(문자열 허용), 관리자 판정에서 Google이 주소의 주인인지(`@gmail.com` 또는 `hd` == 이메일 도메인) 확인 누락, `endsWith("gmail.com")`처럼 `@` 없는 비교 (D-61)
 - **SEC-05 LLM 출력 신뢰**: ChatKHU/OpenAI 응답을 타입·스키마 검사 없이 사용, 사용자 텍스트를 구분자 없이 프롬프트에 삽입, 응답 텍스트를 길이 제한 없이 DB 저장
 - **SEC-07**: `/api/admin/**` 권한 누락, 남의 doodle 삭제 가능, STOMP `ChannelInterceptor`에서 SEND/SUBSCRIBE 검사 누락
 - **SEC-08/09**: 새 엔드포인트나 메시지 타입에 속도 제한 누락, 목록 크기 상한 없음

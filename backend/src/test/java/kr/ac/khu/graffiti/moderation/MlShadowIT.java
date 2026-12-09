@@ -171,7 +171,7 @@ class MlShadowIT extends WebIntegrationTest {
 
     // A new author each time, so the cooldown never refuses a post.
     private long publish(String body) throws Exception {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "m-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "m-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         String response = mvc.perform(post("/api/pages/{p}/doodles", page.id())
                         .cookie(new Cookie("XSRF-TOKEN", CSRF_TOKEN)).header("X-XSRF-TOKEN", CSRF_TOKEN)

@@ -449,7 +449,7 @@ class PublishIT extends WebIntegrationTest {
         mvc.perform(withCsrf(post("/api/pages/{p}/doodles", page.id())).contentType(MediaType.APPLICATION_JSON)
                 .content(DRAWING)).andExpect(status().isUnauthorized());
 
-        User unconsented = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "p-" + UUID.randomUUID() + "@khu.ac.kr");
+        User unconsented = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "p-" + UUID.randomUUID() + "@khu.ac.kr", true);
         publish(unconsented, DRAWING).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("CONSENT_REQUIRED"));
 
@@ -516,7 +516,7 @@ class PublishIT extends WebIntegrationTest {
     }
 
     private User newAuthor() {
-        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "w-" + UUID.randomUUID() + "@khu.ac.kr");
+        User user = accounts.loginOrRegister("sub-" + UUID.randomUUID(), "w-" + UUID.randomUUID() + "@khu.ac.kr", true);
         accounts.consent(user.getId());
         return user;
     }

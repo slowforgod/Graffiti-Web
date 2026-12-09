@@ -1,7 +1,6 @@
 package kr.ac.khu.graffiti.auth;
 
 import java.util.List;
-import kr.ac.khu.graffiti.config.GraffitiProperties;
 import kr.ac.khu.graffiti.user.User;
 import kr.ac.khu.graffiti.user.UserAccountService;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -20,13 +19,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class KhuOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
-    static final String DOMAIN_NOT_ALLOWED = "domain_not_allowed";
+    static final String EMAIL_NOT_VERIFIED = "email_not_verified";
 
-    private final KhuDomainVerifier verifier;
+    private final GoogleAccountVerifier verifier = new GoogleAccountVerifier();
     private final UserAccountService accounts;
 
-    public KhuOidcUserService(GraffitiProperties props, UserAccountService accounts) {
-        this.verifier = new KhuDomainVerifier(props.auth().allowedDomain(), props.auth().adminEmails());
+    public KhuOidcUserService(UserAccountService accounts) {
         this.accounts = accounts;
     }
 
@@ -34,9 +32,10 @@ public class KhuOidcUserService implements OAuth2UserService<OidcUserRequest, Oi
     public OidcUser loadUser(OidcUserRequest request) {
         OidcIdToken idToken = request.getIdToken();
         if (!verifier.isAllowed(idToken.getClaims())) {
-            throw new OAuth2AuthenticationException(new OAuth2Error(DOMAIN_NOT_ALLOWED));
+            throw new OAuth2AuthenticationException(new OAuth2Error(EMAIL_NOT_VERIFIED));
         }
-        User user = accounts.loginOrRegister(idToken.getSubject(), idToken.getEmail());
+        User user = accounts.loginOrRegister(idToken.getSubject(), idToken.getEmail(),
+                verifier.isGoogleAuthoritative(idToken.getClaims()));
         return new RegisteredOidcUser(
                 List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())), idToken, user.getId());
     }

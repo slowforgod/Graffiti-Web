@@ -146,6 +146,14 @@ PR revert. `V1__users.sql`, `V2__spring_session.sql`은 새 테이블만 추가�
 
 ---
 
+## 변경 1 (2026-12-09, D-61): 모든 Google 계정으로 로그인
+- 현 요청: `@khu.ac.kr`뿐 아니라 모든 Google 계정이 로그인한다. 로그인 버튼 문구는 "구글 계정으로 로그인"
+- 위 §3·§4·§6·§7의 SEC-04 세 조건(`hd`, `email_verified`, `@khu.ac.kr` 접미사)과 AC-1·AC-3·AC-14의 `DOMAIN_NOT_ALLOWED`는 이 변경으로 바뀐다(원문은 기록으로 남김)
+  - `KhuDomainVerifier` → `GoogleAccountVerifier`: `email_verified == true`이고 이메일이 있으면 허용. 실패 시 `/?loginError=EMAIL_NOT_VERIFIED`, 안내 "이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요."
+  - 로그인 요청의 `hd` 힌트와 설정 `graffiti.auth.allowed-domain`을 없앤다
+  - 관리자(AC-9): `ADMIN_EMAILS` 정확히 일치 **그리고** Google이 그 주소의 주인(`@gmail.com`, 또는 `hd` == 이메일 도메인). 아니면 일반 사용자(`UserAccountService.loginOrRegister(sub, email, authoritative)`)
+- 테스트: `GoogleAccountVerifierTest`, `LoginFlowIT`(학교 밖 계정 로그인, 미검증 거절), `AdminEmailLoginIT`(D-23a의 `OutsideAdminLoginIT` 대체), `UserAccountServiceIT`, `LoginHandlersTest`, `ErrorCodeTest`, 프론트 `App.test.tsx`
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-21 · `7647971` · CRITICAL 0 / INFO 5 · AUTO-FIX 3 · ASK 없음 · PASS
   - AUTO-FIX 1: `application.yml`에 `server:` 블록을 넣으면서 `spring.jackson.time-zone`이 `server.jackson` 아래로 밀려 무시되던 것을 되돌림
