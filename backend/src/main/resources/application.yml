@@ -73,8 +73,8 @@ graffiti:
     max-lifetime: 7d
     countdown-warning: 5m   # T-5 minutes warning, computed by the client (D-16)
   doodle:
-    max-bbox: 512           # largest text box; its lines wrap at this width (D-59)
-    max-drawing-bbox: 512   # largest drawing, the pen's dashed square (D-48)
+    max-bbox: 1024          # largest text box; its lines wrap at this width (D-59, D-62)
+    max-drawing-bbox: 1024  # largest drawing, the pen's dashed square (D-48, D-62)
     max-payload-bytes: 2097152
     # D-07 order: black, white, red, orange, yellow, green, sky, blue, purple, pink, brown, gray
     palette:
@@ -97,7 +97,7 @@ graffiti:
       default-width: 4
     # D-59: any whole text size in this range, typed in the toolbar. No letter limit: the box limit bounds a text.
     font-size-min: 10
-    font-size-max: 512
+    font-size-max: 1024
     default-font-size: 24
     draft-idle-timeout: 10m
     # Font ids of text doodles (specs/13-text-fonts.md); the client maps each to its files and picker image.

@@ -416,7 +416,7 @@ class PublishIT extends WebIntegrationTest {
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"   \", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 72, \"h\": 24}}", "text"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"a\\u0007\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "text"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": 5, \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "body"),
-                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 513, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "size"),
+                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 1025, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "size"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 61, \"h\": 24}}", "bbox"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0, \"f\": \"papyrus\"}, \"bbox\": {\"w\": 48, \"h\": 24}}", "f"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0, \"a\": \"left\"}, \"bbox\": {\"w\": 48, \"h\": 24}}", "a"),
