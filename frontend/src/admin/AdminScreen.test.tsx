@@ -224,25 +224,27 @@ describe('AdminScreen feedback (D-66)', () => {
           items: [
             {
               id: '2',
-              question: 'why-no-doodle',
-              choices: ['too-many-eyes', 'other'],
-              other: '부끄러워요',
               signedIn: false,
               createdAt: '2026-12-09T00:00:00Z',
+              answers: [
+                { question: 'why-no-doodle', choices: ['too-many-eyes', 'other'], other: '부끄러워요' },
+                { question: 'what-would-help', choices: ['balance-game'], other: null },
+              ],
             },
             {
               id: '1',
-              question: 'why-no-doodle',
-              choices: ['no-need'],
-              other: null,
               signedIn: true,
               createdAt: '2026-12-08T00:00:00Z',
+              answers: [{ question: 'why-no-doodle', choices: ['no-need'], other: null }],
             },
           ],
           page: 0,
           size: 100,
           total: 2,
-          counts: { 'why-no-doodle': { 'no-need': 1, 'too-many-eyes': 1, other: 1 } },
+          counts: {
+            'why-no-doodle': { 'no-need': 1, 'too-many-eyes': 1, other: 1 },
+            'what-would-help': { 'balance-game': 1 },
+          },
         }),
       '/api/pages/current': () => reply({ config: TEST_CONFIG }),
     });
@@ -253,13 +255,19 @@ describe('AdminScreen feedback (D-66)', () => {
     await act(async () => screen.getByRole('button', { name: '의견' }).click());
     const list = await screen.findByRole('list', { name: '의견 목록' });
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
-    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent(
-      '(비로그인) 익명이라도 너무 많은 사람들이 봐서 부담스러움, 다른 의견부끄러워요',
+    const [first, second] = within(list).getAllByRole('listitem');
+    expect(first).toHaveTextContent('(비로그인)');
+    expect(first).toHaveTextContent(
+      '낙서를 안 하게 되는 이유가 있다면? → 익명이라도 많은 사람들이 보는 게 부담스러움, 다른 의견부끄러워요',
     );
-    expect(within(list).getAllByRole('listitem')[1]).toHaveTextContent('(로그인) 딱히 낙서를 할 필요를 못 느낌');
+    expect(first).toHaveTextContent('무엇이 있으면 낙서해 볼 것 같나요? → 밸런스게임');
+    expect(second).toHaveTextContent('(로그인) 낙서를 안 하게 되는 이유가 있다면? → 딱히 낙서를 할 필요를 못 느낌');
     const summary = screen.getByRole('region', { name: '낙서를 안 하게 되는 이유가 있다면? 집계' });
     expect(summary).toHaveTextContent('딱히 낙서를 할 필요를 못 느낌: 1');
+    expect(summary).toHaveTextContent('그리기 도구가 불편함: 0');
     expect(summary).toHaveTextContent('다른 의견: 1');
+    const help = screen.getByRole('region', { name: '무엇이 있으면 낙서해 볼 것 같나요? 집계' });
+    expect(help).toHaveTextContent('밸런스게임: 1');
     expect(screen.getByText('2개')).toBeInTheDocument();
   });
 });
