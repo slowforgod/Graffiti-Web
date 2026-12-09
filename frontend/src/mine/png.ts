@@ -20,6 +20,7 @@ export type Painter = Pick<
   | 'lineJoin'
   | 'font'
   | 'textBaseline'
+  | 'textAlign'
   | 'beginPath'
   | 'moveTo'
   | 'lineTo'
@@ -55,7 +56,10 @@ export function paintDoodles(ctx: Painter, doodles: Doodle[], palette: string[],
       ctx.fillStyle = color(t.c);
       ctx.font = `${t.size}px ${fontInfo(t.f).family}`;
       ctx.textBaseline = 'top';
-      t.text.split('\n').forEach((line, i) => ctx.fillText(line, t.x - origin.x, t.y - origin.y + i * t.size));
+      // Each line from the box's left edge, centre or right edge (D-60).
+      ctx.textAlign = t.a ?? 'left';
+      const lineX = t.x + (t.a === 'center' ? d.bbox.w / 2 : t.a === 'right' ? d.bbox.w : 0) - origin.x;
+      t.text.split('\n').forEach((line, i) => ctx.fillText(line, lineX, t.y - origin.y + i * t.size));
       continue;
     }
     for (const s of d.payload.strokes) {

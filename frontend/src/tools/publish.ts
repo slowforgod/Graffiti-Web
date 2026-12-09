@@ -10,7 +10,7 @@ export type PublishBody =
   | { kind: 'DRAWING'; payload: { v: 1; strokes: Stroke[] } }
   | {
       kind: 'TEXT';
-      payload: { v: 1; text: string; c: DoodleColor; size: number; x: number; y: number; f: string };
+      payload: { v: 1; text: string; c: DoodleColor; size: number; x: number; y: number; f: string; a?: 'center' | 'right' };
       bbox: { w: number; h: number };
     };
 
@@ -37,8 +37,10 @@ export function publishBody(draft: Draft): PublishBody | null {
     return null;
   }
   if (draft.kind === 'TEXT') {
-    const { text, c, size, x, y, f, w, h } = draft;
-    return { kind: 'TEXT', payload: { v: 1, text, c, size, x, y, f }, bbox: { w, h } };
+    const { text, c, size, x, y, f, a, w, h } = draft;
+    // Left is the default and is left out, so a left text's payload is as before (D-60).
+    const payload = { v: 1 as const, text, c, size, x, y, f, ...(a === 'left' ? {} : { a }) };
+    return { kind: 'TEXT', payload, bbox: { w, h } };
   }
   return { kind: 'DRAWING', payload: { v: 1, strokes: liveStrokes(draft).map(({ c, w, p }) => ({ c, w, p: [...p] })) } };
 }

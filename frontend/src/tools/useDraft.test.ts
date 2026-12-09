@@ -97,6 +97,49 @@ describe('useDraft', () => {
     expect(result.current.draft).toMatchObject({ text: 'ab\ncd', w: 25 });
   });
 
+  it('grows a centred text both ways from where it was clicked and a right-aligned one leftwards (D-60)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('text'));
+    act(() => result.current.setFontSize(10));
+    act(() => result.current.setAlign('center'));
+    act(() => result.current.pointerDown({ x: 1000, y: 100 }));
+    // Without a canvas a letter is 12.5 wide: 4 letters are 50, centred on 1000.
+    act(() => {
+      result.current.editText('abcd');
+    });
+    expect(result.current.draft).toMatchObject({ a: 'center', ax: 1000, x: 975, w: 50 });
+    act(() => {
+      result.current.editText('abcdefgh');
+    });
+    expect(result.current.draft).toMatchObject({ x: 950, w: 100 });
+
+    // Right keeps the box where it is and grows leftwards from its right edge.
+    act(() => result.current.setAlign('right'));
+    expect(result.current.draft).toMatchObject({ a: 'right', ax: 1050, x: 950 });
+    act(() => {
+      result.current.editText('abcdefghijkl');
+    });
+    expect(result.current.draft).toMatchObject({ x: 900, w: 150 });
+    expect(result.current.align).toBe('right');
+  });
+
+  it('wraps a centred text at the nearer canvas edge on either side (D-60)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('text'));
+    act(() => result.current.setFontSize(10));
+    act(() => result.current.setAlign('center'));
+    act(() => result.current.pointerDown({ x: 20, y: 100 }));
+    // 20 from the left edge leaves 40 across: 3 letters (38) fit, the fourth wraps.
+    act(() => {
+      result.current.editText('abcd');
+    });
+    expect(result.current.draft).toMatchObject({ text: 'abc\nd', x: 1, w: 38 });
+  });
+
   it('keeps a typed text size whole and in range (D-59)', () => {
     const link = new FakeLink();
     const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));

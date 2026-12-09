@@ -16,7 +16,7 @@ describe('publishBody', () => {
   });
 
   it('sends a text with its measured size and its font', () => {
-    const draft: TextDraft = { id: 't', kind: 'TEXT', raw: '', text: '안녕', c: 2, size: 24, f: 'jalnan', x: 10, y: 20, w: 48, h: 24 };
+    const draft: TextDraft = { id: 't', kind: 'TEXT', a: 'left', ax: 0, raw: '', text: '안녕', c: 2, size: 24, f: 'jalnan', x: 10, y: 20, w: 48, h: 24 };
     expect(publishBody(draft)).toEqual({
       kind: 'TEXT',
       payload: { v: 1, text: '안녕', c: 2, size: 24, x: 10, y: 20, f: 'jalnan' },
@@ -26,8 +26,13 @@ describe('publishBody', () => {
 
   it('has nothing to send for an empty draft', () => {
     expect(publishBody({ id: 'd', kind: 'DRAWING', strokes: [null] })).toBeNull();
-    expect(publishBody({ id: 't', kind: 'TEXT', raw: '', text: '', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 1, h: 24 })).toBeNull();
-    expect(publishBody({ id: 't', kind: 'TEXT', raw: '', text: ' \n ', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 6, h: 48 })).toBeNull();
+    expect(publishBody({ id: 't', kind: 'TEXT', a: 'center', ax: 40, raw: 'ab', text: 'ab', c: 0, size: 10, f: 'pretendard', x: 30, y: 0, w: 20, h: 10 })).toEqual({
+      kind: 'TEXT',
+      payload: { v: 1, text: 'ab', c: 0, size: 10, x: 30, y: 0, f: 'pretendard', a: 'center' },
+      bbox: { w: 20, h: 10 },
+    });
+    expect(publishBody({ id: 't', kind: 'TEXT', a: 'left', ax: 0, raw: '', text: '', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 1, h: 24 })).toBeNull();
+    expect(publishBody({ id: 't', kind: 'TEXT', a: 'left', ax: 0, raw: '', text: ' \n ', c: 0, size: 24, f: 'pretendard', x: 0, y: 0, w: 6, h: 48 })).toBeNull();
   });
 });
 

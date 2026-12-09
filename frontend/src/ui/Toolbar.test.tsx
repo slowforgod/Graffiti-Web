@@ -164,6 +164,36 @@ describe('Toolbar', () => {
     expect(swatches[12]).toHaveAccessibleName('다른 색 고르기');
   });
 
+  it('offers left, centre and right alignment for text with the picked one checked (D-60)', async () => {
+    const onAlign = vi.fn();
+    render(
+      <Toolbar
+        config={TEST_CONFIG}
+        access="ok"
+        tool="text"
+        onTool={vi.fn()}
+        onLogin={vi.fn()}
+        draftKind={null}
+        color={0}
+        onColor={vi.fn()}
+        width={4}
+        onWidth={vi.fn()}
+        fontSize={24}
+        onFontSize={vi.fn()}
+        font="pretendard"
+        onFont={vi.fn()}
+        align="center"
+        onAlign={onAlign}
+      />,
+    );
+    const group = screen.getByRole('radiogroup', { name: '글자 정렬' });
+    const buttons = Array.from(group.querySelectorAll('button'));
+    expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['왼쪽 정렬', '가운데 정렬', '오른쪽 정렬']);
+    expect(screen.getByRole('radio', { name: '가운데 정렬' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(screen.getByRole('radio', { name: '오른쪽 정렬' }));
+    expect(onAlign).toHaveBeenCalledWith('right');
+  });
+
   it('lets the text size be typed, applying only whole sizes in range (D-59)', async () => {
     const onFontSize = vi.fn();
     render(

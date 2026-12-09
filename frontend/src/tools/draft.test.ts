@@ -150,7 +150,8 @@ describe('text drafts', () => {
   it('drops the spaces that do not fit at the end of a line instead of starting the next line with them', () => {
     const tenEach = (line: string) => [...line].length * 10;
     expect(wrapText('abc   def', 10, 'f', 125, 30, tenEach)).toBe('abc\ndef');
-    expect(wrapText('ab cd', 10, 'f', 125, 30, tenEach)).toBe('ab \ncd');
+    expect(wrapText('ab cd', 10, 'f', 125, 30, tenEach)).toBe('ab\ncd');
+    expect(wrapText('ab  \ncd', 10, 'f', 125, 30, tenEach)).toBe('ab\ncd');
   });
 
   it('keeps a letter wider than the limit on its own line, for the box check to refuse', () => {
@@ -178,8 +179,8 @@ describe('moving a draft', () => {
   });
 
   it('moves a text by its corner', () => {
-    const t = { id: 't', kind: 'TEXT' as const, raw: 'hi', text: 'hi', c: 0, size: 24, f: 'pretendard', x: 7600, y: 50, w: 60, h: 30 };
+    const t = { id: 't', kind: 'TEXT' as const, a: 'left' as const, ax: 7600, raw: 'hi', text: 'hi', c: 0, size: 24, f: 'pretendard', x: 7600, y: 50, w: 60, h: 30 };
     moveDraft(t, 100, 10, LIMITS);
-    expect(t).toMatchObject({ x: 7620, y: 60 });
+    expect(t).toMatchObject({ x: 7620, ax: 7620, y: 60 });
   });
 });

@@ -16,9 +16,15 @@ export interface DrawingDraft {
   strokes: (DraftStroke | null)[];
 }
 
+// How a text's lines sit in its box (D-60). Left is the default and is not sent.
+export type TextAlign = 'left' | 'center' | 'right';
+
 export interface TextDraft {
   id: string;
   kind: 'TEXT';
+  a: TextAlign;
+  // The x the text grows from: the box's left edge, centre or right edge, by `a` (D-60).
+  ax: number;
   // What the author typed, shown in the editor; `text` is it wrapped at the box limit, as it is sent (D-59).
   raw: string;
   text: string;
@@ -258,6 +264,7 @@ export function moveDraft(draft: Draft, dx: number, dy: number, limits: Limits):
   }
   if (draft.kind === 'TEXT') {
     draft.x += mx;
+    draft.ax += mx;
     draft.y += my;
     return { x: mx, y: my };
   }

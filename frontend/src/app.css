@@ -902,3 +902,13 @@ body {
   width: 4.5em;
   font: inherit;
 }
+
+/* Text alignment buttons (D-60). */
+.align-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.align-button {
+  color: #263238;
+}
