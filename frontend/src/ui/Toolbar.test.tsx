@@ -164,10 +164,38 @@ describe('Toolbar', () => {
     expect(swatches[12]).toHaveAccessibleName('다른 색 고르기');
   });
 
-  it('shows the font sizes for text with the default picked', () => {
-    show('ok', null, 'text');
-    expect(screen.getByRole('combobox')).toHaveValue('24');
-    expect(screen.getAllByRole('option')).toHaveLength(TEST_CONFIG.fontSizes.length);
+  it('lets the text size be typed, applying only whole sizes in range (D-59)', async () => {
+    const onFontSize = vi.fn();
+    render(
+      <Toolbar
+        config={TEST_CONFIG}
+        access="ok"
+        tool="text"
+        onTool={vi.fn()}
+        onLogin={vi.fn()}
+        draftKind={null}
+        color={0}
+        onColor={vi.fn()}
+        width={4}
+        onWidth={vi.fn()}
+        fontSize={24}
+        onFontSize={onFontSize}
+        font="pretendard"
+        onFont={vi.fn()}
+      />,
+    );
+    const input = screen.getByRole('spinbutton', { name: '글자 크기' });
+    expect(input).toHaveValue(24);
+    await userEvent.clear(input);
+    await userEvent.type(input, '137');
+    // "1" is below the least size 10 and waits; "13" and "137" apply as they are typed.
+    expect(onFontSize.mock.calls.map((c) => c[0])).toEqual([13, 137]);
+    await userEvent.clear(input);
+    await userEvent.type(input, '9999');
+    expect(onFontSize).not.toHaveBeenCalledWith(9999);
+    fireEvent.blur(input);
+    // The size in use comes back when the box is left.
+    expect(input).toHaveValue(24);
   });
 
   it('shows each font as a picture next to the size and picks one (13)', async () => {

@@ -5,13 +5,14 @@ import type { ClientConfig } from '../shared/pageConfig';
 import type { Tool } from '../tools/useDraft';
 import ColorPicker from './ColorPicker';
 import FontPicker from './FontPicker';
+import FontSizeInput from './FontSizeInput';
 import { ICONS } from './icons';
 
 // Who may pick a drawing tool (API.md "작성자"): anyone signed in, consented and not banned, while connected.
 export type DrawAccess = 'loading' | 'anonymous' | 'consent' | 'banned' | 'offline' | 'ok';
 
 interface Props {
-  config: Pick<ClientConfig, 'palette' | 'minColorAlpha' | 'strokeWidthMin' | 'strokeWidthMax' | 'fontSizes' | 'fonts'>;
+  config: Pick<ClientConfig, 'palette' | 'minColorAlpha' | 'strokeWidthMin' | 'strokeWidthMax' | 'fontSizeMin' | 'fontSizeMax' | 'fonts'>;
   access: DrawAccess;
   tool: Tool;
   onTool: (tool: Tool) => void;
@@ -164,16 +165,12 @@ export default function Toolbar(props: Props) {
       )}
       {tool === 'text' && (
         <div className="toolbar-group">
-          <label>
-            글자 크기{' '}
-            <select value={props.fontSize} onChange={(e) => props.onFontSize(Number(e.target.value))}>
-              {config.fontSizes.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FontSizeInput
+            value={props.fontSize}
+            min={config.fontSizeMin}
+            max={config.fontSizeMax}
+            onChange={props.onFontSize}
+          />
           <FontPicker fonts={pickable(config.fonts)} value={props.font} onChange={props.onFont} />
         </div>
       )}

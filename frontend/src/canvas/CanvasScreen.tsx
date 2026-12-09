@@ -17,7 +17,7 @@ import { draftBounds } from '../tools/draft';
 import { isHeld, publishBody, publishDoodle, replaceDoodle } from '../tools/publish';
 import { sizeGuide } from '../tools/sizeGuide';
 import type { DraftNotice } from '../tools/useDraft';
-import { useDraft } from '../tools/useDraft';
+import { useDraft, wrapWidth } from '../tools/useDraft';
 import { useMyDoodles } from '../mine/useMyDoodles';
 import LikeLayer from '../likes/LikeLayer';
 import TopLiked from '../likes/TopLiked';
@@ -63,8 +63,6 @@ function noticeText(notice: DraftNotice, config: ClientConfig): string {
       return `낙서 하나는 가로세로 ${config.maxDrawingBbox}px 안에 그려요.`;
     case 'text-too-big':
       return `글자 상자는 가로세로 ${config.maxBbox}px 안에 들어가야 해요.`;
-    case 'text-full':
-      return '글자는 줄바꿈을 빼고 50자까지 쓸 수 있어요.';
     case 'idle':
       return '10분 동안 움직임이 없어 초안을 지웠어요.';
     case 'disconnected':
@@ -551,6 +549,7 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
           draft={own}
           color={cssColor(own.c, config.palette)}
           viewport={viewport}
+          wrapWidth={wrapWidth(config, own)}
           onChange={tools.editText}
         />
       )}
