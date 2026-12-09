@@ -27,6 +27,7 @@ import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
 import FadingNotice from '../ui/FadingNotice';
 import { controlScale } from '../ui/controlScale';
+import MineTab from '../ui/MineTab';
 import MyDoodlesPanel from '../ui/MyDoodlesPanel';
 import Minimap from '../ui/Minimap';
 import StatusBar from '../ui/StatusBar';
@@ -118,11 +119,14 @@ interface Props {
   me?: Me;
   // The header's place for "공감 많이 받은 낙서" (D-50).
   headerSlot?: HTMLElement | null;
+  // Where the canvas puts the "내 낙서" tab, inside the profile menu (D-64), and whether that menu is open.
+  mineSlot?: HTMLElement | null;
+  menuOpen?: boolean;
 }
 
 // Loads the current page and shows it. A PAGE_ENDED answer or page:turned means the page turned:
 // load the new one. One STOMP connection serves every page the screen shows.
-export default function CanvasScreen({ me, headerSlot = null }: Props) {
+export default function CanvasScreen({ me, headerSlot = null, mineSlot = null, menuOpen = false }: Props) {
   const [page, setPage] = useState<CurrentPage>();
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -177,6 +181,8 @@ export default function CanvasScreen({ me, headerSlot = null }: Props) {
       onPageEnded={turned}
       turnNotice={turnNotice}
       headerSlot={headerSlot}
+      mineSlot={mineSlot}
+      menuOpen={menuOpen}
     />
   );
 }
@@ -189,12 +195,23 @@ interface PageCanvasProps {
   onPageEnded: (hadDraft: boolean) => void;
   turnNotice: string | null;
   headerSlot: HTMLElement | null;
+  mineSlot: HTMLElement | null;
+  menuOpen: boolean;
 }
 
 // How far outside a doodle's box a click still picks it, in screen pixels (D-50).
 const PICK_SLACK_PX = 6;
 
-function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, headerSlot }: PageCanvasProps) {
+function PageCanvas({
+  page,
+  link,
+  me,
+  onPageEnded: pageEnded,
+  turnNotice,
+  headerSlot,
+  mineSlot,
+  menuOpen,
+}: PageCanvasProps) {
   const { config } = page;
   const size = useWindowSize();
   const [viewport, setViewport] = useState<Viewport>(() =>
@@ -333,6 +350,13 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
   const tool = access === 'ok' && !mine.open ? tools.tool : 'move';
   // Anyone signed in and consented has doodles to look at; banned authors may not delete them (API.md §3).
   const hasMine = me?.authenticated === true && !me.consentRequired;
+  // The "내 낙서" tab lives in the profile menu: closing the menu closes the tab and its canvas mode.
+  const closeMine = mine.close;
+  useEffect(() => {
+    if (!menuOpen) {
+      closeMine();
+    }
+  }, [menuOpen, closeMine]);
   // With the pen, a dashed square shows how big one drawing may be. It follows the middle of the view
   // until it is held: once the drawing has strokes, or once it was dragged by its move handle (`placed`).
   // While a stroke is drawn it stays still; when the stroke ends it moves just enough to take the drawing in.
@@ -600,15 +624,24 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
         onFont={tools.setFont}
         align={tools.align}
         onAlign={tools.setAlign}
-        onMine={hasMine ? () => (mine.open ? mine.close() : void mine.show()) : undefined}
-        mineOpen={mine.open}
         zoom={{
           percent: Math.round(viewport.scale * 100),
           onIn: zoomIn > viewport.scale ? () => zoomTo(zoomIn) : undefined,
           onOut: zoomOut < viewport.scale ? () => zoomTo(zoomOut) : undefined,
         }}
       />
-      {mine.open && <MyDoodlesPanel mine={mine} canDelete={author !== null} />}
+      {mineSlot &&
+        hasMine &&
+        createPortal(
+          <MineTab
+            open={mine.open}
+            disabled={Boolean(own)}
+            onToggle={() => (mine.open ? mine.close() : void mine.show())}
+          >
+            <MyDoodlesPanel mine={mine} canDelete={author !== null} />
+          </MineTab>,
+          mineSlot,
+        )}
       {notice && <FadingNotice key={notice} message={notice} onDismiss={dismissNotice} />}
       <Minimap config={config} cells={cells} view={visibleWorldRect(viewport, size)} />
       <StatusBar
