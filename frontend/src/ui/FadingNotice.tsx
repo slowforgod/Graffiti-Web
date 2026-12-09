@@ -10,7 +10,7 @@ interface Props {
   onDismiss: () => void;
 }
 
-// A short notice at the bottom of the screen ("낙서 하나는 가로세로 512px 안에 그려요." and the like).
+// A short notice at the bottom of the screen ("낙서 하나는 가로세로 1024px 안에 그려요." and the like).
 // Give it `key={message}` so a new message starts the clock again.
 export default function FadingNotice({ message, onDismiss }: Props) {
   const [fading, setFading] = useState(false);

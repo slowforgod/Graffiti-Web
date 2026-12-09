@@ -491,9 +491,9 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
     setTurnNote(null);
     clearNotice();
   }, [clearNotice]);
-  // ✓, ✗ and the move handle shrink with the box they sit on (D-48).
+  // ✓, ✗ and the move handle shrink with the box they sit on (D-48, D-62).
   const actionsBox = own && bounds ? (controlsBox ?? bounds) : null;
-  const controlsScale = (box: Rect) => controlScale(box, viewport, config.maxDrawingBbox);
+  const controlsScale = (box: Rect) => controlScale(box, viewport);
 
   const others = author ? cursors.filter((c) => c.nickname !== author.nickname) : cursors;
   // The drawing being changed is hidden here until the edit replaces it or is cancelled (D-57).

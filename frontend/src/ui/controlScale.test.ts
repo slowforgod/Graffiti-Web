@@ -17,4 +17,9 @@ describe('controlScale', () => {
   it('stops at the smallest size so the buttons can still be tapped', () => {
     expect(controlScale({ x: 0, y: 0, w: 40, h: 20 }, at(1), 512)).toBe(MIN_CONTROL_SCALE);
   });
+
+  it('keeps full-size buttons from a 512 box by default, though drawings may now be 1024 (D-62)', () => {
+    expect(controlScale({ x: 0, y: 0, w: 512, h: 100 }, at(1))).toBe(1);
+    expect(controlScale({ x: 0, y: 0, w: 256, h: 100 }, at(1))).toBe(0.5);
+  });
 });
