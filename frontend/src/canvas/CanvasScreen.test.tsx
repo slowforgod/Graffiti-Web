@@ -590,6 +590,8 @@ describe('CanvasScreen', () => {
       expect(bar).toHaveTextContent('70%가 차면 6시간 뒤 넘어가요');
 
       act(() => links.current!.connect());
+      // The meta topic is subscribed after the connect; a message before that would be dropped.
+      await waitFor(() => expect(links.current!.active(metaTopic('3'))).toHaveLength(1));
       act(() =>
         links.current!.deliver(metaTopic('3'), {
           type: 'page:status',
