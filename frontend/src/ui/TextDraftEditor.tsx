@@ -26,29 +26,43 @@ export default function TextDraftEditor({ draft, color, viewport, wrapWidth, onC
   const s = viewport.scale;
   const edge = Math.ceil(draft.size * s * EDGE_EM);
   const width = Math.max(wrapWidth, draft.w);
+  // The dashed frame is the text's own box, so it fits the letters and the move, ✓ and ✗ controls sit on its
+  // corners; the wider textarea that wraps the lines has no frame of its own.
   return (
-    <textarea
-      ref={box}
-      aria-label="낙서 글자"
-      className="text-draft"
-      value={draft.raw}
-      spellCheck={false}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => e.stopPropagation()}
-      style={{
-        // Lines sit in the textarea as in the box (D-60): it spans the wrap width from the left edge, around
-        // the centre, or up to the right edge the text grows from.
-        left: (draft.ax - (draft.a === 'left' ? 0 : draft.a === 'center' ? width / 2 : width)) * s + viewport.x,
-        top: draft.y * s + viewport.y - edge,
-        width: width * s,
-        textAlign: draft.a,
-        height: draft.h * s,
-        paddingTop: edge,
-        paddingBottom: edge,
-        fontSize: draft.size * s,
-        fontFamily: fontInfo(draft.f).family,
-        color,
-      }}
-    />
+    <>
+      <div
+        className="text-draft-frame"
+        aria-hidden="true"
+        style={{
+          left: draft.x * s + viewport.x,
+          top: draft.y * s + viewport.y - edge,
+          width: draft.w * s,
+          height: draft.h * s + 2 * edge,
+        }}
+      />
+      <textarea
+        ref={box}
+        aria-label="낙서 글자"
+        className="text-draft"
+        value={draft.raw}
+        spellCheck={false}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.stopPropagation()}
+        style={{
+          // Lines sit in the textarea as in the box (D-60): it spans the wrap width from the left edge, around
+          // the centre, or up to the right edge the text grows from.
+          left: (draft.ax - (draft.a === 'left' ? 0 : draft.a === 'center' ? width / 2 : width)) * s + viewport.x,
+          top: draft.y * s + viewport.y - edge,
+          width: width * s,
+          textAlign: draft.a,
+          height: draft.h * s,
+          paddingTop: edge,
+          paddingBottom: edge,
+          fontSize: draft.size * s,
+          fontFamily: fontInfo(draft.f).family,
+          color,
+        }}
+      />
+    </>
   );
 }

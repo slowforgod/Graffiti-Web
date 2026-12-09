@@ -41,4 +41,17 @@ describe('TextDraftEditor', () => {
     expect(box.style.left).toBe(`${600 - 512}px`);
     expect(box.style.textAlign).toBe('right');
   });
+
+  it('frames only the letters, not the wider area where the lines wrap', () => {
+    const centred = { ...draft, a: 'center' as const, ax: 400, x: 380, w: 40, h: 40 };
+    const { container } = render(
+      <TextDraftEditor draft={centred} color="#000000" viewport={{ x: 0, y: 0, scale: 2 }} wrapWidth={512} onChange={vi.fn()} />,
+    );
+    const frame = container.querySelector<HTMLElement>('.text-draft-frame')!;
+    expect(frame.style.left).toBe('760px');
+    expect(frame.style.width).toBe('80px');
+    // 40px letters at 200% with a quarter of that above and below.
+    expect(frame.style.height).toBe(`${80 + 2 * 20}px`);
+    expect(screen.getByRole('textbox', { name: '낙서 글자' }).style.width).toBe('1024px');
+  });
 });
