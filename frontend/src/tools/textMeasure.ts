@@ -17,6 +17,51 @@ export const canvasMeasure: MeasureLine = (line, size, family) => {
   return context.measureText(line).width;
 };
 
+// Width of one line as measureText counts it: the canvas width, but never over the D-31 cap.
+function lineWidth(line: string, size: number, family: string, widthPercent: number, measure: MeasureLine): number {
+  const cap = Math.ceil((size * [...line].length * widthPercent) / 100);
+  const measured = measure(line, size, family);
+  return Math.min(cap, Math.ceil(measured ?? cap));
+}
+
+// The author's text with a line break wherever a line would grow wider than `maxWidth` (D-59). Breaks go
+// between any two letters, as the editor's textarea wraps (`word-break: break-all`). A space that does not fit
+// at the end of a line is dropped instead of starting the next one, as a textarea lets it hang out of sight.
+// A single letter wider than `maxWidth` stays on its own line; the box check then refuses it.
+export function wrapText(
+  text: string,
+  size: number,
+  family: string,
+  widthPercent: number,
+  maxWidth: number,
+  measure: MeasureLine = canvasMeasure,
+): string {
+  const out: string[] = [];
+  for (const hard of text.split('\n')) {
+    let line = '';
+    let broke = false;
+    for (const ch of hard) {
+      if (broke && /\s/.test(ch)) {
+        continue;
+      }
+      broke = false;
+      if (line !== '' && lineWidth(line + ch, size, family, widthPercent, measure) > maxWidth) {
+        out.push(line);
+        if (/\s/.test(ch)) {
+          line = '';
+          broke = true;
+          continue;
+        }
+        line = ch;
+      } else {
+        line += ch;
+      }
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
 export function measureText(
   text: string,
   size: number,
@@ -27,9 +72,7 @@ export function measureText(
   const lines = text.split('\n');
   let w = 1;
   for (const line of lines) {
-    const cap = Math.ceil((size * [...line].length * widthPercent) / 100);
-    const measured = measure(line, size, family);
-    w = Math.max(w, Math.min(cap, Math.ceil(measured ?? cap)));
+    w = Math.max(w, lineWidth(line, size, family, widthPercent, measure));
   }
   return { w, h: size * lines.length };
 }

@@ -548,7 +548,9 @@ body {
   resize: none;
   overflow: hidden;
   outline: none;
-  white-space: pre;
+  /* Wraps like the sent text (D-59): between any two letters, spaces hang at the line end. */
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .draft-notice {
@@ -893,4 +895,10 @@ body {
 
 .history-arrow.redo {
   transform: scaleX(-1);
+}
+
+/* The typed text size (D-59). */
+.font-size-input {
+  width: 4.5em;
+  font: inherit;
 }

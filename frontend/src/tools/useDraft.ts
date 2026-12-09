@@ -13,18 +13,17 @@ import {
   moveDraft,
   newDrawing,
   startStroke,
-  textLength,
 } from './draft';
 import { DraftSender } from './draftSender';
 import type { Mark } from './history';
 import { DrawHistory } from './history';
 import { fontInfo, loadFont } from '../fonts/fonts';
-import { measureText } from './textMeasure';
+import { measureText, wrapText } from './textMeasure';
 
 export type Tool = 'move' | 'pen' | 'text' | 'eraser';
 
 // Why the draft changed without the author asking, shown as a short message.
-export type DraftNotice = 'too-big' | 'text-too-big' | 'text-full' | 'idle' | 'disconnected' | 'edit-too-big';
+export type DraftNotice = 'too-big' | 'text-too-big' | 'idle' | 'disconnected' | 'edit-too-big';
 
 type Config = Pick<
   ClientConfig,
@@ -36,9 +35,10 @@ type Config = Pick<
   | 'strokeWidthMax'
   | 'defaultStrokeWidth'
   | 'defaultFontSize'
+  | 'fontSizeMin'
+  | 'fontSizeMax'
   | 'defaultFont'
   | 'textWidthPercent'
-  | 'textMaxLength'
   | 'draftIdleTimeoutSec'
   | 'draftIntervalMs'
 >;
@@ -174,10 +174,14 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
   // A drawing has its own, smaller size limit than a text box (D-48).
   const drawLimits = { width: config.width, height: config.height, maxBbox: config.maxDrawingBbox };
 
-  const textBox = (text: string, size: number, f: string, at: Point) => {
-    const { w, h } = measureText(text, size, fontInfo(f).family, config.textWidthPercent);
+  // The typed text wrapped where a line would pass the box limit or the canvas edge (D-59), and its box; null
+  // when it is still too big (too many lines, or one letter wider than the limit).
+  const textBox = (raw: string, size: number, f: string, at: Point) => {
+    const family = fontInfo(f).family;
+    const text = wrapText(raw, size, family, config.textWidthPercent, wrapWidth(config, at));
+    const { w, h } = measureText(text, size, family, config.textWidthPercent);
     const fits = w <= config.maxBbox && h <= config.maxBbox && at.x + w <= config.width && at.y + h <= config.height;
-    return fits ? { w, h } : null;
+    return fits ? { text, w, h } : null;
   };
 
   const pointerDown = (p: Point) => {
@@ -206,7 +210,7 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
         setNotice('text-too-big');
         return;
       }
-      const d: TextDraft = begin({ id: newId(), kind: 'TEXT', text: '', c: color, size: fontSize, f: font, x: p.x, y: p.y, ...box });
+      const d: TextDraft = begin({ id: newId(), kind: 'TEXT', raw: '', c: color, size: fontSize, f: font, x: p.x, y: p.y, ...box });
       void refit(d);
       sender.current?.text({ x: d.x, y: d.y, w: d.w, h: d.h });
       touched();
@@ -371,33 +375,30 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     if (!(await loadFont(d.f, d.text)) || draft.current !== d) {
       return;
     }
-    const box = textBox(d.text, d.size, d.f, d);
-    if (box && (box.w !== d.w || box.h !== d.h)) {
+    const box = textBox(d.raw, d.size, d.f, d);
+    if (box && (box.text !== d.text || box.w !== d.w || box.h !== d.h)) {
       Object.assign(d, box);
       sender.current?.text({ x: d.x, y: d.y, w: d.w, h: d.h });
       redraw();
     }
   };
 
-  // Applies a new text (or size, colour or font) to the text draft when it stays within the limits (D-07, D-11).
-  const editText = (next: { text?: string; size?: number; c?: DoodleColor; f?: string }): boolean => {
+  // Applies a new text (or size, colour or font) to the text draft when its wrapped box stays within the
+  // limits (D-11, D-59). Any number of letters is fine.
+  const editText = (next: { raw?: string; size?: number; c?: DoodleColor; f?: string }): boolean => {
     const d = draft.current;
     if (d?.kind !== 'TEXT') {
       return false;
     }
-    const text = next.text ?? d.text;
+    const raw = next.raw ?? d.raw;
     const size = next.size ?? d.size;
     const f = next.f ?? d.f;
-    if (textLength(text) > config.textMaxLength) {
-      setNotice('text-full');
-      return false;
-    }
-    const box = textBox(text, size, f, d);
+    const box = textBox(raw, size, f, d);
     if (!box) {
       setNotice('text-too-big');
       return false;
     }
-    Object.assign(d, { text, size, f, c: next.c ?? d.c }, box);
+    Object.assign(d, { raw, size, f, c: next.c ?? d.c }, box);
     sender.current?.text({ x: d.x, y: d.y, w: d.w, h: d.h });
     touched();
     void refit(d);
@@ -409,7 +410,9 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     editText({ c });
   };
 
-  const setFontSize = (size: number) => {
+  // Any whole size the server takes, typed in the toolbar (D-59).
+  const setFontSize = (typed: number) => {
+    const size = Math.round(Math.min(config.fontSizeMax, Math.max(config.fontSizeMin, typed)));
     if (draft.current?.kind !== 'TEXT' || editText({ size })) {
       setFontSizeState(size);
     }
@@ -451,7 +454,12 @@ export function useDraft({ pageId, config, link, newId = () => crypto.randomUUID
     pointerUp,
     moveBy,
     moveEnd,
-    editText: (text: string) => editText({ text }),
+    editText: (raw: string) => editText({ raw }),
     cancel: () => drop('cancel'),
   };
+}
+
+// How wide a text line may grow before it wraps: the box limit, or less near the canvas's right edge (D-59).
+export function wrapWidth(config: Pick<ClientConfig, 'maxBbox' | 'width'>, at: Point): number {
+  return Math.min(config.maxBbox, config.width - at.x);
 }

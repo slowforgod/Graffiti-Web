@@ -7,6 +7,8 @@ interface Props {
   draft: TextDraft;
   color: string;
   viewport: Viewport;
+  // Where a line wraps, in world pixels (D-59); the editor is this wide so it wraps where the sent text does.
+  wrapWidth: number;
   onChange: (text: string) => boolean;
 }
 
@@ -15,8 +17,10 @@ interface Props {
 const EDGE_EM = 0.25;
 
 // Where the author types a text draft. The letters stay in this box until posted: other people see an
-// empty "작성 중…" box (D-33). The value is plain text, never HTML (SEC-12).
-export default function TextDraftEditor({ draft, color, viewport, onChange }: Props) {
+// empty "작성 중…" box (D-33). The value is plain text, never HTML (SEC-12). It holds what the author typed;
+// the textarea itself wraps it (CSS `word-break: break-all`) at the same width as the sent text, so its value
+// never changes under an input method that is still composing a letter.
+export default function TextDraftEditor({ draft, color, viewport, wrapWidth, onChange }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => box.current?.focus(), []);
   const s = viewport.scale;
@@ -26,14 +30,14 @@ export default function TextDraftEditor({ draft, color, viewport, onChange }: Pr
       ref={box}
       aria-label="낙서 글자"
       className="text-draft"
-      value={draft.text}
+      value={draft.raw}
       spellCheck={false}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => e.stopPropagation()}
       style={{
         left: draft.x * s + viewport.x,
         top: draft.y * s + viewport.y - edge,
-        width: draft.w * s + draft.size * s,
+        width: Math.max(wrapWidth, draft.w) * s,
         height: draft.h * s,
         paddingTop: edge,
         paddingBottom: edge,

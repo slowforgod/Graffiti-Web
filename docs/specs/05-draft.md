@@ -253,6 +253,18 @@ PR revert. DB 변경 없음. 프론트는 04의 보기 전용 화면으로 돌�
 - [x] C5-4: 지우개 굵기 슬라이더가 있고 펜과 따로 기억한다 (`Toolbar.test`, `useDraft.test`)
 - [x] C5-5: 두 번 탭은 탭 흔적 없이 그 앞 단계를 되돌리고, 다시 하기로 되살릴 수 있다 (`doubleTap.test`, `useDraft.test`)
 
+## 변경 6 (2026-12-09, 현 요청, D-59)
+- 텍스트 글자 수 제한(`textMaxLength`)을 없애고, 텍스트 상자 상한 `maxBbox`를 512로 줄인다. 50자 안내("text-full")는 없앤다
+- 입력 중 한 줄이 `min(maxBbox, 캔버스 너비 − x)`보다 넓어지면 그 글자부터 다음 줄로(`tools/textMeasure.ts` `wrapText`). 줄 끝에 못 들어간 공백은 버린다. 초안은 친 글 `raw`와 줄을 넘긴 `text`를 함께 갖고, 보내는 것은 `text`. 크기·글꼴을 바꾸거나 글꼴 파일이 늦게 오면 `raw`로 다시 줄을 넘긴다
+- 입력 상자(`ui/TextDraftEditor.tsx`)는 `raw`를 보여 주고 줄바꿈 너비만큼 넓으며 `white-space: pre-wrap; word-break: break-all`로 같은 자리에서 줄을 넘긴다
+- 툴바 "글자 크기"는 숫자 입력(`ui/FontSizeInput.tsx`), `fontSizeMin`~`fontSizeMax`(10~512) 정수. 범위 안 정수만 바로 적용, 칸을 벗어나면 쓰는 크기로 돌아온다
+- 서버: `font-sizes`·`text-max-length` 삭제, `font-size-min`/`font-size-max` 추가, 텍스트 `size`는 범위 검사, 글자 수 검사 삭제
+- [x] C6-1: 512를 넘는 줄은 글자 단위로 다음 줄로 넘어가고, 공백은 줄 끝에서 버린다 (`draft.test`)
+- [x] C6-2: 글자 수와 관계없이 줄을 넘긴 상자가 512 안이면 받고, 넘으면 받지 않고 안내한다 (`useDraft.test`, `DoodleValidatorTest`)
+- [x] C6-3: 캔버스 오른쪽 끝이 512보다 가까우면 그 끝에서 넘긴다 (`useDraft.test`)
+- [x] C6-4: 글자 크기를 직접 치고 범위 안 정수만 적용된다 (`Toolbar.test`, `useDraft.test`, `DoodleValidatorTest`)
+- [x] C6-5: 입력 상자는 친 글을 보여 주고 줄바꿈 너비만큼 넓다 (`TextDraftEditor.test`)
+
 ## 리뷰 기록 (/gf-review가 추가)
 - 2026-10-22 자체 리뷰 (전체 diff)
   - 04에서 숨어 있던 문제: Tomcat WebSocket 텍스트 버퍼 기본값 8KB가 실제 수신 한도였다(D-27의 64KB보다 작음, 8KB 넘는 프레임은 1009로 연결 종료). `WebSocketConfig`가 컨테이너 버퍼를 `inbound-message-max-bytes`로 맞춤. 서블릿 컨테이너가 없는 테스트 컨텍스트에선 건너뜀

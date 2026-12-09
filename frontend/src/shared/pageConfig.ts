@@ -13,7 +13,9 @@ export interface ClientConfig {
   strokeWidthMin: number;
   strokeWidthMax: number;
   defaultStrokeWidth: number;
-  fontSizes: number[];
+  // Any whole text size in this range, typed in the toolbar (D-59).
+  fontSizeMin: number;
+  fontSizeMax: number;
   defaultFontSize: number;
   // Font ids in picker order and the one picked first (13); fonts/fonts.ts knows their files.
   fonts: string[];
@@ -22,8 +24,7 @@ export interface ClientConfig {
   textWidthPercent: number;
   // The least alpha (of 255) a free colour may have (D-58).
   minColorAlpha: number;
-  textMaxLength: number;
-  // The largest text box (D-11) and the largest drawing, the pen's dashed square (D-48).
+  // The largest text box, where its lines wrap (D-59), and the largest drawing, the pen's dashed square (D-48).
   maxBbox: number;
   maxDrawingBbox: number;
   maxChunks: number;

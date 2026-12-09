@@ -13,7 +13,7 @@ import {
   strokeBounds,
   textLength,
 } from './draft';
-import { measureText } from './textMeasure';
+import { measureText, wrapText } from './textMeasure';
 
 const LIMITS = { width: 7680, height: 4320, maxBbox: 1024 };
 
@@ -114,7 +114,7 @@ describe('drawing drafts', () => {
 });
 
 describe('text drafts', () => {
-  it('counts letters without line breaks (D-07)', () => {
+  it('counts letters without line breaks', () => {
     expect(textLength('안녕\n경희대!')).toBe(6);
     expect(textLength('😀')).toBe(1);
   });
@@ -137,6 +137,26 @@ describe('text drafts', () => {
     expect(measureText('W', 10, 'gf-jalnan, sans-serif', 125, () => 99)).toEqual({ w: 13, h: 10 });
     expect(seen).toEqual(['gf-jalnan, sans-serif']);
   });
+
+  it('breaks a line before the letter that would make it wider than the limit (D-59)', () => {
+    const tenEach = (line: string) => [...line].length * 10;
+    expect(wrapText('가나다라마바', 10, 'f', 125, 30, tenEach)).toBe('가나다\n라마바');
+    // The author's own line breaks stay; each line wraps on its own.
+    expect(wrapText('ab\nabcdefg', 10, 'f', 125, 30, tenEach)).toBe('ab\nabc\ndef\ng');
+    expect(wrapText('abc', 10, 'f', 125, 30, tenEach)).toBe('abc');
+    expect(wrapText('', 10, 'f', 125, 30, tenEach)).toBe('');
+  });
+
+  it('drops the spaces that do not fit at the end of a line instead of starting the next line with them', () => {
+    const tenEach = (line: string) => [...line].length * 10;
+    expect(wrapText('abc   def', 10, 'f', 125, 30, tenEach)).toBe('abc\ndef');
+    expect(wrapText('ab cd', 10, 'f', 125, 30, tenEach)).toBe('ab \ncd');
+  });
+
+  it('keeps a letter wider than the limit on its own line, for the box check to refuse', () => {
+    expect(wrapText('WW', 100, 'f', 125, 100, () => null)).toBe('W\nW');
+    expect(measureText('W\nW', 100, 'f', 125, () => null).w).toBe(125);
+  });
 });
 
 describe('moving a draft', () => {
@@ -158,7 +178,7 @@ describe('moving a draft', () => {
   });
 
   it('moves a text by its corner', () => {
-    const t = { id: 't', kind: 'TEXT' as const, text: 'hi', c: 0, size: 24, f: 'pretendard', x: 7600, y: 50, w: 60, h: 30 };
+    const t = { id: 't', kind: 'TEXT' as const, raw: 'hi', text: 'hi', c: 0, size: 24, f: 'pretendard', x: 7600, y: 50, w: 60, h: 30 };
     moveDraft(t, 100, 10, LIMITS);
     expect(t).toMatchObject({ x: 7620, y: 60 });
   });

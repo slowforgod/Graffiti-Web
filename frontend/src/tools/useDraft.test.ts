@@ -34,7 +34,7 @@ describe('useDraft', () => {
     expect(result.current.font).toBe('jalnan');
   });
 
-  it('keeps a drawing within the drawing limit but lets a text box grow past it (D-48)', () => {
+  it('keeps a drawing and a text box within 512, wrapping the text instead of refusing it (D-48, D-59)', () => {
     const link = new FakeLink();
     vi.spyOn(link, 'connected').mockReturnValue(true);
     const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
@@ -51,11 +51,61 @@ describe('useDraft', () => {
     act(() => result.current.setTool('text'));
     act(() => result.current.setFontSize(96));
     act(() => result.current.pointerDown({ x: 100, y: 100 }));
-    // 5 letters at 96px are 600 wide (125%): over the drawing limit, under the text one.
+    // Without a canvas a letter is 96 x 125% = 120 wide: four fit in 512, the fifth starts a new line.
     act(() => {
       result.current.editText('가나다라마');
     });
-    expect(result.current.draft).toMatchObject({ kind: 'TEXT', text: '가나다라마' });
+    expect(result.current.draft).toMatchObject({ kind: 'TEXT', raw: '가나다라마', text: '가나다라\n마', w: 480, h: 192 });
+    expect(result.current.notice).toBeNull();
+  });
+
+  it('takes any number of letters while the wrapped box fits, and refuses the line that would not (D-59)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('text'));
+    act(() => result.current.setFontSize(64));
+    act(() => result.current.pointerDown({ x: 100, y: 100 }));
+    // 64 x 125% = 80 a letter: 6 a line, 8 lines of 64 are 512 high.
+    const full = '가'.repeat(48);
+    let ok = false;
+    act(() => {
+      ok = result.current.editText(full);
+    });
+    expect(ok).toBe(true);
+    expect(result.current.draft).toMatchObject({ raw: full, h: 512 });
+    expect((result.current.draft as { text: string }).text.split('\n')).toHaveLength(8);
+    act(() => {
+      ok = result.current.editText(full + '가');
+    });
+    expect(ok).toBe(false);
+    expect(result.current.notice).toBe('text-too-big');
+    expect(result.current.draft).toMatchObject({ raw: full });
+  });
+
+  it('wraps at the canvas edge when it is nearer than 512 (D-59)', () => {
+    const link = new FakeLink();
+    vi.spyOn(link, 'connected').mockReturnValue(true);
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setTool('text'));
+    act(() => result.current.setFontSize(10));
+    act(() => result.current.pointerDown({ x: TEST_CONFIG.width - 30, y: 100 }));
+    // 12.5 a letter rounds up per line: 2 letters are 25 wide, 3 would be 38 past the edge.
+    act(() => {
+      result.current.editText('abcd');
+    });
+    expect(result.current.draft).toMatchObject({ text: 'ab\ncd', w: 25 });
+  });
+
+  it('keeps a typed text size whole and in range (D-59)', () => {
+    const link = new FakeLink();
+    const { result } = renderHook(() => useDraft({ pageId: '3', config: TEST_CONFIG, link }));
+    act(() => result.current.setFontSize(37.4));
+    expect(result.current.fontSize).toBe(37);
+    act(() => result.current.setFontSize(9999));
+    expect(result.current.fontSize).toBe(TEST_CONFIG.fontSizeMax);
+    act(() => result.current.setFontSize(1));
+    expect(result.current.fontSize).toBe(TEST_CONFIG.fontSizeMin);
   });
 
   it('keeps a whole width in range for the pen (D-07)', () => {

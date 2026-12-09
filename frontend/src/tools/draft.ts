@@ -19,6 +19,8 @@ export interface DrawingDraft {
 export interface TextDraft {
   id: string;
   kind: 'TEXT';
+  // What the author typed, shown in the editor; `text` is it wrapped at the box limit, as it is sent (D-59).
+  raw: string;
   text: string;
   c: DoodleColor;
   size: number;
@@ -276,7 +278,7 @@ export function isEmpty(draft: Draft): boolean {
   return draft.kind === 'TEXT' ? textLength(draft.text) === 0 : liveStrokes(draft).length === 0;
 }
 
-// Letters counted against the text limit: line breaks do not count (D-07).
+// Letters in a text, without line breaks: a text with none is empty.
 export function textLength(text: string): number {
   return [...text.replaceAll('\n', '')].length;
 }
