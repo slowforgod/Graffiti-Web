@@ -20,11 +20,12 @@ public final class DoodleValidator {
     private static final int LINE_HEIGHT_TENTHS = 14;
 
     /**
-     * The page's sizes and the doodle limits from configuration. {@code textWidthPercent}: how wide a letter
-     * may be, in percent of the font size (D-31, 13). {@code minColorAlpha}: the least alpha of a free colour (D-58).
+     * The page's sizes and the doodle limits from configuration. {@code fontSizeMin..fontSizeMax}: any whole text
+     * size (D-59). {@code textWidthPercent}: how wide a letter may be, in percent of the font size (D-31, 13).
+     * {@code minColorAlpha}: the least alpha of a free colour (D-58).
      */
     public record Limits(CellGeometry geometry, int chunkSize, int paletteSize, int minStrokeWidth,
-            int maxStrokeWidth, List<Integer> fontSizes, int maxBbox, int maxDrawingBbox, int textMaxLength, List<String> fonts,
+            int maxStrokeWidth, int fontSizeMin, int fontSizeMax, int maxBbox, int maxDrawingBbox, List<String> fonts,
             int textWidthPercent, int minColorAlpha) {
     }
 
@@ -136,6 +137,7 @@ public final class DoodleValidator {
         if (text == null) {
             throw invalid("text", "required");
         }
+        // No letter limit (D-59): the bbox limit below bounds how much a text can hold.
         int length = 0;
         int lines = 1;
         int line = 0;
@@ -160,12 +162,9 @@ public final class DoodleValidator {
         if (length == 0 || blank) {
             throw invalid("text", "blank");
         }
-        if (length > limits.textMaxLength()) {
-            throw invalid("text", "too_long");
-        }
         color(payload.c(), limits);
         Integer size = payload.size();
-        if (size == null || !limits.fontSizes().contains(size)) {
+        if (size == null || size < limits.fontSizeMin() || size > limits.fontSizeMax()) {
             throw invalid("size", "not_allowed");
         }
         if (payload.f() != null && !limits.fonts().contains(payload.f())) {

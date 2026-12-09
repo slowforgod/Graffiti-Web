@@ -171,7 +171,7 @@ class DoodleController {
     private DoodleValidator.Limits limits(PageSnapshot page) {
         GraffitiProperties.Doodle d = props.doodle();
         return new DoodleValidator.Limits(page.geometry(), page.chunkSize(), d.palette().size(), d.strokeWidth().min(),
-                d.strokeWidth().max(), d.fontSizes(), d.maxBbox(), d.maxDrawingBbox(), d.textMaxLength(), d.fonts(), d.textWidthPercent(),
+                d.strokeWidth().max(), d.fontSizeMin(), d.fontSizeMax(), d.maxBbox(), d.maxDrawingBbox(), d.fonts(), d.textWidthPercent(),
                 d.minColorAlpha());
     }
 

@@ -21,7 +21,7 @@ class DoodleValidatorTest {
 
     private static final CellGeometry GEOMETRY = new CellGeometry(7680, 4320, 48);
     private static final Limits LIMITS = new Limits(GEOMETRY, 480, 12, 2, 16,
-            List.of(10, 12, 24, 96), 1024, 512, 50, List.of("pretendard", "jalnan"), 125, 26);
+            10, 512, 512, 512, List.of("pretendard", "jalnan"), 125, 26);
 
     @Test
     void drawingBboxIsThePointsWidenedByHalfTheWidth() {
@@ -107,17 +107,28 @@ class DoodleValidatorTest {
         assertRefused(() -> text("가", 24, 7670, 0, 20, 24), "bbox", "out_of_range");
         assertRefused(() -> text("가", 24, 0, 0, 0, 24), "bbox", "out_of_range");
         assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, null), null), "bbox", "required");
-        // Many line breaks cannot draw outside the bbox limit: 11 lines of 96px.
-        assertRefused(() -> text("가" + "\n".repeat(10), 96, 0, 0, 96, 1024), "bbox", "too_big");
+        // Many line breaks cannot draw outside the bbox limit: 6 lines of 96px.
+        assertRefused(() -> text("가" + "\n".repeat(5), 96, 0, 0, 96, 512), "bbox", "too_big");
+        assertRefused(() -> text("가", 24, 0, 0, 30, 513), "bbox", "out_of_range");
     }
 
     @Test
-    void textLengthCountsCharactersWithoutLineBreaks() {
-        String fifty = "가".repeat(25) + "\n" + "나".repeat(25);
-        assertThat(text(fifty, 10, 0, 0, 250, 28).kind()).isEqualTo("TEXT");
-        assertRefused(() -> text(fifty + "다", 10, 0, 0, 260, 28), "text", "too_long");
-        // An emoji is one character.
-        assertThat(text("😀".repeat(50), 10, 0, 0, 500, 14).kind()).isEqualTo("TEXT");
+    void anyNumberOfLettersPassesWhileTheBoxFits() {
+        // D-59: no letter limit. 500 letters in 10 lines of 50 at size 10 fit a 500 x 100 box.
+        String lines = String.join("\n", java.util.Collections.nCopies(10, "가".repeat(50)));
+        assertThat(text(lines, 10, 0, 0, 500, 100).kind()).isEqualTo("TEXT");
+        assertThat(text("😀".repeat(200), 10, 0, 0, 512, 14).kind()).isEqualTo("TEXT");
+        // The box still bounds it: 52 lines of 10px are taller than 512.
+        String tall = String.join("\n", java.util.Collections.nCopies(52, "가"));
+        assertRefused(() -> text(tall, 10, 0, 0, 13, 512), "bbox", "too_big");
+    }
+
+    @Test
+    void anyWholeSizeInTheRangeIsAllowed() {
+        assertThat(text("가", 37, 0, 0, 40, 37).kind()).isEqualTo("TEXT");
+        assertThat(text("가", 512, 0, 0, 1, 512).kind()).isEqualTo("TEXT");
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 9, 0, 0, null), new Size(1, 1)), "size", "not_allowed");
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 513, 0, 0, null), new Size(1, 1)), "size", "not_allowed");
     }
 
     @Test
@@ -161,7 +172,6 @@ class DoodleValidatorTest {
         assertRefused(() -> text("a\u0000", 24, 0, 0, 48, 24), "text", "control_character");
         assertRefused(() -> text("a\uD800", 24, 0, 0, 48, 24), "text", "control_character");
         assertRefused(() -> textWith(new TextPayload(1, null, 0, 24, 0, 0, null), new Size(1, 1)), "text", "required");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 25, 0, 0, null), new Size(1, 1)), "size", "not_allowed");
         assertRefused(() -> textWith(new TextPayload(1, "a", 12, 24, 0, 0, null), new Size(1, 1)), "c",
                 "not_in_palette");
         assertRefused(() -> textWith(new TextPayload(1, "a", 0, 24, 7680, 0, null), new Size(1, 1)), "x",

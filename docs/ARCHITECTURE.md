@@ -332,16 +332,15 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.page.countdown-duration` | 6h | D-15 |
 | `graffiti.page.max-lifetime` | 7d | D-15 |
 | `graffiti.page.countdown-warning` | 5m (클라이언트가 T−5분 경고에 사용, `countdownWarningSec`) | D-16 |
-| `graffiti.doodle.max-bbox` | 1024 (텍스트 상자 상한, DB CHECK) | D-11 |
+| `graffiti.doodle.max-bbox` | 512 (텍스트 상자 상한, 줄바꿈 너비. DB CHECK는 예전 텍스트 때문에 1024) | D-11, D-59 |
 | `graffiti.doodle.max-drawing-bbox` | 512 (그림 상한, 펜 점선 사각형 크기, `max-bbox` 이하) | D-48 |
 | `graffiti.query.top-liked` | 5 ("공감 많이 받은 낙서" 개수) | D-50 |
 | `graffiti.doodle.max-payload-bytes` | 2097152 | D-11 |
 | `graffiti.doodle.palette` | 12색 hex 배열 | D-07 |
 | `graffiti.doodle.min-color-alpha` | 26 (자유 색 `#RRGGBBAA`의 최소 알파, 1~255, 클라이언트 `minColorAlpha`) | D-58 |
 | `graffiti.doodle.stroke-width` | min 2, max 16, default-width 4 (그 사이 정수 아무 값) | D-07 |
-| `graffiti.doodle.font-sizes` | [10,11,12,13,14,15,16,20,24,32,36,40,48,64,96] | D-07 |
-| `graffiti.doodle.default-font-size` | 24 (font-sizes 안의 값이어야 함) | D-07 |
-| `graffiti.doodle.text-max-length` | 50 | D-07 |
+| `graffiti.doodle.font-size-min` / `font-size-max` | 10 / 512 (직접 입력하는 글자 크기 범위, 최대는 `max-bbox` 이하) | D-59 |
+| `graffiti.doodle.default-font-size` | 24 (범위 안이어야 함) | D-07 |
 | `graffiti.doodle.fonts` | [pretendard, gowun-dodum, galmuri, jalnan, kyobo-hand, cafe24-ssurround]. 글꼴 id. 파일과 미리보기는 프런트 `src/fonts/` | D-44 |
 | `graffiti.doodle.default-font` | pretendard (fonts 안의 값이어야 함) | D-44 |
 | `graffiti.doodle.text-width-percent` | 125 (100 이상). 텍스트 너비 상한 = 크기 × 글자 수 × 이 값% | D-45 |
@@ -360,7 +359,7 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.moderation.timeout` | 5s (검사기 하나마다) | D-18 |
 | `graffiti.moderation.unchecked` | 환경변수 `MODERATION_UNCHECKED`, 기본 `HOLD`. 실제 검사 없이 스텁만 지난 낙서를 보류(`HOLD`)할지 미검사로 게시(`PUBLISH`, 로컬 전용)할지 | 07 틀, D-42 |
 | `graffiti.moderation.text-checks` | [personal-info, word-filter, chatkhu, openai-text] (순서대로, 없는 구현은 스텁) | D-19, 07 |
-| `graffiti.moderation.shrink-font-size` | 10. 욕설만 걸린 텍스트를 이 크기로 줄이고 bbox도 비례 축소해 게시. `doodle.font-sizes` 안의 값 | D-43 |
+| `graffiti.moderation.shrink-font-size` | 10. 욕설만 걸린 텍스트를 이 크기로 줄이고 bbox도 비례 축소해 게시. `font-size-min`~`font-size-max` 안의 값 | D-43, D-59 |
 | `graffiti.moderation.chatkhu.{base-url, model, timeout, api-key}` | https://factchat-cloud.mindlogic.ai/v1/gateway, gpt-5.6-luna, 3s, `${CHATKHU_API_KEY:}`. 키가 비면 `chatkhu`는 스텁 | 07 §5.4 |
 | `graffiti.moderation.openai.{base-url, model, timeout, api-key}` | https://api.openai.com/v1, omni-moderation-latest, 3s, `${OPENAI_API_KEY:}`. 키가 비면 `openai-text`, `openai-image`는 스텁. 그림은 `ml.render-max-side`로 렌더링한 PNG | 07 §5.5 |
 | `graffiti.moderation.drawing-checks` | [openai-image] | D-19 |

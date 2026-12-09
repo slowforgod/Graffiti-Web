@@ -83,10 +83,10 @@
     "width": 7680, "height": 4320, "chunkSize": 480, "cellSize": 48,
     "zoomMin": 0.25, "zoomMax": 4.0,
     "palette": ["#000000", "#FFFFFF", "..."], "strokeWidthMin": 2, "strokeWidthMax": 16, "defaultStrokeWidth": 4,
-    "fontSizes": [10,11,12,13,14,15,16,20,24,32,36,40,48,64,96], "defaultFontSize": 24,
+    "fontSizeMin": 10, "fontSizeMax": 512, "defaultFontSize": 24,
     "fonts": ["pretendard", "gowun-dodum", "galmuri", "jalnan", "kyobo-hand", "cafe24-ssurround"],
     "defaultFont": "pretendard", "textWidthPercent": 125, "minColorAlpha": 26,
-    "textMaxLength": 50, "maxBbox": 1024, "maxDrawingBbox": 512, "maxChunks": 144,
+    "maxBbox": 512, "maxDrawingBbox": 512, "maxChunks": 144,
     "postCooldownSec": 1800, "countdownWarningSec": 300, "draftIdleTimeoutSec": 600,
     "cursorIntervalMs": 100, "draftIntervalMs": 100, "heartbeatMs": 10000,
     "countdownThresholdPermille": 700, "countdownDurationSec": 21600
@@ -168,7 +168,7 @@
 
 검증 규칙(`DoodleValidator`, SEC-02)
 - `v`는 1. 그림: 획 1개 이상, 각 획 점 1개 이상(짝수 개 정수), 좌표는 캔버스 범위 안, `c`는 팔레트 인덱스 또는 자유 색 `#RRGGBB`/`#RRGGBBAA`(대문자, 알파 `FF`는 6자리로, 알파 ≥ `minColorAlpha`, D-58. 어긋나면 `details.reason`이 `not_in_palette`·`not_a_color`·`too_transparent`), `w`는 `strokeWidthMin`~`strokeWidthMax` 사이 정수, 서버가 계산한 bbox(점 최소·최대를 굵기 절반만큼 넓혀 `floor`/`ceil`) ≤ `maxDrawingBbox`²(512², D-48). `/app/draft`의 `points`도 같은 상한. 그림에 `bbox`를 보내면 거절
-- 텍스트: `c`는 그림과 같은 규칙. 1~50자(줄바꿈 제외, 코드 포인트 기준), 공백만은 거절, 줄바꿈 외 제어 문자 금지, `size`는 허용 목록 값, `(x, y)`와 상자 전체가 캔버스 안, bbox 상한(D-31: 너비 ≤ `size` × 가장 긴 줄 글자 수, 높이 ≤ `size` × 1.4 × 줄 수, 각각 1~1024) + `size` × 줄 수 ≤ 1024
+- 텍스트: `c`는 그림과 같은 규칙. 1자 이상(줄바꿈 제외, 글자 수 상한 없음, D-59), 공백만은 거절, 줄바꿈 외 제어 문자 금지, `size`는 `fontSizeMin`~`fontSizeMax` 정수(10~512), `(x, y)`와 상자 전체가 캔버스 안, bbox 상한(D-31: 너비 ≤ `size` × 가장 긴 줄 글자 수, 높이 ≤ `size` × 1.4 × 줄 수, 각각 1~512) + `size` × 줄 수 ≤ 512. 자동 줄바꿈은 클라이언트가 `text`에 `\n`으로 넣어 보낸다
 - 요청 본문 2MB 이하(넘으면 읽기를 멈추고 413), 알 수 없는 필드·중복 키·문자열 숫자·소수 좌표는 거절
 - 실패하면 `details.field`(`strokes`, `p`, `c`, `w`, `text`, `size`, `x`, `bbox`, `kind`, `v`, 알 수 없는 필드 이름, 형식 오류는 `body`)와 `details.reason`
 
