@@ -3,6 +3,7 @@ package kr.ac.khu.graffiti.doodle;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import kr.ac.khu.graffiti.page.CellGeometry;
 import kr.ac.khu.graffiti.page.Footprint;
 
@@ -18,6 +19,9 @@ public final class DoodleValidator {
 
     // D-31: a text line is at most this many times its font size high (in tenths).
     private static final int LINE_HEIGHT_TENTHS = 14;
+
+    /** The alignments a text may name (D-60). Left is the default and is never sent, so one spelling each. */
+    private static final Set<String> ALIGNMENTS = Set.of("center", "right");
 
     /**
      * The page's sizes and the doodle limits from configuration. {@code fontSizeMin..fontSizeMax}: any whole text
@@ -39,11 +43,14 @@ public final class DoodleValidator {
 
     /**
      * {@code payload} of a text; {@code (x, y)} is the top-left corner. {@code f} is the font id (13); texts
-     * from before fonts have none and are stored without it.
+     * from before fonts have none and are stored without it. {@code a} is the line alignment in the bbox,
+     * {@code center} or {@code right} (D-60); left texts have none.
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record TextPayload(Integer v, String text, Object c, Integer size, Integer x, Integer y, String f) {
+    public record TextPayload(Integer v, String text, Object c, Integer size, Integer x, Integer y, String f,
+            String a) {
     }
+
 
     /** The box size the client measured for a text (D-31). Drawings send none. */
     public record Size(Integer w, Integer h) {
@@ -170,6 +177,9 @@ public final class DoodleValidator {
         if (payload.f() != null && !limits.fonts().contains(payload.f())) {
             throw invalid("f", "not_allowed");
         }
+        if (payload.a() != null && !ALIGNMENTS.contains(payload.a())) {
+            throw invalid("a", "not_allowed");
+        }
         CellGeometry g = limits.geometry();
         if (payload.x() == null || payload.y() == null || !inCanvas(payload.x(), payload.y(), g)) {
             throw invalid("x", "out_of_canvas");
@@ -192,7 +202,7 @@ public final class DoodleValidator {
             throw invalid("bbox", "too_big");
         }
         Box box = new Box(x, y, w, h);
-        return new Validated("TEXT", box, new TextPayload(VERSION, text, payload.c(), size, x, y, payload.f()),
+        return new Validated("TEXT", box, new TextPayload(VERSION, text, payload.c(), size, x, y, payload.f(), payload.a()),
                 Footprint.ofBox(x, y, w, h, g), chunks(box, limits));
     }
 

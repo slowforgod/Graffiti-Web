@@ -206,7 +206,8 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
   "c": 0,
   "size": 24,
   "x": 1500, "y": 900,                 // 왼쪽 위 기준
-  "f": "jalnan"                        // 글꼴 id (13). 글꼴 이전 낙서에는 없음 → 첫 글꼴로 그림
+  "f": "jalnan",                       // 글꼴 id (13). 글꼴 이전 낙서에는 없음 → 첫 글꼴로 그림
+  "a": "center"                        // 줄 정렬 "center"|"right" (D-60). 없으면 왼쪽, 각 줄을 bbox 너비 안에서 정렬
 }
 ```
 
