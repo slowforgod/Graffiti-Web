@@ -924,3 +924,118 @@ body {
   border: 1px dashed #5c6bc0;
   pointer-events: none;
 }
+
+/* "피드백 to 기획자" (17-feedback, D-64): bottom left, in the 100px the centred toolbar leaves free. */
+.feedback-button {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 10;
+  max-width: 84px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  color: #263238;
+  font-size: 13px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+/* On a phone the toolbar takes the whole bottom edge: sit above it (FeedbackButton measures it). */
+@media (max-width: 720px) {
+  .feedback-button {
+    left: 8px;
+    bottom: calc(var(--toolbar-height, 48px) + 16px);
+    max-width: none;
+  }
+}
+
+.feedback-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 20px 22px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+}
+
+.feedback-dialog h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
+.feedback-dialog fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.feedback-dialog legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.feedback-hint,
+.feedback-count {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  color: #5f6673;
+}
+
+.feedback-count {
+  margin-top: 2px;
+  text-align: right;
+}
+
+.feedback-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.feedback-choice input {
+  margin-top: 2px;
+}
+
+.feedback-words {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+}
+
+.feedback-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* The admin's view of the answers. */
+.admin-feedback-counts {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.admin-feedback-words {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-feedback-title {
+  margin: 4px 0 6px;
+  font-size: 15px;
+}

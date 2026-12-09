@@ -27,6 +27,7 @@ import DraftActions from '../ui/DraftActions';
 import DraftMoveHandle from '../ui/DraftMoveHandle';
 import FadingNotice from '../ui/FadingNotice';
 import { controlScale } from '../ui/controlScale';
+import FeedbackButton from '../feedback/FeedbackButton';
 import MyDoodlesPanel from '../ui/MyDoodlesPanel';
 import Minimap from '../ui/Minimap';
 import StatusBar from '../ui/StatusBar';
@@ -608,6 +609,8 @@ function PageCanvas({ page, link, me, onPageEnded: pageEnded, turnNotice, header
           onOut: zoomOut < viewport.scale ? () => zoomTo(zoomOut) : undefined,
         }}
       />
+      {/* After the toolbar, which it measures on a phone. */}
+      <FeedbackButton />
       {mine.open && <MyDoodlesPanel mine={mine} canDelete={author !== null} />}
       {notice && <FadingNotice key={notice} message={notice} onDismiss={dismissNotice} />}
       <Minimap config={config} cells={cells} view={visibleWorldRect(viewport, size)} />
