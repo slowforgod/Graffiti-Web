@@ -185,6 +185,23 @@ class PublishIT extends WebIntegrationTest {
     }
 
     @Test
+    void aTextKeepsItsAlignmentAndALeftTextIsStoredWithout() throws Exception {
+        // D-60
+        String centred = TEXT.replace("\"y\": 900}", "\"y\": 900, \"a\": \"center\"}");
+        JsonNode body = read(publish(author, centred).andExpect(status().isCreated()));
+        String id = body.at("/doodle/id").asText();
+
+        assertThat(body.at("/doodle/payload/a").asText()).isEqualTo("center");
+        assertThat(json.readTree(jdbc.queryForObject("SELECT payload FROM doodle WHERE id = ?", String.class,
+                Long.parseLong(id))).get("a").asText()).isEqualTo("center");
+        clock.advance(props.postCooldown().plusSeconds(1));
+        String plain = read(publish(author, TEXT.replace("1500", "2500")).andExpect(status().isCreated()))
+                .at("/doodle/id").asText();
+        assertThat(json.readTree(jdbc.queryForObject("SELECT payload FROM doodle WHERE id = ?", String.class,
+                Long.parseLong(plain))).has("a")).isFalse();
+    }
+
+    @Test
     void aSecondPostWithinTheCooldownIsRefusedAndAdminsAreExempt() throws Exception {
         publish(author, DRAWING).andExpect(status().isCreated());
         Instant first = lastPostedAt(author);
@@ -402,6 +419,7 @@ class PublishIT extends WebIntegrationTest {
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 513, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 48, \"h\": 24}}", "size"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}, \"bbox\": {\"w\": 61, \"h\": 24}}", "bbox"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0, \"f\": \"papyrus\"}, \"bbox\": {\"w\": 48, \"h\": 24}}", "f"),
+                bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0, \"a\": \"left\"}, \"bbox\": {\"w\": 48, \"h\": 24}}", "a"),
                 bad("{\"kind\": \"TEXT\", \"payload\": {\"v\": 1, \"text\": \"ab\", \"c\": 0, \"size\": 24, \"x\": 0, \"y\": 0}}", "bbox"),
                 bad("{\"kind\": \"TEXT\", \"kind\": \"TEXT\"}", "body"),
                 bad("not json", "body"));

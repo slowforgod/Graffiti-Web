@@ -42,7 +42,7 @@ class TextShrinkerTest {
 
     @Test
     void theFontStays() {
-        Validated big = DoodleValidator.text(new TextPayload(1, "시발", 0, 24, 0, 0, "pretendard"), new Size(48, 24),
+        Validated big = DoodleValidator.text(new TextPayload(1, "시발", 0, 24, 0, 0, "pretendard", null), new Size(48, 24),
                 LIMITS);
 
         assertThat(((TextPayload) TextShrinker.shrink(big, 10, LIMITS).doodle().payload()).f()).isEqualTo("pretendard");
@@ -53,7 +53,18 @@ class TextShrinkerTest {
         assertThat(TextShrinker.shrink(text("시발", 10, 0, 0, 20, 14), 10, LIMITS)).isNull();
     }
 
+    @Test
+    void keepsTheAlignment() {
+        // D-60: the shrunk lines stay centred in the shrunk box.
+        Validated big = DoodleValidator.text(new TextPayload(1, "시발\n시험이다", 0, 24, 100, 100, null, "center"),
+                new Size(120, 48), LIMITS);
+
+        TextShrinker.Shrunk s = TextShrinker.shrink(big, 10, LIMITS);
+
+        assertThat(((TextPayload) s.doodle().payload()).a()).isEqualTo("center");
+    }
+
     private static Validated text(String text, int size, int x, int y, int w, int h) {
-        return DoodleValidator.text(new TextPayload(1, text, 0, size, x, y, null), new Size(w, h), LIMITS);
+        return DoodleValidator.text(new TextPayload(1, text, 0, size, x, y, null, null), new Size(w, h), LIMITS);
     }
 }

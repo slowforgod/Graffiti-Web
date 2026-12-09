@@ -92,7 +92,7 @@ class DoodleValidatorTest {
         assertThat(v.bbox()).isEqualTo(new Box(1500, 900, 72, 48));
         assertThat(v.footprint()).isEqualTo(Footprint.ofBox(1500, 900, 72, 48, GEOMETRY));
         assertThat(v.chunks()).containsExactly(16 + 3); // (1500, 900) is chunk col 3, row 1
-        assertThat(v.payload()).isEqualTo(new TextPayload(1, "안녕\n경희대", 0, 24, 1500, 900, null));
+        assertThat(v.payload()).isEqualTo(new TextPayload(1, "안녕\n경희대", 0, 24, 1500, 900, null, null));
     }
 
     @Test
@@ -106,7 +106,7 @@ class DoodleValidatorTest {
         assertRefused(() -> text("안녕\n경희대", 24, 0, 0, 72, 68), "bbox", "too_big");
         assertRefused(() -> text("가", 24, 7670, 0, 20, 24), "bbox", "out_of_range");
         assertRefused(() -> text("가", 24, 0, 0, 0, 24), "bbox", "out_of_range");
-        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, null), null), "bbox", "required");
+        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, null, null), null), "bbox", "required");
         // Many line breaks cannot draw outside the bbox limit: 6 lines of 96px.
         assertRefused(() -> text("가" + "\n".repeat(5), 96, 0, 0, 96, 512), "bbox", "too_big");
         assertRefused(() -> text("가", 24, 0, 0, 30, 513), "bbox", "out_of_range");
@@ -124,11 +124,26 @@ class DoodleValidatorTest {
     }
 
     @Test
+    void anAlignmentIsKeptAsSentAndOnlyCentreOrRightAreNamed() {
+        // D-60: left is the default and is not sent.
+        Validated centred = textWith(new TextPayload(1, "가\n나다", 0, 24, 0, 0, null, "center"), new Size(60, 48));
+        assertThat(((TextPayload) centred.payload()).a()).isEqualTo("center");
+        assertThat(((TextPayload) textWith(new TextPayload(1, "가", 0, 24, 0, 0, null, "right"), new Size(30, 24))
+                .payload()).a()).isEqualTo("right");
+        assertThat(((TextPayload) textWith(new TextPayload(1, "가", 0, 24, 0, 0, null, null), new Size(30, 24))
+                .payload()).a()).isNull();
+        for (String bad : new String[] {"left", "CENTER", "justify", ""}) {
+            assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, null, bad), new Size(30, 24)), "a",
+                    "not_allowed");
+        }
+    }
+
+    @Test
     void anyWholeSizeInTheRangeIsAllowed() {
         assertThat(text("가", 37, 0, 0, 40, 37).kind()).isEqualTo("TEXT");
         assertThat(text("가", 512, 0, 0, 1, 512).kind()).isEqualTo("TEXT");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 9, 0, 0, null), new Size(1, 1)), "size", "not_allowed");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 513, 0, 0, null), new Size(1, 1)), "size", "not_allowed");
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 9, 0, 0, null, null), new Size(1, 1)), "size", "not_allowed");
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 513, 0, 0, null, null), new Size(1, 1)), "size", "not_allowed");
     }
 
     @Test
@@ -139,7 +154,7 @@ class DoodleValidatorTest {
 
         assertThat(((DrawingPayload) v.payload()).strokes()).extracting(StrokeInput::c)
                 .containsExactly("#12AB9F", "#12AB9F80", 3);
-        assertThat(((TextPayload) textWith(new TextPayload(1, "가", "#00000040", 24, 0, 0, null), new Size(24, 24))
+        assertThat(((TextPayload) textWith(new TextPayload(1, "가", "#00000040", 24, 0, 0, null, null), new Size(24, 24))
                 .payload()).c()).isEqualTo("#00000040");
     }
 
@@ -159,7 +174,7 @@ class DoodleValidatorTest {
         assertRefused(() -> drawing(colour("#00000019")), "c", "too_transparent");
         assertRefused(() -> drawing(colour("#00000000")), "c", "too_transparent");
         assertThat(drawing(colour("#0000001A")).kind()).isEqualTo("DRAWING");
-        assertRefused(() -> textWith(new TextPayload(1, "a", "#ZZZZZZ", 24, 0, 0, null), new Size(1, 1)), "c",
+        assertRefused(() -> textWith(new TextPayload(1, "a", "#ZZZZZZ", 24, 0, 0, null, null), new Size(1, 1)), "c",
                 "not_a_color");
     }
 
@@ -171,24 +186,24 @@ class DoodleValidatorTest {
         assertRefused(() -> text("a\rb", 24, 0, 0, 72, 24), "text", "control_character");
         assertRefused(() -> text("a\u0000", 24, 0, 0, 48, 24), "text", "control_character");
         assertRefused(() -> text("a\uD800", 24, 0, 0, 48, 24), "text", "control_character");
-        assertRefused(() -> textWith(new TextPayload(1, null, 0, 24, 0, 0, null), new Size(1, 1)), "text", "required");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 12, 24, 0, 0, null), new Size(1, 1)), "c",
+        assertRefused(() -> textWith(new TextPayload(1, null, 0, 24, 0, 0, null, null), new Size(1, 1)), "text", "required");
+        assertRefused(() -> textWith(new TextPayload(1, "a", 12, 24, 0, 0, null, null), new Size(1, 1)), "c",
                 "not_in_palette");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 24, 7680, 0, null), new Size(1, 1)), "x",
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 24, 7680, 0, null, null), new Size(1, 1)), "x",
                 "out_of_canvas");
-        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 24, null, 0, null), new Size(1, 1)), "x",
+        assertRefused(() -> textWith(new TextPayload(1, "a", 0, 24, null, 0, null, null), new Size(1, 1)), "x",
                 "out_of_canvas");
-        assertRefused(() -> textWith(new TextPayload(null, "a", 0, 24, 0, 0, null), new Size(1, 1)), "v", "unsupported");
+        assertRefused(() -> textWith(new TextPayload(null, "a", 0, 24, 0, 0, null, null), new Size(1, 1)), "v", "unsupported");
     }
 
     @Test
     void textKeepsAListedFontAndRefusesOthers() {
-        Validated v = textWith(new TextPayload(1, "가", 0, 24, 0, 0, "jalnan"), new Size(24, 24));
+        Validated v = textWith(new TextPayload(1, "가", 0, 24, 0, 0, "jalnan", null), new Size(24, 24));
 
         assertThat(((TextPayload) v.payload()).f()).isEqualTo("jalnan");
-        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, "comic-sans"), new Size(24, 24)), "f",
+        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, "comic-sans", null), new Size(24, 24)), "f",
                 "not_allowed");
-        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, ""), new Size(24, 24)), "f",
+        assertRefused(() -> textWith(new TextPayload(1, "가", 0, 24, 0, 0, "", null), new Size(24, 24)), "f",
                 "not_allowed");
     }
 
@@ -205,7 +220,7 @@ class DoodleValidatorTest {
     }
 
     private static Validated text(String text, int size, int x, int y, int w, int h) {
-        return textWith(new TextPayload(1, text, 0, size, x, y, null), new Size(w, h));
+        return textWith(new TextPayload(1, text, 0, size, x, y, null, null), new Size(w, h));
     }
 
     private static Validated textWith(TextPayload payload, Size size) {

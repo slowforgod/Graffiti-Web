@@ -28,7 +28,7 @@ final class TextShrinker {
         }
         DoodleValidator.Box b = doodle.bbox();
         Size box = new Size(scaled(b.w(), size, p.size()), scaled(b.h(), size, p.size()));
-        Validated shrunk = DoodleValidator.text(new TextPayload(p.v(), p.text(), p.c(), size, p.x(), p.y(), p.f()), box,
+        Validated shrunk = DoodleValidator.text(new TextPayload(p.v(), p.text(), p.c(), size, p.x(), p.y(), p.f(), p.a()), box,
                 limits);
         return new Shrunk(shrunk, p.size());
     }
