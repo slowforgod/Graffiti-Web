@@ -1,5 +1,5 @@
 const MESSAGES: Record<string, string> = {
-  DOMAIN_NOT_ALLOWED: '경희대학교 계정으로만 로그인할 수 있어요.',
+  EMAIL_NOT_VERIFIED: '이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요.',
   LOGIN_FAILED: '로그인하지 못했어요. 다시 시도해 주세요.',
 };
 
