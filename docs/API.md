@@ -189,6 +189,7 @@
 | POST | `/api/admin/users/{id}/ban` | `{ "reason": "...", "hideCurrentPageDoodles": true }` |
 | POST | `/api/admin/users/{id}/unban` | 차단 해제 |
 | GET | `/api/admin/actions?page=0&size=50` | 조치 기록, 최신순 (SEC-14). **07 틀에서 구현** |
+| GET | `/api/admin/feedback?page=0&size=50` | "피드백 to 기획자" 응답과 선택지별 횟수 (§4a, D-64) |
 
 07 틀에서 구현한 관리자 API (나머지는 10에서)
 - 목록: `moderation` 기본 `HELD`. HELD는 오래된 순(검토 대기열), REJECTED·PASSED·UNCHECKED는 최신순. PASSED·UNCHECKED는 게시 중인 것만(`status=PUBLISHED`). `size`는 1~`graffiti.query.admin-page-size-max`(100), `page` ≥ 0, 아니면 400 `VALIDATION_FAILED`
@@ -200,7 +201,20 @@
 
 관리자는 메인 캔버스에서도 아무 doodle이나 선택해 `DELETE /api/admin/doodles/{id}`를 호출할 수 있습니다.
 
-## 5. 운영
+### 4a. 의견 (17-feedback, D-64)
+- `GET /api/admin/feedback?page=0&size=50` → `200 { "items": [{ "id", "question", "choices": ["too-many-eyes", "other"], "other": "부끄러워요", "signedIn": false, "createdAt" }], "page", "size", "total", "counts": { "why-no-doodle": { "no-need": 3, "too-many-eyes": 5, "other": 2 } } }`. 최신순. `other`는 없으면 `null`, `choices`는 문항 순서. `counts`는 지금까지 모든 응답에서 각 선택지가 체크된 횟수(복수 선택이라 합이 `total`보다 클 수 있음). 보낸 사람 정보는 없음(저장하지 않음). `size`는 1~`admin-page-size-max`(100), `page` ≥ 0, 아니면 `400`. 관리자 화면의 "의견" 탭이 `size=100`으로 `total`까지 읽는다(D-54)
+
+## 5. 의견 보내기 "피드백 to 기획자" (17-feedback, D-64)
+
+- `POST /api/feedback` — **공개**(비로그인도 가능), CSRF 토큰은 필요
+  - 요청 `{ "question": "why-no-doodle", "choices": ["no-need", "other"], "other": "자유 의견" }`. `other`는 `"other"`를 골랐을 때만
+  - 응답 `201 { "id": "17" }`
+  - 문항과 선택지 id는 `FeedbackCatalog`(서버)와 `frontend/src/feedback/feedbackApi.ts`(문구)에 있다. 지금 문항: `why-no-doodle`("낙서를 안 하게 되는 이유가 있다면?") — `no-need`(딱히 낙서를 할 필요를 못 느낌), `too-many-eyes`(익명이라도 너무 많은 사람들이 봐서 부담스러움), `other`(다른 의견, 글 작성)
+  - 검증(`400 VALIDATION_FAILED`, `details.field`/`reason`): 모르는 문항 `question/unknown`, 선택 없음 `choices/required`, 모르는 선택지 `choices/unknown`, 같은 선택지 두 번 `choices/repeated`, `other`를 골랐는데 글이 비었음 `other/required`, 앞뒤 공백을 뺀 글이 `graffiti.feedback.other-max-length`(500)자 초과 `other/too_long`, `other`를 고르지 않고 글을 보냄 `other/not_allowed`. 본문 없음 `body/required`
+  - 저장: 글은 앞뒤 공백을 빼고, 선택지는 문항 순서로. 보낸 사람은 저장하지 않고 로그인 상태였는지(`signed_in`)만 남긴다. 차단·동의 전 사용자도 보낼 수 있다
+  - 제한(SEC-08): 로그인 사용자 한 명마다, 그리고 **비로그인 전체가 함께** 초당 `graffiti.feedback.requests-per-second`(2)회, 넘으면 `429 RATE_LIMITED`. 로그인 사용자는 `web.write-requests-per-second`도 함께. nginx의 IP당 `/api/` 제한도 그대로
+
+## 5b. 운영
 
 | 메서드 | 경로 | 권한 | 설명 |
 |---|---|---|---|

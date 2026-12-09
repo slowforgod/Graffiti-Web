@@ -357,6 +357,8 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.query.admin-page-size-max` | 100 (관리자 목록 한 번의 최대 개수) | 07 틀 |
 | `graffiti.web.admin-requests-per-second` | 20 (관리자 한 명의 `/api/admin/**` 요청, 초당) | SEC-08/09, 11 |
 | `graffiti.web.write-requests-per-second` | 10 (로그인 사용자 한 명의 그 밖의 `/api/**` POST·PUT·PATCH·DELETE, 초당) | SEC-08/09, 11 |
+| `graffiti.feedback.requests-per-second` | 2 (`POST /api/feedback`, 로그인 사용자 한 명마다, 비로그인은 모두 합쳐서, 초당) | SEC-08, D-64 |
+| `graffiti.feedback.other-max-length` | 500 ("다른 의견" 글자 수, 열 `VARCHAR(500)`이라 500 이하만 시작) | SEC-09, D-64 |
 | `graffiti.moderation.timeout` | 5s (검사기 하나마다) | D-18 |
 | `graffiti.moderation.unchecked` | 환경변수 `MODERATION_UNCHECKED`, 기본 `HOLD`. 실제 검사 없이 스텁만 지난 낙서를 보류(`HOLD`)할지 미검사로 게시(`PUBLISH`, 로컬 전용)할지 | 07 틀, D-42 |
 | `graffiti.moderation.text-checks` | [personal-info, word-filter, chatkhu, openai-text] (순서대로, 없는 구현은 스텁) | D-19, 07 |

@@ -114,7 +114,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 15. **PR과 머지는 Claude가 한다** (현 지시, 2026-12-09). 모든 작업은 Claude가 PR을 열고, CI가 통과하면 사람을 기다리지 않고 Claude가 "Rebase and merge"로 머지한다(D-41). 머지 전에 PR 브랜치가 최신 `main` 위에 있는지 확인한다. 충돌이 나면 **최근 지침**(번호가 큰 D-xx, 최근 명세 변경)을 기준으로 풀되, 앞서 머지된 기능도 지우지 않고 함께 살린다. force push는 하지 않으므로 리베이스한 브랜치는 새 이름(`-v2`, `-v3` …)으로 올리고, 이전 PR은 새 PR 링크를 남기고 닫는다. 충돌을 풀었으면 어느 파일을 어떻게 풀었는지 PR 본문과 사용자 보고에 적는다. 다른 스레드가 같은 PR을 다루고 있으면 한 곳에서만 푸시한다.
 
 ## 7. 코드 규칙
-- 백엔드는 기능별 패키지(`auth`, `user`, `page`, `doodle`, `moderation`, `realtime`, `admin`, `common`, `config`). 순수 로직은 Spring 의존 없는 클래스로 만들고 단위 테스트한다.
+- 백엔드는 기능별 패키지(`auth`, `user`, `page`, `doodle`, `moderation`, `realtime`, `admin`, `feedback`, `common`, `config`). 순수 로직은 Spring 의존 없는 클래스로 만들고 단위 테스트한다.
 - 현재 시각은 주입받은 `Clock`으로만 얻는다. `LocalDateTime.now()` 직접 호출 금지. 저장은 UTC.
 - 외부 API 호출에는 타임아웃을 필수로 둔다(ML 서버 호출 포함, 3초).
 - `ml/`은 Python. 모델 가중치, 학습 이미지, 데이터 추출본은 **git에 넣지 않는다**(S3 + `ml/models.lock`). ML 요청·응답 스키마를 바꾸면 `ml/serving`, `MlModerationProvider`, `API.md` §7을 같은 PR에서 고친다.

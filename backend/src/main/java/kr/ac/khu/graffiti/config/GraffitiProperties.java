@@ -30,7 +30,8 @@ public record GraffitiProperties(
         @NotNull @Valid Query query,
         @NotNull @Valid Moderation moderation,
         @NotNull @Valid Auth auth,
-        @NotNull @Valid Web web) {
+        @NotNull @Valid Web web,
+        @NotNull @Valid Feedback feedback) {
 
     public enum MlMode { OFF, SHADOW, ENFORCE }
 
@@ -236,6 +237,15 @@ public record GraffitiProperties(
             @NotEmpty List<@NotBlank String> allowedOrigins,
             @Positive int adminRequestsPerSecond,
             @Positive int writeRequestsPerSecond) {
+    }
+
+    /**
+     * "피드백 to 기획자" (17-feedback, D-64): answers per second per signed-in user and for all signed-out
+     * senders together, and the longest "다른 의견" in characters (the column is VARCHAR(500)).
+     */
+    public record Feedback(
+            @Positive int requestsPerSecond,
+            @Positive @Max(500) int otherMaxLength) {
     }
 
     private static boolean isPositive(Duration duration) {
