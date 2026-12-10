@@ -43,7 +43,7 @@
 
 CREATE TABLE users (
   id                    BIGINT       NOT NULL AUTO_INCREMENT,
-  kind                  ENUM('GUEST','GOOGLE') NOT NULL DEFAULT 'GOOGLE', -- 게스트는 Google 계정 없음 (D-68, V11)
+  kind                  ENUM('GUEST','GOOGLE') NOT NULL DEFAULT 'GOOGLE', -- 게스트는 Google 계정 없음 (D-68, V11). V13에서 관리자가 아닌 GOOGLE 행을 모두 GUEST로 바꾸고 sub·email을 지움
   google_sub            VARCHAR(64)  NULL,                  -- Google 계정 고유 ID (이메일보다 불변). 게스트는 NULL
   email                 VARCHAR(255) NULL,                  -- 관리자만 조회 가능 (D-22). 게스트는 NULL
   nickname              VARCHAR(40)  NOT NULL,              -- "익명의 펭귄 #3842"
