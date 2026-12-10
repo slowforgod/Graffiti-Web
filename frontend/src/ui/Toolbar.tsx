@@ -9,7 +9,8 @@ import FontPicker from './FontPicker';
 import FontSizeInput from './FontSizeInput';
 import { ICONS } from './icons';
 
-// Who may pick a drawing tool (API.md "작성자"): anyone signed in, consented and not banned, while connected.
+// Who may pick a drawing tool (API.md "작성자"): a guest or admin, consented and not banned, while connected.
+// 'anonymous' is a visitor who is not a guest yet: picking a tool starts that (D-68).
 export type DrawAccess = 'loading' | 'anonymous' | 'consent' | 'banned' | 'offline' | 'ok';
 
 interface Props {
@@ -17,7 +18,8 @@ interface Props {
   access: DrawAccess;
   tool: Tool;
   onTool: (tool: Tool) => void;
-  onLogin: () => void;
+  // A visitor picked a drawing tool: they become a guest first (D-68), then get this tool.
+  onStart: (tool: Tool) => void;
   // The kind of the open draft: the other kind's tools wait until it is posted or cancelled (D-10).
   draftKind: 'DRAWING' | 'TEXT' | null;
   // A palette index or a free colour from the picker (D-58).
@@ -61,12 +63,12 @@ function pickable(ids: string[]) {
 }
 
 export default function Toolbar(props: Props) {
-  const { config, access, tool, onTool, onLogin, draftKind } = props;
+  const { config, access, tool, onTool, onStart, draftKind } = props;
 
   const pick = (next: Tool) => {
     if (next !== 'move' && access === 'anonymous') {
-      // D-21: logging in starts when the pen is first picked up.
-      onLogin();
+      // D-68: becoming a guest starts when the pen is first picked up (it was a login, D-21).
+      onStart(next);
       return;
     }
     onTool(next);

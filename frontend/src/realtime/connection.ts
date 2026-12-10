@@ -7,6 +7,9 @@ const RECONNECT_DELAY_MS = 2000;
 export interface Connection extends RealtimeLink {
   activate(heartbeatMs: number): void;
   deactivate(): void;
+  // Connects again with the session's new user (a visitor became a guest, D-68): the server reads the user once,
+  // at the handshake. Listeners see a disconnect and a connect, as after a dropped socket.
+  restart(): void;
 }
 
 export function brokerUrl(location: Pick<Location, 'protocol' | 'host'>): string {
@@ -48,6 +51,12 @@ export function createConnection(factory: (url: string) => Client = (url) => new
     },
     deactivate() {
       void client.deactivate();
+    },
+    restart() {
+      if (!client.active) {
+        return;
+      }
+      void client.deactivate().then(() => client.activate());
     },
     connected: () => client.connected,
     subscribe(destination, onMessage, onReady) {

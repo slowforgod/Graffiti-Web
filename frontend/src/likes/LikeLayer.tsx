@@ -18,7 +18,8 @@ interface Props {
   pickedId?: string | null;
   // Liking for someone who may like; logging in for someone signed out. Neither: the button only shows the count.
   onToggle?: (id: string) => void;
-  onLogin?: () => void;
+  // A visitor pressed ❤️: they become a guest first (D-68).
+  onStart?: () => void;
   // While a pen stroke or another tool is in use the pointer passes through to the canvas.
   passThrough?: boolean;
 }
@@ -27,9 +28,9 @@ interface Props {
 // the count, then ❤️ (D-49, D-50). A doodle nobody liked, or any doodle when zoomed far out, shows one
 // only while it is picked (D-52).
 export default function LikeLayer(props: Props) {
-  const { doodles, viewport, screen, liked, pickedId = null, onToggle, onLogin, passThrough } = props;
+  const { doodles, viewport, screen, liked, pickedId = null, onToggle, onStart, passThrough } = props;
   const farOut = viewport.scale < LIKE_MIN_SCALE;
-  const press = onToggle ?? (onLogin ? () => onLogin() : undefined);
+  const press = onToggle ?? (onStart ? () => onStart() : undefined);
   const buttons = doodles.flatMap((d) => {
     const likes = d.likes ?? 0;
     if (d.id !== pickedId && (likes === 0 || farOut)) {

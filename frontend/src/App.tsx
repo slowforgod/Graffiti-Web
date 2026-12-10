@@ -5,6 +5,7 @@ import { ADMIN_PATH } from './admin/adminApi';
 import AuthBar from './auth/AuthBar';
 import CanvasScreen from './canvas/CanvasScreen';
 import ConsentScreen from './auth/ConsentScreen';
+import GuestStart from './auth/GuestStart';
 import LoginErrorBanner from './auth/LoginErrorBanner';
 import type { Me } from './auth/me';
 import { consent, fetchMe, logout, withdraw } from './auth/me';
@@ -39,6 +40,8 @@ export default function App() {
   // The profile menu (D-64) and where the canvas puts its "내 낙서" tab in it.
   const [menuOpen, setMenuOpen] = useState(false);
   const [mineSlot, setMineSlot] = useState<HTMLDivElement | null>(null);
+  // The "낙서 시작하기" dialog: a visitor becomes a guest before drawing or liking (D-68).
+  const [starting, setStarting] = useState(false);
 
   const refresh = useCallback(async () => {
     setMe(await loadMe());
@@ -78,6 +81,7 @@ export default function App() {
   if (window.location.pathname === ADMIN_PATH) {
     return (
       <main>
+        <LoginErrorBanner code={loginError} onClose={() => setLoginError(null)} />
         <AdminScreen me={me} />
       </main>
     );
@@ -85,7 +89,13 @@ export default function App() {
 
   return (
     <main>
-      <CanvasScreen me={me} headerSlot={headerSlot} mineSlot={mineSlot} menuOpen={menuOpen} />
+      <CanvasScreen
+        me={me}
+        headerSlot={headerSlot}
+        mineSlot={mineSlot}
+        menuOpen={menuOpen}
+        onStart={() => setStarting(true)}
+      />
       <header className="app-header">
         <h1>경희대 낙서장</h1>
         <div className="header-slot" ref={setHeaderSlot} />
@@ -102,6 +112,16 @@ export default function App() {
         </div>
       </header>
       <LoginErrorBanner code={loginError} onClose={() => setLoginError(null)} />
+      {starting && me?.authenticated === false && (
+        <GuestStart
+          siteKey={me.turnstileSiteKey ?? null}
+          onStarted={(next) => {
+            setMe(next);
+            setStarting(false);
+          }}
+          onCancel={() => setStarting(false)}
+        />
+      )}
       {me?.authenticated && me.consentRequired && (
         <ConsentScreen onAgree={agree} onCancel={() => void signOut()} />
       )}

@@ -58,6 +58,10 @@ afterEach(() => {
 function route(handlers: Record<string, (init?: RequestInit) => Response>) {
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input);
+    // The new-guest pause switch in the header (D-68) asks once; GuestPauseToggle has its own test.
+    if (url === '/api/admin/guests/pause' && !handlers[url]) {
+      return new Response(JSON.stringify({ paused: false }), { status: 200 });
+    }
     const key = Object.keys(handlers).find((k) => url.startsWith(k));
     if (!key) {
       throw new Error(`unexpected ${url}`);
