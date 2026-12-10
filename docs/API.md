@@ -42,11 +42,12 @@
 | GET | `/oauth2/authorization/google` | 공개 | Google 로그인 시작 (Spring Security 기본) |
 | GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 계정 검증(SEC-04, 모든 Google 계정, D-61) 후 `/`로 리다이렉트. `email_verified`가 아니면 `/?loginError=EMAIL_NOT_VERIFIED`, 그 밖의 실패(사용자 취소, Google 오류)는 `/?loginError=LOGIN_FAILED` |
 | POST | `/api/auth/logout` | 로그인(동의 전 허용) | 세션 무효화. 204 |
-| GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false }` |
+| GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false, "turnstileSiteKey": "..." }`(키가 없으면 `null`, D-68) |
+| POST | `/api/guest` | 공개(CSRF 필요) | 게스트 되기(D-68, 18). 본문 `{ "turnstileToken": "..." }`. 이미 세션 사용자면 그 사용자. 아니면 관리자 일시 중지 `503 GUEST_PAUSED` → Turnstile 실패 `403 TURNSTILE_FAILED` / Cloudflare 오류·시간 초과 `503 TURNSTILE_UNAVAILABLE` → 분당 `graffiti.guest.creations-per-minute`(60, 모두 합쳐) 초과 `429 RATE_LIMITED` → `users`에 게스트 행(동의 시각 = 지금)을 만들고 새 세션 ID에 로그인. 응답은 `GET /api/me`와 같은 형식 |
 | DELETE | `/api/me` | 로그인(동의 전·차단 상태 허용) | 탈퇴(D-63). 계정과 그 사람의 낙서·좋아요·검사 기록을 DB에서 지우고, 현재 페이지의 게시된 낙서는 `doodle:removed`로 내린다. 이 세션과 다른 세션을 끝낸다. 204 |
 | POST | `/api/me/consent` | 로그인(동의 전 허용) | 개인정보 동의 기록. 응답은 `GET /api/me`와 같은 형식. 다시 호출해도 최초 시각 유지 |
 
-- 모든 `/api/**`는 비로그인이면 리다이렉트가 아니라 401 `UNAUTHENTICATED`입니다(`GET /api/me` 제외).
+- 모든 `/api/**`는 비로그인이면 리다이렉트가 아니라 401 `UNAUTHENTICATED`입니다(`GET /api/me`, `POST /api/guest` 제외).
 - `XSRF-TOKEN` 쿠키는 어떤 응답에서든 내려옵니다. 앱은 시작할 때 `GET /api/me`를 부르므로 첫 변경 요청 전에 쿠키가 있습니다.
 
 `GET /api/me` (로그인 상태)
@@ -59,7 +60,8 @@
   "role": "USER",
   "consentRequired": false,
   "banned": false,
-  "cooldownEndsAt": "2026-10-21T05:30:00Z"   // last_posted_at + post-cooldown, 지났으면 null (관리자는 늘 null)
+  "cooldownEndsAt": "2026-10-21T05:30:00Z",  // last_posted_at + post-cooldown, 지났으면 null (관리자는 늘 null)
+  "guest": false                             // 게스트면 true (D-68)
 }
 ```
 

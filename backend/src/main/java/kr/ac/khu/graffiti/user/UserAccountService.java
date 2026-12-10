@@ -65,6 +65,24 @@ public class UserAccountService {
         throw new IllegalStateException("could not register a user after " + maxAttempts + " attempts");
     }
 
+    /**
+     * Creates a guest (D-68): a new nickname and cursor colour, consented at once. Retries when the nickname
+     * was taken.
+     */
+    public User createGuest() {
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                User saved = tx.execute(s -> users.saveAndFlush(User.guest(nicknames.nickname(),
+                        nicknames.cursorColor(), clock.instant().truncatedTo(ChronoUnit.MILLIS))));
+                log.info("Guest {} created", saved.getId());
+                return saved;
+            } catch (DataIntegrityViolationException e) {
+                log.debug("Guest attempt {} hit a unique key", attempt);
+            }
+        }
+        throw new IllegalStateException("could not create a guest after " + maxAttempts + " attempts");
+    }
+
     public Optional<User> find(long userId) {
         return users.findById(userId);
     }

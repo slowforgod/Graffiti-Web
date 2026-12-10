@@ -30,8 +30,8 @@ import org.springframework.security.web.csrf.CsrfException;
 
 /**
  * Google OIDC login, session cookies and CSRF (SEC-03, SEC-04). Every {@code /api/**} path needs a
- * session except the public reads {@code GET /api/me} and {@code GET /api/pages/**} and the survey answer
- * {@code POST /api/feedback} (D-66); finer checks
+ * session except the public reads {@code GET /api/me} and {@code GET /api/pages/**}, the survey answer
+ * {@code POST /api/feedback} (D-66) and becoming a guest {@code POST /api/guest} (D-68); finer checks
  * (consent, ban, admin) live in {@code @CurrentUser}. Other paths are the OAuth endpoints, health
  * and the error page.
  */
@@ -56,6 +56,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/me", "/api/pages/**").permitAll()
                         // Anyone may answer the survey, signed in or not (D-66); CSRF still applies.
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
+                        // Anyone may become a guest (D-68); CSRF, Turnstile and the per-minute cap still apply.
+                        .requestMatchers(HttpMethod.POST, "/api/guest").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .csrf(c -> c
