@@ -39,7 +39,8 @@ class ModerationChecksTest {
                 new GraffitiProperties.Api("http://chatkhu", "m", Duration.ofSeconds(3), ""),
                 new GraffitiProperties.Api("http://openai", "m", Duration.ofSeconds(3), ""),
                 new GraffitiProperties.Ml(GraffitiProperties.MlMode.SHADOW, "http://ml:8000", Duration.ofSeconds(3),
-                        4, 1024)));
+                        4, 1024),
+                new GraffitiProperties.UncheckedBurst(Duration.ofMinutes(10), 20)));
         return props;
     }
 }

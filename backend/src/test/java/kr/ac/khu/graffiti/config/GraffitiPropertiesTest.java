@@ -55,7 +55,10 @@ class GraffitiPropertiesTest {
             assertThat(p.doodle().defaultFontSize()).isEqualTo(24);
             assertThat(p.doodle().draftIdleTimeout()).isEqualTo(Duration.ofMinutes(10));
 
-            assertThat(p.postCooldown()).isEqualTo(Duration.ZERO);
+            assertThat(p.postCooldown()).isEqualTo(Duration.ofMinutes(1));
+            assertThat(p.moderation().uncheckedBurst())
+                    .isEqualTo(new GraffitiProperties.UncheckedBurst(Duration.ofMinutes(10), 20));
+            assertThat(p.guest().creationsPerMinute()).isEqualTo(60);
 
             assertThat(p.realtime().maxMessagesPerSecond()).isEqualTo(20);
             assertThat(p.realtime().maxSubscriptions()).isEqualTo(145);

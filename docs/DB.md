@@ -180,7 +180,8 @@ CREATE TABLE moderation_action (
   id               BIGINT      NOT NULL AUTO_INCREMENT,
   actor_type       ENUM('AI','ADMIN','SYSTEM') NOT NULL,
   actor_id         BIGINT      NULL,                         -- 관리자 user id
-  action           ENUM('REJECT','HOLD','APPROVE','MARK_UNCHECKED','DELETE','HIDE','RESTORE','BAN','UNBAN') NOT NULL,
+  action           ENUM('REJECT','HOLD','APPROVE','MARK_UNCHECKED','DELETE','HIDE','RESTORE','BAN','UNBAN',
+                            'PAUSE_GUESTS','RESUME_GUESTS') NOT NULL,   -- 새 게스트 일시 중지·재개 (V12, D-68)
                    -- HOLD: AI가 보류, APPROVE: 관리자가 보류를 게시, RESTORE: 관리자가 거부를 게시 (V5)
   target_doodle_id BIGINT      NULL,
   target_user_id   BIGINT      NULL,

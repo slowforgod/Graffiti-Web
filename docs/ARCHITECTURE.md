@@ -346,7 +346,8 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.doodle.default-font` | pretendard (fonts 안의 값이어야 함) | D-44 |
 | `graffiti.doodle.text-width-percent` | 125 (100 이상). 텍스트 너비 상한 = 크기 × 글자 수 × 이 값% | D-45 |
 | `graffiti.doodle.draft-idle-timeout` | 10m | D-11 |
-| `graffiti.post-cooldown` | 30m | D-12 |
+| `graffiti.post-cooldown` | 1m (`POST_COOLDOWN`, D-12의 30m는 사용자가 늘면) | D-12, D-68 |
+| `graffiti.moderation.unchecked-burst.{window, max}` | 10m, 20 (그 안에 UNCHECKED로 게시된 낙서가 20개면 다음은 HELD) | D-42, D-68 |
 | `graffiti.realtime.max-messages-per-second` | 20 | D-12 |
 | `graffiti.realtime.max-subscriptions` | 145 (`query.max-chunks` + 메타 1보다 작으면 시작 실패) | D-30 |
 | `graffiti.realtime.inbound-message-max-bytes` | 65536 (STOMP 프레임 한도와 WebSocket 컨테이너 버퍼에 같이 사용) | D-27 |
@@ -409,6 +410,7 @@ EC2 (메모리 4GB급, D-36) 보안 그룹: 80/443, 22는 팀원과 배포용 (S
 |---|---|---|
 | `/api/` IP당 속도 | 20r/s, burst 40 | SEC-09 |
 | `/oauth2/`, `/login/` IP당 속도 | 60r/m, burst 60 (학교 NAT 뒤 한 강의실이 동시에 로그인해도 통과) | SEC-09 |
+| `/api/guest` IP당 속도 | 10r/m, burst 40 (한 강의실이 함께 시작해도 통과) | SEC-18 |
 | `/ws` IP당 동시 연결 | 100 (학교 NAT 뒤 여러 학생이 한 IP를 공유) | SEC-08 |
 
 - nginx는 IP 단위로 막고, 앱은 그 뒤에서 **사용자 단위**로 한 번 더 막습니다(`auth/ApiGuards`, 11): 관리자 API는 경로 자체가 관리자 전용(핸들러가 `@CurrentUser(ADMIN)`을 빠뜨려도 403)이고 관리자마다 초당 20회, 그 밖의 상태 변경 요청은 사용자마다 초당 10회. 넘으면 `429 RATE_LIMITED`.

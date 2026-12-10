@@ -195,6 +195,8 @@
 | POST | `/api/admin/users/{id}/unban` | 차단 해제 |
 | GET | `/api/admin/actions?page=0&size=50` | 조치 기록, 최신순 (SEC-14). **07 틀에서 구현** |
 | GET | `/api/admin/feedback?page=0&size=50` | "피드백 to 기획자" 응답과 선택지별 횟수 (§4a, D-66) |
+| GET | `/api/admin/guests/pause` | `{ "paused": false }` 새 게스트 일시 중지 상태 (D-68) |
+| PUT | `/api/admin/guests/pause` | `{ "paused": true }`로 새 게스트를 멈추거나 `false`로 다시 받음. 바뀔 때만 `moderation_action(ADMIN, PAUSE_GUESTS\|RESUME_GUESTS)`. 메모리 스위치라 서버를 다시 켜면 풀림. 이미 게스트인 사람은 계속 그림 |
 
 07 틀에서 구현한 관리자 API (나머지는 10에서)
 - 목록: `moderation` 기본 `HELD`. HELD는 오래된 순(검토 대기열), REJECTED·PASSED·UNCHECKED는 최신순. PASSED·UNCHECKED는 게시 중인 것만(`status=PUBLISHED`). `size`는 1~`graffiti.query.admin-page-size-max`(100), `page` ≥ 0, 아니면 400 `VALIDATION_FAILED`

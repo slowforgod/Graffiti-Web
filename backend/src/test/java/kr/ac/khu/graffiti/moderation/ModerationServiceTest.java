@@ -224,6 +224,30 @@ class ModerationServiceTest {
         assertThat(seen.get(1).payload()).isEqualTo("{\"v\":1}");
     }
 
+    // 18-anonymous §5.4: D-42 still publishes a failed check UNCHECKED, but only up to the cap in the window.
+    @Test
+    void pastTheCapAFailedCheckIsHeldAndMarked() throws Exception {
+        kr.ac.khu.graffiti.support.MutableClock clock =
+                new kr.ac.khu.graffiti.support.MutableClock(java.time.Instant.parse("2026-12-10T10:00:00Z"));
+        UncheckedBurst burst = new UncheckedBurst(java.time.Duration.ofMinutes(10), 2, clock);
+        MlAnalysis ml = new MlAnalysis(MlMode.OFF, new DoodleRenderer(List.of("#000000"), 1024), provider, List.of(),
+                runner, Mockito.mock(MlPredictionRecorder.class), 4);
+        List<ModerationCheck> failing = List.of(check("a", n -> CheckResult.error(n, "TIMEOUT")));
+        service = new ModerationService(new ModerationChecks(failing, failing), runner, ml, json,
+                UncheckedPolicy.HOLD, burst);
+
+        assertThat(service.moderate("TEXT", TEXT).state()).isEqualTo(ModerationState.UNCHECKED);
+        assertThat(service.moderate("DRAWING", DRAWING).state()).isEqualTo(ModerationState.UNCHECKED);
+        ModerationService.Verdict third = service.moderate("TEXT", TEXT);
+
+        assertThat(third.state()).isEqualTo(ModerationState.HELD);
+        assertThat(third.shrink()).isFalse();
+        assertThat(json.readTree(third.detail()).get("heldAsBurst").asBoolean()).isTrue();
+
+        clock.advance(java.time.Duration.ofMinutes(10));
+        assertThat(service.moderate("TEXT", TEXT).state()).isEqualTo(ModerationState.UNCHECKED);
+    }
+
     private ModerationService service(UncheckedPolicy policy, MlMode mode, List<ModerationCheck> checks) {
         MlAnalysis ml = new MlAnalysis(mode, new DoodleRenderer(List.of("#000000"), 1024), provider, List.of(),
                 runner, Mockito.mock(MlPredictionRecorder.class), 4);

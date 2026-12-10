@@ -95,10 +95,10 @@
 | nginx `/api/guest` IP 제한 | 한 곳에서 몰아치기 (강의실 고려해 넉넉히) | `limit_req zone=guest rate=10r/m burst=40` |
 | 쿨다운 기본 1분 (D-12 값만) | 한 게스트의 도배, AI 비용 | `POST_COOLDOWN` 기본 `1m` |
 | UNCHECKED 회로 차단 | AI 한도를 다 쓰게 해 검사 없이 올리기 (D-42 악용) | `graffiti.moderation.unchecked-burst.{window: 10m, max: 20}` |
-| 새 게스트 일시 중지 (관리자) | 공격 중 긴급 차단 | 메모리 스위치, 재시작하면 꺼짐 |
+| 새 게스트 일시 중지 (관리자) | 공격 중 긴급 차단 | 메모리 스위치, 재시작하면 꺼짐. `PUT /api/admin/guests/pause`, 바뀔 때 `moderation_action` (V12) |
 | 차단 (기존) | 한 게스트 | `users.banned_at` 그대로 |
 
-- **UNCHECKED 회로 차단**: 게시 결과가 UNCHECKED가 될 때, 최근 `window` 동안 UNCHECKED로 게시된 낙서가 `max`개 이상이면 그 낙서는 HELD로 둔다(관리자가 보고 게시). 세는 일은 큐 안에서 메모리 카운터로(INV-02: DB 대량 조회 없음, 재시작하면 0). 관리자 게시는 예외. D-42 평소 동작은 그대로이고 상한만 더한다
+- **UNCHECKED 회로 차단**: 게시 결과가 UNCHECKED가 될 때, 최근 `window` 동안 UNCHECKED로 게시된 낙서가 `max`개 이상이면 그 낙서는 HELD로 둔다(관리자가 보고 게시). 세는 일은 검사가 끝난 뒤 큐 밖에서 메모리 카운터로(`UncheckedBurst`, INV-02: DB 조회 없음, 재시작하면 0). 관리자의 복구(restore)는 검사를 거치지 않으므로 세지 않는다. 표시는 `moderation_detail.heldAsBurst`. D-42 평소 동작은 그대로이고 상한만 더한다
 - 차단된 게스트는 쿠키를 지우고 새 게스트가 될 수 있다. Turnstile·전체 상한·쿨다운이 그 속도를 늦추는 것이 전부다(§6, 알려진 한계)
 
 ### 5.5 데이터와 마이그레이션 (V11)

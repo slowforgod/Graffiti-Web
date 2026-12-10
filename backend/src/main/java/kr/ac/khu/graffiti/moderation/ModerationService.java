@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Service;
  * {@code graffiti.moderation.ml.mode} is ENFORCE, a drawing's {@link MlAnalysis} also counts, except its
  * failures (INV-13); in SHADOW the analysis runs after the doodle is stored and is only recorded. A profanity
  * BLOCK does not stop the run (D-43).
- * {@link VerdictCombiner} makes the state.
+ * {@link VerdictCombiner} makes the state; {@link UncheckedBurst} holds an UNCHECKED one past its cap.
  */
 @Service
 public class ModerationService {
@@ -53,20 +54,27 @@ public class ModerationService {
     private final MlAnalysis ml;
     private final ObjectMapper json;
     private final GraffitiProperties.UncheckedPolicy unchecked;
+    private final UncheckedBurst burst;
 
     @Autowired
     ModerationService(ModerationChecks checks, CheckRunner runner, MlAnalysis ml, ObjectMapper json,
-            GraffitiProperties props) {
-        this(checks, runner, ml, json, props.moderation().unchecked());
+            GraffitiProperties props, UncheckedBurst burst) {
+        this(checks, runner, ml, json, props.moderation().unchecked(), burst);
     }
 
     ModerationService(ModerationChecks checks, CheckRunner runner, MlAnalysis ml, ObjectMapper json,
             GraffitiProperties.UncheckedPolicy unchecked) {
+        this(checks, runner, ml, json, unchecked, UncheckedBurst.unlimited(Clock.systemUTC()));
+    }
+
+    ModerationService(ModerationChecks checks, CheckRunner runner, MlAnalysis ml, ObjectMapper json,
+            GraffitiProperties.UncheckedPolicy unchecked, UncheckedBurst burst) {
         this.checks = checks;
         this.runner = runner;
         this.ml = ml;
         this.json = json;
         this.unchecked = unchecked;
+        this.burst = burst;
     }
 
     /** {@code payload} is the checked payload record of the doodle. */
@@ -81,8 +89,13 @@ public class ModerationService {
         }
 
         VerdictCombiner.Decision decision = VerdictCombiner.combine(enforced, unchecked, input.isText());
-        return new Verdict(decision.state(), detail(results, analysis, decision), decision.category(), analysis,
-                decision.shrink());
+        boolean overBurst = decision.state() == ModerationState.UNCHECKED && !burst.tryAdmit();
+        if (overBurst) {
+            // Too many unchecked doodles of late: hold this one for an admin (18-anonymous §5.4).
+            decision = new VerdictCombiner.Decision(ModerationState.HELD, null, false, false);
+        }
+        return new Verdict(decision.state(), detail(results, analysis, decision, overBurst), decision.category(),
+                analysis, decision.shrink());
     }
 
     private ModerationInput input(String kind, Object payload) {
@@ -92,7 +105,8 @@ public class ModerationService {
     }
 
     // The stored detail names checks and outcomes only, never the text or a provider's raw answer (SEC-05).
-    private String detail(List<CheckResult> results, MlAnalysis.Result analysis, VerdictCombiner.Decision decision) {
+    private String detail(List<CheckResult> results, MlAnalysis.Result analysis, VerdictCombiner.Decision decision,
+            boolean overBurst) {
         Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("checks", results.stream().map(ModerationService::entry).toList());
         if (analysis != null) {
@@ -102,6 +116,9 @@ public class ModerationService {
         }
         if (decision.heldAsUnchecked()) {
             detail.put("heldAsUnchecked", true);
+        }
+        if (overBurst) {
+            detail.put("heldAsBurst", true);
         }
         try {
             return json.writeValueAsString(detail);
