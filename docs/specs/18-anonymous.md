@@ -1,7 +1,7 @@
 # 18-anonymous: 로그인 없이 낙서하기 (완전 익명), Google 로그인은 관리자 전용
 
-- **상태**: DRAFT
-- **승인자**: 현 (2026-12-10 "완전 익명" 선택, 세부 결정은 Claude가 정하고 §11에 적음) / 승인일:
+- **상태**: IN_PROGRESS
+- **승인자**: 현 (2026-12-10 "완전 익명" 선택, 세부 결정은 Claude가 정하고 §11에 적음) / 승인일: 2026-12-10 (기존 계정 변환도 현 확인, 2026-12-10)
 - **브랜치**: `feat/18-anonymous-*` (PR 여러 개, §12)
 - **선행 명세**: 01, 08, 14, 15, 17 (모두 MERGED 이상)
 
@@ -66,15 +66,16 @@
    └→ POST /api/guest { "turnstileToken": "..." }   (CSRF 필요, 큐 밖)
         1. 이미 세션 사용자면 200 그대로(멱등)
         2. 관리자가 새 게스트를 멈췄으면 503 GUEST_PAUSED
-        3. 전체 분당 상한 초과면 429 RATE_LIMITED
-        4. Turnstile siteverify (3s 타임아웃, 성공 + hostname == APP_ORIGIN 호스트)
+        3. Turnstile siteverify (3s 타임아웃, 성공 + hostname == APP_ORIGIN 호스트)
            실패 403 TURNSTILE_FAILED / Cloudflare 오류·타임아웃 503 TURNSTILE_UNAVAILABLE
+        4. 전체 분당 상한 초과면 429 RATE_LIMITED
+           (Turnstile 뒤에 세야 가짜 토큰으로 자리를 다 써서 진짜 사람을 막는 일이 없다)
         5. users INSERT (kind=GUEST, google_sub/email NULL, 닉네임·커서색 생성, privacy_consented_at = now)
         6. 세션 ID 바꾸고(session fixation 방지) SessionUser(id) 저장
    └→ 200 /api/me 와 같은 모양 → 프론트는 STOMP를 끊고 다시 연결(새 principal) → 고른 도구 그대로
 ```
 - 시작하기를 누른 것이 안내 동의다(`privacy_consented_at`). `CONSENT_REQUIRED`·동의 화면은 게스트에게 나오지 않는다(관리자 첫 로그인에도 같은 안내를 씀)
-- `TURNSTILE_SECRET_KEY`가 비어 있으면 4단계를 건너뛴다(로컬·테스트, 스텁과 같은 규칙). 배포 점검이 비어 있음을 경고한다
+- `TURNSTILE_SECRET_KEY`가 비어 있으면 3단계를 건너뛴다(로컬·테스트, 스텁과 같은 규칙). 배포 점검이 비어 있음을 경고한다
 
 ### 5.2 Google 로그인은 관리자만
 - `KhuOidcUserService`가 `GoogleAccountVerifier` 뒤에 관리자 조건(D-61)을 본다. 관리자가 아니면 계정을 만들지 않고 `/admin?loginError=ADMIN_ONLY`("관리자 계정만 로그인할 수 있어요.")
@@ -177,7 +178,7 @@ critical gap: 0
 5. 게스트에게 로그아웃은 없고 "이 기기 기록 모두 지우기"만
 6. 쿨다운 기본 0 → 1분(환경변수로 바꿀 수 있음)
 7. D-42는 유지하고 UNCHECKED 회로 차단(10분 20개)만 더한다
-8. 기존 일반 Google 계정은 게스트로 바꾸고 이메일·`sub`를 지운다 (되돌릴 수 없어 머지 전 현 확인)
+8. 기존 일반 Google 계정은 게스트로 바꾸고 이메일·`sub`를 지운다 (현 확인, 2026-12-10)
 
 ## 12. PR 순서
 1. 이 명세 + D-68 (문서만)
