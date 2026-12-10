@@ -48,7 +48,7 @@ class LoginHandlersTest {
         assertThat(stored.getAuthentication().getAuthorities()).extracting(Object::toString)
                 .containsExactly("ROLE_USER");
         assertThat(stored.getAuthentication().toString()).doesNotContain("a@khu.ac.kr", "token-value");
-        assertThat(response.getRedirectedUrl()).isEqualTo("/");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/admin");
         // A login after a logout ends the account chooser until the next logout.
         assertThat(response.getHeader("Set-Cookie")).startsWith(LogoutMark.COOKIE + "=;").contains("Max-Age=0");
     }
@@ -64,7 +64,7 @@ class LoginHandlersTest {
                 new OAuth2AuthenticationException(new OAuth2Error(KhuOidcUserService.EMAIL_NOT_VERIFIED)));
 
         assertThat(session.isInvalid()).isTrue();
-        assertThat(response.getRedirectedUrl()).isEqualTo("/?loginError=EMAIL_NOT_VERIFIED");
+        assertThat(response.getRedirectedUrl()).isEqualTo("/admin?loginError=EMAIL_NOT_VERIFIED");
     }
 
     @Test
@@ -72,11 +72,11 @@ class LoginHandlersTest {
         MockHttpServletResponse cancelled = new MockHttpServletResponse();
         new LoginFailureHandler().onAuthenticationFailure(new MockHttpServletRequest(), cancelled,
                 new OAuth2AuthenticationException(new OAuth2Error("access_denied")));
-        assertThat(cancelled.getRedirectedUrl()).isEqualTo("/?loginError=LOGIN_FAILED");
+        assertThat(cancelled.getRedirectedUrl()).isEqualTo("/admin?loginError=LOGIN_FAILED");
 
         MockHttpServletResponse other = new MockHttpServletResponse();
         new LoginFailureHandler().onAuthenticationFailure(new MockHttpServletRequest(), other,
                 new BadCredentialsException("x"));
-        assertThat(other.getRedirectedUrl()).isEqualTo("/?loginError=LOGIN_FAILED");
+        assertThat(other.getRedirectedUrl()).isEqualTo("/admin?loginError=LOGIN_FAILED");
     }
 }

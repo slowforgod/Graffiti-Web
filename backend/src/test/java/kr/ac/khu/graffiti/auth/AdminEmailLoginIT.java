@@ -21,7 +21,7 @@ import org.springframework.test.context.TestPropertySource;
 
 /**
  * D-23, D-61: an {@code ADMIN_EMAILS} address becomes an admin only when Google is authoritative for it
- * (Gmail, or Workspace with a matching {@code hd}). A listed outside mailbox logs in as a plain user.
+ * (Gmail, or Workspace with a matching {@code hd}). Anyone else, a listed outside mailbox too, is refused (D-68).
  */
 @TestPropertySource(properties =
         "graffiti.auth.admin-emails=Owner@Gmail.com,staff@khu.ac.kr,owner@naver.com")
@@ -61,14 +61,24 @@ class AdminEmailLoginIT extends IntegrationTest {
     }
 
     @Test
-    void listedEmailGoogleDoesNotOwnLogsInAsUser() {
-        // A consumer Google account made with an outside mailbox: verified once, but no hd.
-        assertThat(roleAfterLogin(null, "owner@naver.com")).isEqualTo(Role.USER);
+    void listedEmailGoogleDoesNotOwnIsRefused() {
+        // A consumer Google account made with an outside mailbox: verified once, but no hd. Not an admin, and
+        // since D-68 nobody else logs in.
+        assertRefused(null, "owner@naver.com");
     }
 
     @Test
-    void unlistedEmailLogsInAsUser() {
-        assertThat(roleAfterLogin(null, "other@gmail.com")).isEqualTo(Role.USER);
+    void unlistedEmailIsRefused() {
+        assertRefused(null, "other@gmail.com");
+        assertRefused("evil.com", "staff@khu.ac.kr");
+    }
+
+    private void assertRefused(String hd, String email) {
+        String sub = "sub-" + UUID.randomUUID();
+        assertThatThrownBy(() -> oidcUserService.loadUser(request(sub, hd, true, email)))
+                .isInstanceOfSatisfying(OAuth2AuthenticationException.class, e -> assertThat(
+                        e.getError().getErrorCode()).isEqualTo(KhuOidcUserService.ADMIN_ONLY));
+        assertThat(users.findByGoogleSub(sub)).isEmpty();
     }
 
     @Test
