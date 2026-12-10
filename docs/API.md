@@ -30,7 +30,10 @@
 | `PAYLOAD_TOO_LARGE` | 413 | 2MB 초과 |
 | `MODERATION_REJECTED` | 422 | 검사 거부. `details.category`(있을 때), `details.cooldownEndsAt`(관리자는 없음) |
 | `COOLDOWN` | 429 | 게시 쿨다운. `details.retryAfterSec` |
-| `RATE_LIMITED` | 429 | 요청 속도 초과 (nginx의 IP당 한도, 앱의 사용자당 한도: 관리자 API 초당 20회, 그 밖의 변경 요청 초당 10회, 11) |
+| `RATE_LIMITED` | 429 | 요청 속도 초과 (nginx의 IP당 한도, 앱의 사용자당 한도: 관리자 API 초당 20회, 그 밖의 변경 요청 초당 10회, 11. 새 게스트는 모두 합쳐 분당 60개, D-68) |
+| `TURNSTILE_FAILED` | 403 | 게스트 되기의 Cloudflare Turnstile 확인 실패 (토큰 없음·만료·재사용·다른 호스트, D-68) |
+| `TURNSTILE_UNAVAILABLE` | 503 | Cloudflare 확인 서버 오류·시간 초과. 잠시 뒤 다시 (D-68) |
+| `GUEST_PAUSED` | 503 | 관리자가 새 게스트를 멈춤 (D-68) |
 | `INTERNAL` | 500 | 서버 오류 (내부 정보 노출 금지) |
 
 ---
