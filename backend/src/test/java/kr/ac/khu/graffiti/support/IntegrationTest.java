@@ -16,7 +16,7 @@ import org.testcontainers.containers.MySQLContainer;
  *
  * <p>The moderation checks are stubs until the criteria are settled, so the shipped default would hold every
  * doodle; tests publish unchecked ones like 06 did and stub {@code ModerationService} to test the other results.
- * The REST request caps are lifted; {@code ApiGuardsIT} tests them.
+ * The REST request caps are lifted; {@code ApiGuardsIT} tests them. So is the cap on UNCHECKED posts.
  */
 @SpringBootTest
 // The test clock stands still, so a per-second request cap would count a whole test as one second.
@@ -24,7 +24,9 @@ import org.testcontainers.containers.MySQLContainer;
 // There is no ML server in tests: SHADOW keeps a drawing's detail free of the ML path's ERROR (MlShadowIT tests it).
 @TestPropertySource(properties = {"graffiti.moderation.unchecked=PUBLISH", "graffiti.post-cooldown=30m",
         "graffiti.moderation.ml.mode=SHADOW",
-        "graffiti.web.admin-requests-per-second=100000", "graffiti.web.write-requests-per-second=100000"})
+        "graffiti.web.admin-requests-per-second=100000", "graffiti.web.write-requests-per-second=100000",
+        // Tests publish many stub-checked (UNCHECKED) doodles; the D-68 cap has its own tests (UncheckedBurstTest).
+        "graffiti.moderation.unchecked-burst.max=100000"})
 @Import(IntegrationTest.ClockConfig.class)
 public abstract class IntegrationTest {
 
