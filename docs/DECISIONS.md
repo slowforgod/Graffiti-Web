@@ -194,7 +194,7 @@
 
 ## 6. 인증과 사용자
 
-### D-21 Google 로그인 — ACCEPTED (D-21a 대체, 학교 계정 제한은 D-61로 SUPERSEDED)
+### D-21 Google 로그인 — ACCEPTED (D-21a 대체, 학교 계정 제한은 D-61로 SUPERSEDED, 일반 사용자 로그인은 D-68로 SUPERSEDED: 관리자만)
 - ~~khu.ac.kr은 Google Workspace(MX 레코드 확인)라서 **학교 Google 계정 OAuth**~~ → 모든 Google 계정(D-61)
 - ~~서버에서 `hd == "khu.ac.kr"` **그리고** `email_verified == true` **그리고** 이메일이 `@khu.ac.kr`로 끝나는지 세 가지 모두 검사~~ → `email_verified == true`만(D-61)
 - 비로그인 상태에서도 열람 가능. **펜을 처음 잡을 때** 로그인
@@ -399,7 +399,7 @@
 - **이유**: 현 요청(2026-12-09, "왼쪽에 몰지 가운데에 배치할지 오른쪽에 몰지")
 - **명세**: `specs/05-draft.md` 변경 7
 
-### D-61 모든 Google 계정으로 로그인 — ACCEPTED (현, 2026-12-09, D-21의 학교 계정 제한과 D-23a를 바꿈)
+### D-61 모든 Google 계정으로 로그인 — ACCEPTED (현, 2026-12-09, D-21의 학교 계정 제한과 D-23a를 바꿈. 일반 사용자 로그인은 D-68로 SUPERSEDED, 관리자 조건은 그대로)
 - **결정**: `@khu.ac.kr`뿐 아니라 모든 Google 계정이 로그인할 수 있다. 서버는 Google이 검증한 ID 토큰(서명, 발급자, 대상, 만료, nonce)에서 `email_verified == true`이고 이메일이 있는지만 본다(`GoogleAccountVerifier`). 로그인 요청에 `hd` 힌트를 보내지 않는다. 로그인 버튼 문구는 "구글 계정으로 로그인"
 - **거절**: `email_verified`가 `true`가 아니거나 이메일이 없으면 계정을 만들지 않고 세션을 무효화한 뒤 `/?loginError=EMAIL_NOT_VERIFIED`("이메일 인증을 마친 구글 계정으로만 로그인할 수 있어요."). 에러 코드 `DOMAIN_NOT_ALLOWED`는 없앤다
 - **관리자**: 여전히 `ADMIN_EMAILS`와 이메일이 정확히 일치해야 하고(D-23), 그 이메일의 주인이 Google이어야 한다. 곧 `@gmail.com` 주소이거나, `hd`가 이메일 도메인과 같은 Google Workspace 주소(예: `hd == "khu.ac.kr"`인 `@khu.ac.kr`). 그 밖의 주소(네이버 메일 등으로 만든 Google 계정)는 `email_verified`가 Google이 한때 메일함을 확인했다는 뜻일 뿐 지금 주인이 같다는 보장이 없다(Google ID 토큰 안내). 그런 계정은 목록에 있어도 일반 사용자로 로그인하고, 관리자였다면 다음 로그인에서 일반 사용자로 바뀐다
@@ -461,7 +461,7 @@
 - **이유**: Google 검색 결과가 `https://www.khu-web-graffiti.com`으로 연결되는데 인증서에 `www`가 없어 경고가 떴다(2026-12-10). 주소를 하나로 모으면 OAuth 리디렉션 URI·`APP_ORIGIN`·쿠키를 하나만 유지하면 된다
 
 
-### D-68 로그인 없이 누구나 낙서한다, Google 로그인은 관리자만 — PROPOSED (현, 2026-12-10, D-21·D-61의 일반 사용자 로그인, D-63·D-64의 일반 사용자 계정 기능, SEC-04의 일반 사용자 부분을 바꿈)
+### D-68 로그인 없이 누구나 낙서한다, Google 로그인은 관리자만 — ACCEPTED (현, 2026-12-10, D-21·D-61의 일반 사용자 로그인, D-63·D-64의 일반 사용자 계정 기능, SEC-04의 일반 사용자 부분을 바꿈)
 - **결정**: 일반 사용자는 로그인하지 않는다. 처음 그리거나 ❤️를 누를 때 안내 창과 Cloudflare Turnstile을 거쳐 **게스트**(`users.kind=GUEST`, 이메일·`sub` 없음)가 되고, 지금의 세션(30일)이 그 게스트를 가리킨다. 그리기·게시·좋아요·내 낙서·고치기·지우기는 그대로 동작한다. 기록은 그 브라우저에만 남는다
 - **관리자**: Google 로그인은 `/admin` 화면에서 관리자 조건(D-23, D-61)을 갖춘 계정만. 다른 계정은 만들지 않고 `ADMIN_ONLY`
 - **계정 기능**: 프로필 메뉴는 내 낙서 / 이 기기 기록 모두 지우기(`DELETE /api/me`, D-63 경로). 게스트에게 로그아웃·동의 화면은 없다(안내 창의 "시작하기"가 동의)

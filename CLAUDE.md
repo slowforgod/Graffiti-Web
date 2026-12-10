@@ -82,7 +82,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 - **SEC-01** 파라미터 바인딩만. SQL 문자열 조립 금지
 - **SEC-02** 서버가 모든 입력을 재검증. 작성자와 권한은 **세션에서만**, 요청 본문의 userId 무시
 - **SEC-03** CSRF 토큰, 쿠키 `HttpOnly`·`Secure`·`SameSite=Lax`, WebSocket `Origin` 허용 목록
-- **SEC-04** 모든 Google 계정 허용, 단 `email_verified == true`만(D-61). 관리자는 `ADMIN_EMAILS`와 정확히 일치 + Google이 그 주소의 주인(`@gmail.com` 또는 `hd`가 이메일 도메인과 같음)
+- **SEC-04** Google 로그인은 관리자만(D-68), `email_verified == true` + `ADMIN_EMAILS`와 정확히 일치 + Google이 그 주소의 주인(`@gmail.com` 또는 `hd`가 이메일 도메인과 같음). 일반 사용자는 로그인 없이 게스트
 - **SEC-05** LLM 입력은 구분자로 감싸고, 응답은 스키마로 엄격히 파싱. 텍스트는 이중 검사
 - **SEC-06** 비밀값은 환경변수로만. `.env`는 읽지도, 쓰지도, 커밋하지도 않는다
 - **SEC-07** REST와 STOMP **양쪽 모두** 인증, 인가, 검증 (`ChannelInterceptor`)

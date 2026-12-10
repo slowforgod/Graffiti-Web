@@ -35,6 +35,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         contexts.saveContext(context, request, response);
         LogoutMark.clear(response);
 
-        response.sendRedirect(request.getContextPath() + "/");
+        // Only admins log in (D-68): back to their screen.
+        response.sendRedirect(request.getContextPath() + "/admin");
     }
 }

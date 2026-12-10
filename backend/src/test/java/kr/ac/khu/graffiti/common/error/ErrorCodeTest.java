@@ -17,6 +17,7 @@ class ErrorCodeTest {
             Map.entry("BANNED", 403),
             Map.entry("CSRF_INVALID", 403),
             Map.entry("EMAIL_NOT_VERIFIED", 403),
+            Map.entry("ADMIN_ONLY", 403),
             Map.entry("NOT_FOUND", 404),
             Map.entry("PAGE_ENDED", 409),
             Map.entry("STATE_CONFLICT", 409),

@@ -35,7 +35,7 @@
                        │ mysql:8 (Docker 내부 네트워크만, 외부 포트 없음)                 │
                        └─────────────────────────────────────────────────────────────┘
                                ▲ 매일 mysqldump → S3 (SEC-11)
- Google OAuth ◀── 로그인 리다이렉트 (모든 Google 계정, email_verified 검증, SEC-04·D-61)
+ Google OAuth ◀── 관리자 로그인 리다이렉트 (관리자만, email_verified 검증, SEC-04·D-68)
 ```
 
 ## 2. 백엔드 패키지 구조
@@ -216,23 +216,31 @@ PageTimer (scheduled_end_at 도달) ──▶ 큐: EndPage(pageId)   (현재 페
 - 상태 전이는 `UPDATE ... WHERE id=? AND status=?`처럼 **이전 상태를 조건으로** 실행합니다. 영향받은 행이 0이면 예외를 던집니다.
 - T−5분 카운트다운은 클라이언트가 `scheduledEndAt`과 서버 시각 차이(`serverTime`)로 계산합니다. 서버 푸시는 필요 없습니다. 상태바(`ui/StatusBar.tsx`)와 카운트다운(`ui/TurnWarning.tsx`)은 `page:status`로 상태와 종료 시각을, `minimap:diff`로 점유율을 갱신하고, 시계는 경고 1분 전부터 1초마다, 그 전에는 30초마다 다시 봅니다(`ui/pageTime.ts`, 09).
 
-### 4.4a 로그인 (D-21, D-61, SEC-04, SEC-13)
+### 4.4a 게스트와 관리자 로그인 (D-21, D-61, D-68, SEC-04, SEC-13, SEC-18)
 
 ```
+게스트 (일반 사용자, 로그인 없음, D-68):
+브라우저: 도구를 고르거나 ❤️ ─▶ "낙서 시작하기" 창 + Turnstile ─▶ POST /api/guest { turnstileToken }  (큐 밖)
+  이미 세션 사용자면 그대로 ─ 일시 중지 503 ─ TurnstileVerifier(siteverify 3s) 403/503 ─ GuestGate 분당 상한 429
+  UserAccountService.createGuest: kind=GUEST, sub·email 없음, 동의 시각 = 지금
+  세션 ID 교체 후 SessionUser(userId) 저장 ─▶ 프론트는 STOMP를 다시 연결(새 principal)
+
+관리자 (/admin 화면의 링크에서만):
 브라우저 ─▶ /oauth2/authorization/google  (hd 힌트 없음, D-61) ─▶ Google ─▶ /login/oauth2/code/google
   Spring Security: ID 토큰 서명, iss, aud, exp, nonce 검증
   KhuOidcUserService (userinfo 호출 없음, ID 토큰 클레임만 사용)
     GoogleAccountVerifier.isAllowed: email_verified == true && email 있음 (모든 Google 계정)
-      실패 ─▶ LoginFailureHandler: 세션 무효화, /?loginError=EMAIL_NOT_VERIFIED (그 밖의 실패는 LOGIN_FAILED)
+      실패 ─▶ LoginFailureHandler: 세션 무효화, /admin?loginError=EMAIL_NOT_VERIFIED (그 밖의 실패는 LOGIN_FAILED)
     GoogleAccountVerifier.isGoogleAuthoritative: email이 @gmail.com, 또는 hd == email 도메인
+    UserAccountService.isAdmin(email, authoritative) 아니면 ─▶ 계정 없이 /admin?loginError=ADMIN_ONLY (D-68)
     UserAccountService.loginOrRegister(sub, email, authoritative): google_sub로 조회, 없으면 닉네임·커서 색과 함께 INSERT
       유니크 충돌(동시 첫 로그인, 닉네임 중복)은 새 트랜잭션으로 재시도 (최대 nickname-max-attempts)
       role = authoritative && ADMIN_EMAILS 포함 여부로 매 로그인 동기화 (D-23, D-61)
-  LoginSuccessHandler: 인증 객체를 SessionUser(userId)만 담은 것으로 교체해 세션에 저장, / 로 리다이렉트
+  LoginSuccessHandler: 인증 객체를 SessionUser(userId)만 담은 것으로 교체해 세션에 저장, /admin 으로 리다이렉트
      (ID 토큰, 이메일, Google 액세스 토큰은 세션에 남지 않음)
 
 요청: SecurityFilterChain ─ CSRF(변경 요청, XSRF-TOKEN 쿠키 → X-XSRF-TOKEN 헤더)
-      ─ /api/** 는 세션 필요(없으면 401 JSON, GET /api/me만 공개)
+      ─ /api/** 는 세션 필요(없으면 401 JSON, GET /api/me·GET /api/pages/**·POST /api/feedback·POST /api/guest 공개)
       ─ 컨트롤러의 @CurrentUser(Access): 매 요청 DB에서 동의, 차단, 역할을 읽어 판정
 ```
 

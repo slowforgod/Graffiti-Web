@@ -23,6 +23,7 @@
 | `BANNED` | 403 | 차단된 사용자 |
 | `CSRF_INVALID` | 403 | CSRF 토큰 불일치 |
 | `EMAIL_NOT_VERIFIED` | 403 | Google이 이메일을 검증하지 않은 계정 (로그인 리다이렉트 결과로 전달, D-61) |
+| `ADMIN_ONLY` | 403 | 관리자가 아닌 Google 계정의 로그인 (로그인 리다이렉트 결과로 전달, D-68) |
 | `NOT_FOUND` | 404 | 대상 없음 |
 | `PAGE_ENDED` | 409 | 현재 페이지가 아님 (INV-04) |
 | `STATE_CONFLICT` | 409 | 대상의 상태가 이미 바뀜 (관리자가 이미 처리한 보류 doodle 등) |
@@ -42,8 +43,8 @@
 
 | 메서드 | 경로 | 권한 | 설명 |
 |---|---|---|---|
-| GET | `/oauth2/authorization/google` | 공개 | Google 로그인 시작 (Spring Security 기본) |
-| GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 계정 검증(SEC-04, 모든 Google 계정, D-61) 후 `/`로 리다이렉트. `email_verified`가 아니면 `/?loginError=EMAIL_NOT_VERIFIED`, 그 밖의 실패(사용자 취소, Google 오류)는 `/?loginError=LOGIN_FAILED` |
+| GET | `/oauth2/authorization/google` | 공개 | Google 로그인 시작 (Spring Security 기본). **관리자만** 쓰며 링크는 `/admin` 화면에만 있음 (D-68) |
+| GET | `/login/oauth2/code/google` | 공개 | OAuth 콜백. 계정 검증(SEC-04) 후 관리자면 `/admin`으로 리다이렉트. `email_verified`가 아니면 `/admin?loginError=EMAIL_NOT_VERIFIED`, 관리자가 아니면 계정을 만들지 않고 `/admin?loginError=ADMIN_ONLY`(D-68), 그 밖의 실패(사용자 취소, Google 오류)는 `/admin?loginError=LOGIN_FAILED` |
 | POST | `/api/auth/logout` | 로그인(동의 전 허용) | 세션 무효화. 204 |
 | GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false, "turnstileSiteKey": "..." }`(키가 없으면 `null`, D-68) |
 | POST | `/api/guest` | 공개(CSRF 필요) | 게스트 되기(D-68, 18). 본문 `{ "turnstileToken": "..." }`. 이미 세션 사용자면 그 사용자. 아니면 관리자 일시 중지 `503 GUEST_PAUSED` → Turnstile 실패 `403 TURNSTILE_FAILED` / Cloudflare 오류·시간 초과 `503 TURNSTILE_UNAVAILABLE` → 분당 `graffiti.guest.creations-per-minute`(60, 모두 합쳐) 초과 `429 RATE_LIMITED` → `users`에 게스트 행(동의 시각 = 지금)을 만들고 새 세션 ID에 로그인. 응답은 `GET /api/me`와 같은 형식 |

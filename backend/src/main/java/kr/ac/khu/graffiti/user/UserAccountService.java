@@ -83,6 +83,14 @@ public class UserAccountService {
         throw new IllegalStateException("could not create a guest after " + maxAttempts + " attempts");
     }
 
+    /**
+     * Whether this Google login may become an admin (D-23, D-61): listed in {@code ADMIN_EMAILS} and Google owns
+     * the address. Since D-68 only such logins are let in.
+     */
+    public boolean isAdmin(String email, boolean emailOwnedByGoogle) {
+        return emailOwnedByGoogle && adminEmails.contains(normalize(email));
+    }
+
     public Optional<User> find(long userId) {
         return users.findById(userId);
     }
