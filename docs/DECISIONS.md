@@ -453,3 +453,8 @@
 - **이유**: 현 요청(2026-12-09)
 - **명세**: `specs/17-feedback.md`
 
+### D-67 `www`는 맨 도메인으로 301 리다이렉트 — ACCEPTED (현, 2026-12-10)
+- **결정**: `www.<도메인>`은 서비스하지 않고 모든 요청을 `https://<도메인>`(경로·쿼리 유지)으로 301 리다이렉트한다. 80번의 `/.well-known/acme-challenge/`만 `www`에서도 답해 인증서에 `www`를 넣을 수 있게 한다. HSTS는 맨 도메인에만 둔다
+- **인증서**: `www` 443 블록은 맨 도메인과 같은 인증서 파일(`/etc/letsencrypt/live/<도메인>/`)을 쓴다. nginx는 인증서 이름과 `server_name`을 비교하지 않으므로 인증서에 `www`가 없어도 뜬다. 그래서 설정 배포와 서버의 인증서 확장(`certbot --expand`, `deploy/README.md` §6) 사이에 순서가 없다
+- **이유**: Google 검색 결과가 `https://www.khu-web-graffiti.com`으로 연결되는데 인증서에 `www`가 없어 경고가 떴다(2026-12-10). 주소를 하나로 모으면 OAuth 리디렉션 URI·`APP_ORIGIN`·쿠키를 하나만 유지하면 된다
+

@@ -21,6 +21,8 @@ main에 머지되고 CI가 통과하면 `.github/workflows/deploy.yml`이 이미
 ## 2. DNS
 스테이징 도메인(예: `staging.<도메인>`)의 A 레코드를 Elastic IP로 지정합니다.
 
+`www.<도메인>`의 A 레코드도 같은 Elastic IP로 지정합니다. nginx는 `www`로 온 요청을 전부 `https://<도메인>`으로 301 리다이렉트합니다(D-67). 검색 결과나 사람이 `www`를 붙여 들어와도 인증서 경고 없이 열리려면 인증서에 `www`도 들어 있어야 합니다(6-2).
+
 ## 3. 서버의 `.env`
 `/opt/graffiti/.env`를 만들고 권한은 `chmod 600`으로 둡니다. 전체 키 목록은 저장소 `README.md`의 `.env` 표에 있습니다. 스테이징에 필요한 값은 아래와 같습니다.
 
@@ -59,12 +61,29 @@ Google Cloud 콘솔 → API 및 서비스 → 사용자 인증 정보 → OAuth 
    cd /opt/graffiti
    set -a; . ./.env; set +a
    docker compose --env-file .env --env-file image.env run --rm --entrypoint certbot certbot \
-     certonly --webroot -w /var/www/certbot -d "$DOMAIN" \
+     certonly --webroot -w /var/www/certbot -d "$DOMAIN" -d "www.$DOMAIN" \
      --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email
    docker compose --env-file .env --env-file image.env restart web
    ```
+   - `www` A 레코드(2번)가 먼저 있어야 `www` 확인이 통과합니다
+   - 인증서 파일 위치는 `www`를 넣어도 `/etc/letsencrypt/live/$DOMAIN/` 그대로입니다
 3. 이제 `https://<도메인>/actuator/health`가 `{"status":"UP"}`이고, http는 https로 리다이렉트됩니다
    - 갱신은 certbot 컨테이너가 12시간마다 시도하고, nginx는 6시간마다 다시 읽습니다
+
+### 이미 `www` 없이 발급한 인증서에 `www` 더하기
+`https://www.<도메인>`에서 "연결이 비공개가 아님" 경고가 뜨면 인증서에 `www`가 없는 것입니다. 2번의 `www` A 레코드를 먼저 넣고, DNS가 퍼진 뒤(`nslookup www.<도메인>`이 Elastic IP를 돌려줄 때) 서버에서 실행합니다.
+
+```bash
+cd /opt/graffiti
+set -a; . ./.env; set +a
+docker compose --env-file .env --env-file image.env run --rm --entrypoint certbot certbot \
+  certonly --webroot -w /var/www/certbot -d "$DOMAIN" -d "www.$DOMAIN" --expand \
+  --email "$LETSENCRYPT_EMAIL" --agree-tos --no-eff-email
+docker compose --env-file .env --env-file image.env restart web
+```
+
+- 순서는 상관없습니다. nginx는 인증서에 `www`가 없어도 그대로 뜨고(그동안 `https://www`만 경고), 인증서를 넓힌 뒤 `web`을 다시 시작하면 경고가 사라집니다
+- 확인: `curl -sI https://www.<도메인>/`이 `301`과 `location: https://<도메인>/`을 돌려줍니다
 
 ## 7. 되돌리기
 이전 커밋 SHA로 다시 띄웁니다.
