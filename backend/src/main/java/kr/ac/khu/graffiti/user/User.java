@@ -10,7 +10,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** A school account. The email is only for admins (D-22) and never leaves the server otherwise. */
+/**
+ * An account: a Google account (admins, D-68) or a guest with no subject and no email. The email is only for
+ * admins (D-22) and never leaves the server otherwise.
+ */
 @Entity
 @Table(name = "users")
 public class User {
@@ -18,6 +21,9 @@ public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Enumerated(EnumType.STRING)
+    private AccountKind kind;
 
     private String googleSub;
 
@@ -49,6 +55,7 @@ public class User {
     }
 
     User(String googleSub, String email, String nickname, String cursorColor, Role role, Instant createdAt) {
+        this.kind = AccountKind.GOOGLE;
         this.googleSub = googleSub;
         this.email = email;
         this.nickname = nickname;
@@ -57,8 +64,24 @@ public class User {
         this.createdAt = createdAt;
     }
 
+    /** A guest (D-68): no Google account, and starting it was its consent to the notice. */
+    static User guest(String nickname, String cursorColor, Instant now) {
+        User user = new User(null, null, nickname, cursorColor, Role.USER, now);
+        user.kind = AccountKind.GUEST;
+        user.privacyConsentedAt = now;
+        return user;
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public AccountKind getKind() {
+        return kind;
+    }
+
+    public boolean isGuest() {
+        return kind == AccountKind.GUEST;
     }
 
     public String getGoogleSub() {

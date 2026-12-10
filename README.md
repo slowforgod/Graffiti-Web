@@ -88,6 +88,7 @@ cd Graffiti-Web
 | `POST_COOLDOWN` | 게시 후 다음 게시까지 기다리는 시간. 기본 `0s`(바로 다시 게시), 사용자가 늘면 `30m` (D-12) |
 | `OPENAI_API_KEY`, `CHATKHU_API_KEY` | 모더레이션 제공자 키 (07) |
 | `ML_MODE` | 그림의 ML 검사(손글씨 OCR 포함) 모드. 기본 `ENFORCE`, 오탐이 많으면 `SHADOW`(기록만) 또는 `OFF` (D-46) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile 사이트 키와 비밀 키. 새 게스트가 사람인지 확인 (D-68). 비우면 확인하지 않음(로컬만, 공개 서버에는 반드시 넣음) |
 | `MODERATION_UNCHECKED` | `PUBLISH`로 두면 검사하지 않은 낙서도 게시됨. 로컬 그리기 테스트에만, 공개 서버에는 절대 쓰지 않음 |
 | `IMAGE_PREFIX`, `DOMAIN`, `LETSENCRYPT_EMAIL` | 스테이징·운영 서버 전용 (`deploy/README.md` §3) |
 
