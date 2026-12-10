@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import type { Me } from '../auth/me';
+import { LOGIN_URL } from '../auth/me';
 import { savePng } from '../mine/png';
 import { fetchCurrentPage } from '../shared/pageConfig';
 import type { AdminAction, ReviewDoodle, ReviewFilter } from './adminApi';
 import { describeChecks, fetchActions, fetchAll, fetchReview, rejectDoodle, restoreDoodle, takenDown } from './adminApi';
 import DoodlePreview from './DoodlePreview';
+import GuestPauseToggle from './GuestPauseToggle';
 import type { FeedbackItem, FeedbackPage } from '../feedback/feedbackApi';
 import { QUESTIONS, choiceLabel, fetchFeedback, questionTitle } from '../feedback/feedbackApi';
 
@@ -159,6 +161,13 @@ export default function AdminScreen({ me, onClose }: Props) {
     return (
       <section className="admin-screen">
         <p role="alert">관리자만 볼 수 있어요.</p>
+        {/* Google login is for admins only (D-68). A guest who logs in here leaves their guest records. */}
+        <p>
+          <a href={LOGIN_URL}>관리자 로그인 (구글 계정)</a>
+        </p>
+        {me.authenticated && me.guest && (
+          <p>관리자로 로그인하면 이 브라우저의 게스트 기록(내 낙서)과는 연결이 끊겨요.</p>
+        )}
         <a href="/">캔버스로 돌아가기</a>
       </section>
     );
@@ -168,6 +177,7 @@ export default function AdminScreen({ me, onClose }: Props) {
     <section className="admin-screen">
       <header className="admin-header">
         <h1>관리자</h1>
+        <GuestPauseToggle />
         {onClose ? (
           <button type="button" onClick={onClose}>
             닫기
@@ -238,7 +248,7 @@ export default function AdminScreen({ me, onClose }: Props) {
             <dl>
               <dt>작성자</dt>
               <dd>
-                {item.author.nickname} ({item.author.email})
+                {item.author.nickname} ({item.author.email ?? '게스트'})
               </dd>
               <dt>제출</dt>
               <dd>{new Date(item.submittedAt).toLocaleString('ko-KR')}</dd>

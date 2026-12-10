@@ -46,13 +46,13 @@ describe('LikeLayer (D-49, D-50)', () => {
     expect(onToggle).toHaveBeenCalledWith('2');
   });
 
-  it('sends someone signed out to login, and shows only the count to someone who may not like', () => {
-    const onLogin = vi.fn();
+  it('asks a visitor to become a guest (D-68), and shows only the count to someone who may not like', () => {
+    const onStart = vi.fn();
     const { rerender } = render(
-      <LikeLayer doodles={[drawing('1', 2)]} viewport={viewport} screen={size} liked={new Set()} onLogin={onLogin} />,
+      <LikeLayer doodles={[drawing('1', 2)]} viewport={viewport} screen={size} liked={new Set()} onStart={onStart} />,
     );
     fireEvent.click(screen.getByRole('button'));
-    expect(onLogin).toHaveBeenCalled();
+    expect(onStart).toHaveBeenCalled();
 
     rerender(<LikeLayer doodles={[drawing('1', 2)]} viewport={viewport} screen={size} liked={new Set()} />);
     expect(screen.getByRole('button')).toBeDisabled();

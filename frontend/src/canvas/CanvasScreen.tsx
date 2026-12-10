@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ApiError } from '../api/client';
 import type { Me } from '../auth/me';
-import { LOGIN_URL } from '../auth/me';
 import type { RealtimeLink } from '../realtime/link';
 import type { Connection } from '../realtime/connection';
 import { createConnection } from '../realtime/connection';
@@ -16,7 +15,7 @@ import { clockOffset, cooldownLeft, endsAfter, minutesLeft } from '../tools/cool
 import { draftBounds } from '../tools/draft';
 import { isHeld, publishBody, publishDoodle, replaceDoodle } from '../tools/publish';
 import { sizeGuide } from '../tools/sizeGuide';
-import type { DraftNotice } from '../tools/useDraft';
+import type { DraftNotice, Tool } from '../tools/useDraft';
 import { useDraft, wrapWidth } from '../tools/useDraft';
 import { useMyDoodles } from '../mine/useMyDoodles';
 import LikeLayer from '../likes/LikeLayer';
@@ -123,11 +122,19 @@ interface Props {
   // Where the canvas puts the "내 낙서" tab, inside the profile menu (D-64), and whether that menu is open.
   mineSlot?: HTMLElement | null;
   menuOpen?: boolean;
+  // A visitor tried to draw or like: the app asks them to become a guest (D-68).
+  onStart?: () => void;
 }
 
 // Loads the current page and shows it. A PAGE_ENDED answer or page:turned means the page turned:
 // load the new one. One STOMP connection serves every page the screen shows.
-export default function CanvasScreen({ me, headerSlot = null, mineSlot = null, menuOpen = false }: Props) {
+export default function CanvasScreen({
+  me,
+  headerSlot = null,
+  mineSlot = null,
+  menuOpen = false,
+  onStart = () => {},
+}: Props) {
   const [page, setPage] = useState<CurrentPage>();
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -155,6 +162,18 @@ export default function CanvasScreen({ me, headerSlot = null, mineSlot = null, m
       connection.deactivate();
     };
   }, [connection, heartbeatMs, turned]);
+
+  // The connection carries the user of its handshake: when a visitor becomes a guest (or a guest clears this
+  // browser's records), connect again so drafts and cursors go out as the new user (D-68).
+  const userId = me?.authenticated ? me.id : null;
+  const lastUser = useRef(userId);
+  useEffect(() => {
+    if (me === undefined || lastUser.current === userId) {
+      return;
+    }
+    lastUser.current = userId;
+    connection.restart();
+  }, [connection, me, userId]);
 
   useEffect(() => {
     let active = true;
@@ -184,6 +203,7 @@ export default function CanvasScreen({ me, headerSlot = null, mineSlot = null, m
       headerSlot={headerSlot}
       mineSlot={mineSlot}
       menuOpen={menuOpen}
+      onStart={onStart}
     />
   );
 }
@@ -198,6 +218,7 @@ interface PageCanvasProps {
   headerSlot: HTMLElement | null;
   mineSlot: HTMLElement | null;
   menuOpen: boolean;
+  onStart: () => void;
 }
 
 // How far outside a doodle's box a click still picks it, in screen pixels (D-50).
@@ -212,6 +233,7 @@ function PageCanvas({
   headerSlot,
   mineSlot,
   menuOpen,
+  onStart,
 }: PageCanvasProps) {
   const { config } = page;
   const size = useWindowSize();
@@ -328,6 +350,16 @@ function PageCanvas({
   // While a draft is open the cursor rests: the draft shows where the author is and keeps the
   // author under the SEND limit (D-12).
   const author = me?.authenticated && !me.consentRequired && !me.banned ? me : null;
+  // The tool a visitor picked before becoming a guest: given to them once they are one (D-68).
+  const pendingTool = useRef<Tool | null>(null);
+  const { setTool, online } = tools;
+  const canDraw = author !== null && online;
+  useEffect(() => {
+    if (pendingTool.current !== null && canDraw) {
+      setTool(pendingTool.current);
+      pendingTool.current = null;
+    }
+  }, [canDraw, setTool]);
   const access = drawAccess(me, tools.online);
   const pickedDoodle = pickedId === null ? null : (doodles.find((d) => d.id === pickedId) ?? null);
   const pickAt = (p: Point) => setPickedId(pickDoodle(doodles, p, PICK_SLACK_PX / viewport.scale)?.id ?? null);
@@ -564,7 +596,7 @@ function PageCanvas({
         liked={likes.liked}
         pickedId={tool === 'move' && !mine.open ? pickedId : null}
         onToggle={author ? (id) => void likes.toggle(id) : undefined}
-        onLogin={me?.authenticated === false ? () => window.location.assign(LOGIN_URL) : undefined}
+        onStart={me?.authenticated === false ? onStart : undefined}
         passThrough={stroking || tool !== 'move' || mine.open}
       />
       {headerSlot &&
@@ -611,7 +643,10 @@ function PageCanvas({
           setGuideRests(false);
           tools.setTool(t);
         }}
-        onLogin={() => window.location.assign(LOGIN_URL)}
+        onStart={(t) => {
+          pendingTool.current = t;
+          onStart();
+        }}
         draftKind={own?.kind ?? null}
         color={tools.color}
         onColor={tools.setColor}

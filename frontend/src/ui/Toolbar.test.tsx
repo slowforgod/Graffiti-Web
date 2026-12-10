@@ -14,7 +14,7 @@ function show(
   color: number | string = 0,
 ) {
   const onTool = vi.fn();
-  const onLogin = vi.fn();
+  const onStart = vi.fn();
   const onFont = vi.fn();
   const onWidth = vi.fn();
   const onColor = vi.fn();
@@ -24,7 +24,7 @@ function show(
       access={access}
       tool={tool}
       onTool={onTool}
-      onLogin={onLogin}
+      onStart={onStart}
       draftKind={draftKind}
       color={color}
       onColor={onColor}
@@ -38,14 +38,14 @@ function show(
       onRedo={history.onRedo}
     />,
   );
-  return { onTool, onLogin, onFont, onWidth, onColor };
+  return { onTool, onStart, onFont, onWidth, onColor };
 }
 
 describe('Toolbar', () => {
-  it('sends a signed-out user to login when a drawing tool is picked (D-21)', async () => {
-    const { onTool, onLogin } = show('anonymous');
+  it('asks a visitor to become a guest when a drawing tool is picked, naming the tool (D-68)', async () => {
+    const { onTool, onStart } = show('anonymous');
     await userEvent.click(screen.getByRole('button', { name: '펜' }));
-    expect(onLogin).toHaveBeenCalled();
+    expect(onStart).toHaveBeenCalledWith('pen');
     expect(onTool).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: '이동' }));
     expect(onTool).toHaveBeenCalledWith('move');
@@ -134,7 +134,7 @@ describe('Toolbar', () => {
         access="ok"
         tool="move"
         onTool={vi.fn()}
-        onLogin={vi.fn()}
+        onStart={vi.fn()}
         draftKind={null}
         color={0}
         onColor={vi.fn()}
@@ -172,7 +172,7 @@ describe('Toolbar', () => {
         access="ok"
         tool="text"
         onTool={vi.fn()}
-        onLogin={vi.fn()}
+        onStart={vi.fn()}
         draftKind={null}
         color={0}
         onColor={vi.fn()}
@@ -202,7 +202,7 @@ describe('Toolbar', () => {
         access="ok"
         tool="text"
         onTool={vi.fn()}
-        onLogin={vi.fn()}
+        onStart={vi.fn()}
         draftKind={null}
         color={0}
         onColor={vi.fn()}
@@ -262,7 +262,7 @@ describe('Toolbar', () => {
         access="ok"
         tool="text"
         onTool={vi.fn()}
-        onLogin={vi.fn()}
+        onStart={vi.fn()}
         draftKind={null}
         color={0}
         onColor={vi.fn()}

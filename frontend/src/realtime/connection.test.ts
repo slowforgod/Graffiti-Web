@@ -4,6 +4,7 @@ import { brokerUrl, createConnection } from './connection';
 
 class FakeClient {
   connected = false;
+  active = false;
   reconnectDelay = 0;
   heartbeatIncoming = 0;
   heartbeatOutgoing = 0;
@@ -97,5 +98,16 @@ describe('connection', () => {
     expect(client.heartbeatIncoming).toBe(10000);
     expect(client.heartbeatOutgoing).toBe(10000);
     expect(client.activate).toHaveBeenCalled();
+  });
+
+  it('connects again when the user changes, once it is running (D-68)', async () => {
+    const { client, connection } = make();
+    connection.restart();
+    expect(client.deactivate).not.toHaveBeenCalled();
+
+    client.active = true;
+    connection.restart();
+    expect(client.deactivate).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(client.activate).toHaveBeenCalledTimes(1));
   });
 });

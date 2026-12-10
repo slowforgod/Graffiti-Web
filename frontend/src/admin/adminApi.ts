@@ -27,7 +27,8 @@ export type ReviewDoodle = Doodle & {
   moderationState: string;
   moderationDetail: ModerationDetail | null;
   submittedAt: string;
-  author: { id: string; nickname: string; email: string };
+  // A guest has no email (D-68).
+  author: { id: string; nickname: string; email: string | null };
   // How many people liked it (D-49): shown for published doodles.
   likes?: number;
 };
@@ -114,4 +115,16 @@ export function describeChecks(detail: ModerationDetail | null): string {
     parts.push('실제 검사 없음 → 보류');
   }
   return parts.length > 0 ? parts.join(' · ') : '검사 기록 없음';
+}
+
+// "새 게스트 일시 중지" (D-68, API.md §4): stops or allows new guests; existing guests keep drawing.
+export function fetchGuestPause(): Promise<{ paused: boolean }> {
+  return apiFetch<{ paused: boolean }>('/api/admin/guests/pause');
+}
+
+export function setGuestPause(paused: boolean): Promise<{ paused: boolean }> {
+  return apiFetch<{ paused: boolean }>('/api/admin/guests/pause', {
+    method: 'PUT',
+    body: JSON.stringify({ paused }),
+  });
 }
