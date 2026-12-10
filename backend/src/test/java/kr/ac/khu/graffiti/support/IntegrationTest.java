@@ -37,6 +37,15 @@ public abstract class IntegrationTest {
         MYSQL.start();
     }
 
+    /** The shared MySQL as root, for tests that need a database of their own (migration tests). */
+    public static String rootJdbcUrl() {
+        return MYSQL.getJdbcUrl();
+    }
+
+    public static String rootPassword() {
+        return MYSQL.getPassword();
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     public static class ClockConfig {
 
