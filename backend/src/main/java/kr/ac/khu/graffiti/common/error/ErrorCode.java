@@ -18,6 +18,9 @@ public enum ErrorCode {
     MODERATION_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, "부적절한 내용이 감지되어 게시할 수 없어요."),
     COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "아직 다음 낙서를 게시할 수 없어요."),
     RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
+    TURNSTILE_FAILED(HttpStatus.FORBIDDEN, "확인에 실패했어요. 다시 시도해 주세요."),
+    TURNSTILE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "지금은 시작할 수 없어요. 잠시 후 다시 시도해 주세요."),
+    GUEST_PAUSED(HttpStatus.SERVICE_UNAVAILABLE, "지금은 새로 시작할 수 없어요. 잠시 후 다시 시도해 주세요."),
     INTERNAL(HttpStatus.INTERNAL_SERVER_ERROR, "일시적인 오류가 발생했어요.");
 
     private final HttpStatus status;

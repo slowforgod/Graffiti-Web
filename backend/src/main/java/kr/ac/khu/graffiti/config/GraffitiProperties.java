@@ -31,7 +31,8 @@ public record GraffitiProperties(
         @NotNull @Valid Moderation moderation,
         @NotNull @Valid Auth auth,
         @NotNull @Valid Web web,
-        @NotNull @Valid Feedback feedback) {
+        @NotNull @Valid Feedback feedback,
+        @NotNull @Valid Guest guest) {
 
     public enum MlMode { OFF, SHADOW, ENFORCE }
 
@@ -246,6 +247,31 @@ public record GraffitiProperties(
     public record Feedback(
             @Positive int requestsPerSecond,
             @Positive @Max(500) int otherMaxLength) {
+    }
+
+    /**
+     * Guests (18-anonymous, D-68): new guests per minute for everyone together, and the Cloudflare Turnstile
+     * check a new guest passes. A blank {@code secretKey} skips the check (local development and tests).
+     */
+    public record Guest(
+            @Positive int creationsPerMinute,
+            @NotNull @Valid Turnstile turnstile) {
+    }
+
+    public record Turnstile(
+            String siteKey,
+            String secretKey,
+            @NotBlank String verifyUrl,
+            @NotNull Duration timeout) {
+
+        public boolean enabled() {
+            return secretKey != null && !secretKey.isBlank();
+        }
+
+        @AssertTrue(message = "turnstile timeout must be positive")
+        public boolean isTimeoutPositive() {
+            return isPositive(timeout);
+        }
     }
 
     private static boolean isPositive(Duration duration) {

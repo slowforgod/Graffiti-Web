@@ -43,8 +43,9 @@
 
 CREATE TABLE users (
   id                    BIGINT       NOT NULL AUTO_INCREMENT,
-  google_sub            VARCHAR(64)  NOT NULL,              -- Google 계정 고유 ID (이메일보다 불변)
-  email                 VARCHAR(255) NOT NULL,              -- 관리자만 조회 가능 (D-22)
+  kind                  ENUM('GUEST','GOOGLE') NOT NULL DEFAULT 'GOOGLE', -- 게스트는 Google 계정 없음 (D-68, V11)
+  google_sub            VARCHAR(64)  NULL,                  -- Google 계정 고유 ID (이메일보다 불변). 게스트는 NULL
+  email                 VARCHAR(255) NULL,                  -- 관리자만 조회 가능 (D-22). 게스트는 NULL
   nickname              VARCHAR(40)  NOT NULL,              -- "익명의 펭귄 #3842"
   cursor_color          CHAR(7)      NOT NULL,              -- '#RRGGBB'
   role                  ENUM('USER','ADMIN') NOT NULL DEFAULT 'USER',
@@ -220,7 +221,7 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
 ```
 
 - `doodle_chunk`는 doodle을 **저장할 때** 함께 넣습니다(PUBLISHED, REJECTED, HELD 모두). 관리자가 보류·거부를 게시하면 이 행을 그대로 써서 청크에 알립니다. HIDDEN이나 DELETED가 돼도 행은 남기며, 조회할 때 `doodle.status='PUBLISHED'`로 거릅니다.
-- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고(차단된 사람이면 그 전에 `banned_account`에 `SHA2(google_sub, 256)`·차단 시각·사유를 남김, D-65), 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
+- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고(차단된 Google 계정이면 그 전에 `banned_account`에 `SHA2(google_sub, 256)`·차단 시각·사유를 남김, D-65), 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
 
 ## 3. payload JSON 형식
 

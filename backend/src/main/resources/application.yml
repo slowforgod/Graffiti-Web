@@ -160,3 +160,10 @@ graffiti:
   feedback:   # "피드백 to 기획자" (17-feedback, D-66)
     requests-per-second: 2   # per signed-in user, and for all signed-out senders together
     other-max-length: 500    # "다른 의견" characters (feedback.other_text is VARCHAR(500))
+  guest:   # 18-anonymous, D-68
+    creations-per-minute: 60   # new guests per minute, everyone together (nginx also limits per IP)
+    turnstile:
+      site-key: ${TURNSTILE_SITE_KEY:}       # public; the page shows the widget only when set
+      secret-key: ${TURNSTILE_SECRET_KEY:}   # blank: no check (local only, never a public deploy)
+      verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
+      timeout: 3s

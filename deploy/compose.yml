@@ -46,6 +46,9 @@ services:
       CHATKHU_API_KEY: ${CHATKHU_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ML_MODE: ${ML_MODE:-ENFORCE}   # D-46; SHADOW only records
+      # New guests pass Cloudflare Turnstile (D-68). Blank secret: no check, never on a public server
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
     mem_limit: 1g
     depends_on:
       mysql:

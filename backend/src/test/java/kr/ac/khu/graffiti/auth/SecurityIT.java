@@ -120,7 +120,7 @@ class SecurityIT extends WebIntegrationTest {
         HttpResponse<String> res = get("/api/me");
 
         assertThat(res.statusCode()).isEqualTo(200);
-        assertThat(res.body()).isEqualTo("{\"authenticated\":false}");
+        assertThat(res.body()).isEqualTo("{\"authenticated\":false,\"turnstileSiteKey\":null}");
         assertThat(setCookie(res, "XSRF-TOKEN")).isNotNull().doesNotContainIgnoringCase("HttpOnly");
     }
 
@@ -219,7 +219,7 @@ class SecurityIT extends WebIntegrationTest {
         HttpResponse<String> res = post("/api/auth/logout", browser, true, null);
 
         assertThat(res.statusCode()).isEqualTo(204);
-        assertThat(me(browser).body()).isEqualTo("{\"authenticated\":false}");
+        assertThat(me(browser).body()).isEqualTo("{\"authenticated\":false,\"turnstileSiteKey\":null}");
         Integer rows = jdbc.queryForObject("SELECT COUNT(*) FROM SPRING_SESSION WHERE PRINCIPAL_NAME = ?",
                 Integer.class, String.valueOf(user.getId()));
         assertThat(rows).isZero();

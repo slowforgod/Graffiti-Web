@@ -94,6 +94,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 - **SEC-15** 차단 여부는 ✓와 STOMP SEND마다 확인. 외부 API에는 타임아웃
 - **SEC-16** 의존성 버전 고정 (Gradle, npm, pip)
 - **SEC-17** ML 서버는 내부망 전용, OCR 글자와 이미지는 로그 금지, 학습 추출 데이터에 작성자 정보 금지
+- **SEC-18** 새 게스트는 Turnstile 서버 검증 + 모두 합쳐 분당 상한, 관리자 일시 중지 (D-68)
 
 ## 6. 작업 규칙 (gstack에서 가져옴, `docs/harness/GSTACK_HARNESS.md`)
 
