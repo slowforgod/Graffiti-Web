@@ -25,6 +25,9 @@ class ErrorCodeTest {
             Map.entry("MODERATION_REJECTED", 422),
             Map.entry("COOLDOWN", 429),
             Map.entry("RATE_LIMITED", 429),
+            Map.entry("TURNSTILE_FAILED", 403),
+            Map.entry("TURNSTILE_UNAVAILABLE", 503),
+            Map.entry("GUEST_PAUSED", 503),
             Map.entry("INTERNAL", 500));
 
     @Test
