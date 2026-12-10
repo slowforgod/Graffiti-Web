@@ -107,8 +107,8 @@ graffiti:
     text-width-percent: 125
     # D-58: a free colour (#RRGGBBAA) may be see-through down to this alpha (26 of 255, about 10%).
     min-color-alpha: 26
-  # D-12 says 30m; 0s (no wait) while there are few users. Set POST_COOLDOWN=30m to bring it back.
-  post-cooldown: ${POST_COOLDOWN:0s}
+  # D-12 says 30m; 1m while there are few users and anyone may post without login (D-68). POST_COOLDOWN=30m brings it back.
+  post-cooldown: ${POST_COOLDOWN:1m}
   realtime:
     max-messages-per-second: 20
     max-subscriptions: 145   # max-chunks chunk topics + the meta topic (D-30)
@@ -132,6 +132,11 @@ graffiti:
     drawing-checks: [openai-image]
     # A text with profanity only is published at this size, its bbox shrunk alike (D-43). Within font-size-min..max.
     shrink-font-size: 10
+    # D-42 publishes a doodle UNCHECKED when a check fails; after this many in the window the next are HELD,
+    # so flooding the AI providers cannot put unchecked doodles on the canvas without end (18-anonymous §5.4).
+    unchecked-burst:
+      window: 10m
+      max: 20
     chatkhu:
       base-url: https://factchat-cloud.mindlogic.ai/v1/gateway
       model: gpt-5.6-luna

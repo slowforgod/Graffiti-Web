@@ -176,11 +176,24 @@ public record GraffitiProperties(
             @Positive int shrinkFontSize,
             @NotNull @Valid Api chatkhu,
             @NotNull @Valid Api openai,
-            @NotNull @Valid Ml ml) {
+            @NotNull @Valid Ml ml,
+            @NotNull @Valid UncheckedBurst uncheckedBurst) {
 
         @AssertTrue(message = "moderation timeout must be positive")
         public boolean isTimeoutPositive() {
             return isPositive(timeout);
+        }
+    }
+
+    /**
+     * D-42's cap (18-anonymous §5.4): once {@code max} doodles were published UNCHECKED within {@code window},
+     * the next one that would be is HELD for an admin instead.
+     */
+    public record UncheckedBurst(@NotNull Duration window, @Positive int max) {
+
+        @AssertTrue(message = "unchecked-burst window must be positive")
+        public boolean isWindowPositive() {
+            return isPositive(window);
         }
     }
 

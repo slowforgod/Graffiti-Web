@@ -85,7 +85,7 @@ cd Graffiti-Web
 |---|---|
 | `DB_URL` | 백엔드의 DB 주소. 비우면 `application.yml`의 기본값 |
 | `ADMIN_EMAILS` | 관리자 이메일, 쉼표로 구분 (D-23). `@gmail.com`이거나 Google Workspace 주소여야 관리자가 됨 (D-61) |
-| `POST_COOLDOWN` | 게시 후 다음 게시까지 기다리는 시간. 기본 `0s`(바로 다시 게시), 사용자가 늘면 `30m` (D-12) |
+| `POST_COOLDOWN` | 게시 후 다음 게시까지 기다리는 시간. 기본 `1m`(D-68), `0s`면 바로 다시 게시, 사용자가 늘면 `30m` (D-12) |
 | `OPENAI_API_KEY`, `CHATKHU_API_KEY` | 모더레이션 제공자 키 (07) |
 | `ML_MODE` | 그림의 ML 검사(손글씨 OCR 포함) 모드. 기본 `ENFORCE`, 오탐이 많으면 `SHADOW`(기록만) 또는 `OFF` (D-46) |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile 사이트 키와 비밀 키. 새 게스트가 사람인지 확인 (D-68). 비우면 확인하지 않음(로컬만, 공개 서버에는 반드시 넣음) |
