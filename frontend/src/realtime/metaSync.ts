@@ -10,7 +10,7 @@ export interface PageStatusEvent {
   status: PageStatus;
   occupancyPermille: number;
   countdownStartedAt: string | null;
-  scheduledEndAt: string;
+  scheduledEndAt: string | null;
 }
 
 export type MetaEvent =

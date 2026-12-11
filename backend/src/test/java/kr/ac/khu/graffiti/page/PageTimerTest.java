@@ -63,6 +63,17 @@ class PageTimerTest {
         assertThat(submitted).containsExactly(new PageCommand.EndPage(8));
     }
 
+    @Test
+    void pageWithoutAnEndCancelsTheOldScheduleAndSchedulesNothing() {
+        timer.onStatusChanged(status(7, END));
+
+        timer.onStatusChanged(status(8, null));
+
+        assertThat(scheduler.tasks).hasSize(1);
+        assertThat(scheduler.tasks.getFirst().future.isCancelled()).isTrue();
+        assertThat(submitted).isEmpty();
+    }
+
     private static PageStatusChanged status(long pageId, Instant endAt) {
         return new PageStatusChanged(pageId, PageStatus.ACTIVE, 0, null, endAt);
     }

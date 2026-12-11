@@ -77,7 +77,7 @@ class CanvasReadIT extends WebIntegrationTest {
                 .andExpect(jsonPath("$.occupancyPermille").value(0))
                 .andExpect(jsonPath("$.createdAt").value(page.createdAt().toString()))
                 .andExpect(jsonPath("$.countdownStartedAt").isEmpty())
-                .andExpect(jsonPath("$.scheduledEndAt").value(page.scheduledEndAt().toString()))
+                .andExpect(jsonPath("$.scheduledEndAt").isEmpty()) // no end before the countdown (D-69)
                 .andExpect(jsonPath("$.serverTime").value(clock.instant().toString()))
                 .andExpect(jsonPath("$.config.width").value(7680))
                 .andExpect(jsonPath("$.config.height").value(4320))
@@ -153,8 +153,7 @@ class CanvasReadIT extends WebIntegrationTest {
     @Test
     void chunkLookupIsLimitedToTheCurrentPage() throws Exception {
         long oldPage = page.id();
-        clock.set(page.scheduledEndAt().plusSeconds(1));
-        processor.submit(new PageCommand.EndPage(oldPage)).join();
+        FreshPage.turn(context, clock);
 
         expectError(mvc.perform(get("/api/pages/{p}/doodles", oldPage).param("chunks", "0")), 409, "PAGE_ENDED");
         expectError(mvc.perform(get("/api/pages/{p}/minimap", oldPage)), 409, "PAGE_ENDED");

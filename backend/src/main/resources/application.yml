@@ -69,8 +69,7 @@ graffiti:
     cell-size: 48
   page:
     countdown-threshold: 0.70
-    countdown-duration: 6h
-    max-lifetime: 7d
+    countdown-duration: 6h  # the only way a page turns: 6 hours after it reaches the threshold (D-69)
     countdown-warning: 5m   # T-5 minutes warning, computed by the client (D-16)
   doodle:
     max-bbox: 1024          # largest text box; its lines wrap at this width (D-59, D-62)

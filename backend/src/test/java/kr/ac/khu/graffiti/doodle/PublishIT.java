@@ -237,8 +237,7 @@ class PublishIT extends WebIntegrationTest {
         Instant earlier = lastPostedAt(author);
         clock.advance(props.postCooldown());
         doAnswer(inv -> {
-            clock.set(page.scheduledEndAt().plusSeconds(1));
-            processor.submit(new PageCommand.EndPage(page.id())).join();
+            FreshPage.turn(context, clock);
             return inv.callRealMethod();
         }).when(moderation).moderate(anyString(), any());
 
@@ -346,8 +345,7 @@ class PublishIT extends WebIntegrationTest {
     @Test
     void aPageThatTurnsBeforeAHoldIsStoredGivesThePostBack() throws Exception {
         doAnswer(inv -> {
-            clock.set(page.scheduledEndAt().plusSeconds(1));
-            processor.submit(new PageCommand.EndPage(page.id())).join();
+            FreshPage.turn(context, clock);
             return new ModerationService.Verdict(ModerationState.HELD, null, null);
         }).when(moderation).moderate(anyString(), any());
 

@@ -73,11 +73,11 @@ CREATE TABLE page (
   cell_size                 INT        NOT NULL,
   countdown_threshold_permille SMALLINT NOT NULL,           -- 700 = 70%
   countdown_duration_sec    INT        NOT NULL,             -- 21600
-  max_lifetime_sec          INT        NOT NULL,             -- 604800
+  max_lifetime_sec          INT        NULL,                 -- D-69 이후 NULL (옛 행은 604800 기록)
   -- 시각
   created_at                DATETIME(3) NOT NULL,
   countdown_started_at      DATETIME(3) NULL,                -- 한 번 기록되면 바뀌지 않음 (INV-03)
-  scheduled_end_at          DATETIME(3) NOT NULL,            -- min(created+7d, countdown+6h)
+  scheduled_end_at          DATETIME(3) NULL,                -- countdown+6h, 카운트다운 전 NULL (D-69)
   ended_at                  DATETIME(3) NULL,
   end_reason                ENUM('OCCUPANCY','MAX_LIFETIME') NULL,
   final_occupancy_permille  SMALLINT   NULL,

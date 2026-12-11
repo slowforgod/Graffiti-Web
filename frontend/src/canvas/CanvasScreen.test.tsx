@@ -93,7 +93,7 @@ function page(id: string, config = TEST_CONFIG) {
     occupancyPermille: 0,
     createdAt: '2026-10-21T12:00:00Z',
     countdownStartedAt: null,
-    scheduledEndAt: '2026-10-28T00:00:00Z',
+    scheduledEndAt: null as string | null, // no end before the countdown (D-69)
     serverTime: '2026-10-21T00:00:00Z',
     config,
   };

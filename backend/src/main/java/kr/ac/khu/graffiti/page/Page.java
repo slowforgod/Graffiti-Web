@@ -35,7 +35,6 @@ public class Page {
     @Column(columnDefinition = "SMALLINT")
     private int countdownThresholdPermille;
     private int countdownDurationSec;
-    private int maxLifetimeSec;
 
     @Column(columnDefinition = "DATETIME(3)")
     private Instant createdAt;
@@ -72,9 +71,9 @@ public class Page {
         page.cellSize = geometry.cellSize();
         page.countdownThresholdPermille = rules.countdownThresholdPermille();
         page.countdownDurationSec = Math.toIntExact(rules.countdownDuration().toSeconds());
-        page.maxLifetimeSec = Math.toIntExact(rules.maxLifetime().toSeconds());
         page.createdAt = now;
-        page.scheduledEndAt = PageLifecycle.scheduledEnd(now, null, rules);
+        // No end until the countdown starts (D-69). max_lifetime_sec stays NULL on new rows (V14).
+        page.scheduledEndAt = PageLifecycle.scheduledEnd(null, rules);
         return page;
     }
 
@@ -99,8 +98,7 @@ public class Page {
     }
 
     public PageRules rules() {
-        return new PageRules(countdownThresholdPermille, Duration.ofSeconds(countdownDurationSec),
-                Duration.ofSeconds(maxLifetimeSec));
+        return new PageRules(countdownThresholdPermille, Duration.ofSeconds(countdownDurationSec));
     }
 
     public Instant getCreatedAt() {

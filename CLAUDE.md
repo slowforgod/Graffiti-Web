@@ -66,7 +66,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main push마다 backend `./gradlew test`
 ## 4. 도메인 불변 조건 (원문: `docs/ARCHITECTURE.md` §5)
 - **INV-01** 페이지 상태 변경(점유율, 페이지 상태, 쿨다운, doodle 게시·삭제·숨김·복구)은 전부 `PageCommandProcessor`를 거친다
 - **INV-02** 큐 안에서 AI 호출, 렌더링, 외부 HTTP, 대량 조회를 하지 않는다
-- **INV-03** `ACTIVE → COUNTDOWN → ENDED` 한 방향, 카운트다운 취소 없음, 종료 = `min(생성+7일, 70%도달+6시간)`, 전이는 이전 상태를 조건으로 UPDATE
+- **INV-03** `ACTIVE → COUNTDOWN → ENDED` 한 방향, 카운트다운 취소 없음, 종료 = `70%도달+6시간`(기한 없음, D-69), 전이는 이전 상태를 조건으로 UPDATE
 - **INV-04** 모든 쓰기는 `pageId`를 포함하고 현재 페이지가 아니면 `PAGE_ENDED`
 - **INV-05** 모더레이션 결과가 PASSED/UNCHECKED일 때만 게시
 - **INV-06** 초안은 저장하지 않는다

@@ -40,7 +40,6 @@ class GraffitiPropertiesTest {
 
             assertThat(p.page().countdownThreshold()).isEqualTo(0.70);
             assertThat(p.page().countdownDuration()).isEqualTo(Duration.ofHours(6));
-            assertThat(p.page().maxLifetime()).isEqualTo(Duration.ofDays(7));
             assertThat(p.page().countdownWarning()).isEqualTo(Duration.ofMinutes(5));
 
             assertThat(p.doodle().maxBbox()).isEqualTo(1024);

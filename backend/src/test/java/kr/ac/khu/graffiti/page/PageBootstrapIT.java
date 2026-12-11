@@ -6,14 +6,18 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.stream.IntStream;
 import kr.ac.khu.graffiti.support.IntegrationTest;
 import kr.ac.khu.graffiti.support.MutableClock;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class PageBootstrapIT extends IntegrationTest {
 
@@ -28,6 +32,12 @@ class PageBootstrapIT extends IntegrationTest {
 
     @Autowired
     private MutableClock clock;
+
+    @Autowired
+    private ApplicationContext context;
+
+    @Autowired
+    private TransactionTemplate tx;
 
     @MockitoBean
     private PublishedFootprintSource footprints;
@@ -57,9 +67,26 @@ class PageBootstrapIT extends IntegrationTest {
     }
 
     @Test
+    void restartLongAfterWithoutACountdownKeepsThePage() {
+        // D-69: no 7-day limit, so a page below the threshold survives any restart.
+        PageSnapshot before = FreshPage.turn(context, clock);
+        clock.advance(Duration.ofDays(365));
+
+        PageSnapshot after = bootstrap.recover();
+
+        assertThat(after.id()).isEqualTo(before.id());
+        assertThat(after.status()).isEqualTo(PageStatus.ACTIVE);
+        assertThat(after.scheduledEndAt()).isNull();
+        assertThat(pages.findById(before.id()).orElseThrow().getStatus()).isEqualTo(PageStatus.ACTIVE);
+    }
+
+    @Test
     void restartAfterTheScheduledEndTurnsThePageAtOnce() {
-        PageSnapshot before = processor.submit(new PageCommand.GetPageSnapshot()).join();
-        clock.set(before.scheduledEndAt().plus(Duration.ofHours(1)));
+        PageSnapshot before = FreshPage.turn(context, clock);
+        Instant started = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+        Instant endAt = PageLifecycle.scheduledEnd(started, before.rules());
+        tx.executeWithoutResult(s -> pages.startCountdown(before.id(), started, endAt));
+        clock.set(endAt.plus(Duration.ofHours(1)));
 
         PageSnapshot after = bootstrap.recover();
 

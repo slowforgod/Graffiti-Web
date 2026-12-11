@@ -99,7 +99,7 @@ backend, frontend 코드가 아직 하나도 없어서 01-auth, 02-page-core, 12
 critical gap: 0
 
 ## 7. 수용 기준 (테스트 가능하게)
-- [x] AC-1: Given 기본 `application.yml`, When 앱 컨텍스트가 뜨면, Then `GraffitiProperties`의 값이 `ARCHITECTURE.md` §6 기본값과 같다(대표 키: canvas 7680×4320, cell 48, chunk 480, threshold 0.70, countdown 6h, max-lifetime 7d, cooldown 30m, ml.mode SHADOW)
+- [x] AC-1: Given 기본 `application.yml`, When 앱 컨텍스트가 뜨면, Then `GraffitiProperties`의 값이 `ARCHITECTURE.md` §6 기본값과 같다(대표 키: canvas 7680×4320, cell 48, chunk 480, threshold 0.70, countdown 6h, max-lifetime 7d(D-69로 삭제), cooldown 30m, ml.mode SHADOW)
 - [x] AC-2: Given 범위 밖 설정값, When 바인딩하면, Then 검증 실패로 기동이 중단된다
 - [x] AC-3: Given MySQL(Testcontainers), When 앱이 뜨면, Then Flyway가 적용되고 `GET /actuator/health`가 200 `{"status":"UP"}`이며 `components` 등 상세가 없다
 - [x] AC-4: When `GET /actuator/env`, Then 404 (SEC-10)

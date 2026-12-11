@@ -547,8 +547,7 @@ class RealtimeIT extends WebIntegrationTest {
     }
 
     private PageSnapshot turnPage() {
-        clock.set(page.scheduledEndAt().plusSeconds(1));
-        page = processor.submit(new PageCommand.EndPage(page.id())).join();
+        page = FreshPage.turn(context, clock);
         return page;
     }
 

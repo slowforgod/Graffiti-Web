@@ -49,7 +49,8 @@ export interface CurrentPage {
   // When the page started; the status bar shows it as "YY/MM/DD부터" (09 D2).
   createdAt: string;
   countdownStartedAt: string | null;
-  scheduledEndAt: string;
+  // null until the countdown starts: only the countdown ends a page (D-69).
+  scheduledEndAt: string | null;
   serverTime: string;
   config: ClientConfig;
 }
