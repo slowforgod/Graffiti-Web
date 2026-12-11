@@ -317,7 +317,7 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 |---|---|---|
 | **INV-01** | 페이지 상태(`cellCount`, 페이지 상태, 쿨다운, doodle 게시·삭제·숨김·복구)를 바꾸는 모든 작업은 `PageCommandProcessor`를 거친다. 그 밖에서 변경하지 않는다 | D-03 |
 | **INV-02** | 큐 안에서 느린 작업(AI 호출, 이미지 렌더링, 외부 HTTP, 대량 조회)을 하지 않는다. 큐 작업 하나는 수 ms 안에 끝나야 한다 | D-03 |
-| **INV-03** | 페이지 상태는 `ACTIVE → COUNTDOWN → ENDED` 한 방향. 카운트다운은 취소되지 않는다. 종료 시각 = `min(created_at + 7일, countdown_started_at + 6시간)`. 전이는 이전 상태를 조건으로 하는 UPDATE로 | D-15 |
+| **INV-03** | 페이지 상태는 `ACTIVE → COUNTDOWN → ENDED` 한 방향. 카운트다운은 취소되지 않는다. 종료 시각 = `countdown_started_at + 6시간`, 카운트다운 전에는 없음(D-69). 전이는 이전 상태를 조건으로 하는 UPDATE로 | D-15, D-69 |
 | **INV-04** | 모든 쓰기 요청과 STOMP 전송은 `pageId`를 포함하고, 현재 페이지가 아니면 `PAGE_ENDED`로 거절한다 | D-16 |
 | **INV-05** | doodle은 모더레이션 결과가 `PASSED` 또는 `UNCHECKED`일 때만 게시된다. 검사를 건너뛰는 경로는 없다. `HELD`·`REJECTED`는 관리자가 게시할 때만 캔버스에 나온다(`moderation_action` 기록) | D-18, D-23 |
 | **INV-06** | 초안은 DB나 디스크에 저장하지 않는다. 메모리에서도 중계만 하고 보관하지 않는다 | D-11 |
@@ -339,7 +339,6 @@ ENFORCE에서 ML 결과를 하나의 검사(ml)로 합성 (07b 결정)
 | `graffiti.canvas.cell-size` | 48 | D-06 |
 | `graffiti.page.countdown-threshold` | 0.70 | D-15 |
 | `graffiti.page.countdown-duration` | 6h | D-15 |
-| `graffiti.page.max-lifetime` | 7d | D-15 |
 | `graffiti.page.countdown-warning` | 5m (클라이언트가 T−5분 경고에 사용, `countdownWarningSec`) | D-16 |
 | `graffiti.doodle.max-bbox` | 1024 (텍스트 상자 상한, 줄바꿈 너비. DB CHECK와 같음) | D-11, D-59, D-62 |
 | `graffiti.doodle.max-drawing-bbox` | 1024 (그림 상한, 펜 점선 사각형 크기, `max-bbox` 이하) | D-48, D-62 |

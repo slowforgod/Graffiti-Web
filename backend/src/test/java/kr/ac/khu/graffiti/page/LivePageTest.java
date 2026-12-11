@@ -22,7 +22,7 @@ class LivePageTest {
     private static PageSnapshot page(long id) {
         Instant t = Instant.parse("2026-10-01T00:00:00Z");
         return new PageSnapshot(id, (int) id, PageStatus.ACTIVE, 0, t, null, t.plusSeconds(60), GEOMETRY, 480,
-                new PageRules(700, Duration.ofHours(6), Duration.ofDays(7)));
+                new PageRules(700, Duration.ofHours(6)));
     }
 
     @Test

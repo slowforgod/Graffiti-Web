@@ -13,7 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Keeps one {@code EndPage} scheduled at the current page's {@code scheduledEndAt}. Every status
- * event (page installed, countdown started, new page) replaces the previous schedule.
+ * event (page installed, countdown started, new page) replaces the previous schedule. A page without
+ * a countdown has no end time and nothing is scheduled (D-69).
  */
 @Component
 class PageTimer {
@@ -38,8 +39,11 @@ class PageTimer {
     synchronized void schedule(long pageId, Instant endAt) {
         if (pending != null) {
             pending.cancel(false);
+            pending = null;
         }
-        pending = scheduler.schedule(() -> fire(pageId), endAt);
+        if (endAt != null) {
+            pending = scheduler.schedule(() -> fire(pageId), endAt);
+        }
     }
 
     private void fire(long pageId) {

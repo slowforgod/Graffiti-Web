@@ -9,6 +9,8 @@ describe('pageTime', () => {
     expect(untilEnd('2026-10-21T00:10:00Z', 60_000, now)).toBe(540_000);
     expect(untilEnd('2026-10-20T23:00:00Z', 0, now)).toBe(0);
     expect(untilEnd('not a date', 0, now)).toBe(0);
+    // Before the countdown a page has no end (D-69).
+    expect(untilEnd(null, 0, now)).toBe(Infinity);
   });
 
   it('words the time left in days, hours and minutes, rounded up', () => {

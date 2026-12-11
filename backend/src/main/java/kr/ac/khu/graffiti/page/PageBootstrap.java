@@ -53,7 +53,7 @@ class PageBootstrap implements SmartLifecycle {
         PageSnapshot snapshot = processor.submit(new PageCommand.InstallPage(pageId, grid)).join();
         log.info("Page {} (seq {}) recovered: {}, {} permille", snapshot.id(), snapshot.seq(), snapshot.status(),
                 snapshot.occupancyPermille());
-        if (!clock.instant().isBefore(snapshot.scheduledEndAt())) {
+        if (snapshot.scheduledEndAt() != null && !clock.instant().isBefore(snapshot.scheduledEndAt())) {
             // The timer scheduled by InstallPage may also fire right away; whichever EndPage runs
             // second gets PAGE_ENDED. Both run on the queue, so the page turns exactly once.
             try {

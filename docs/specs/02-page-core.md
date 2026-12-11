@@ -124,7 +124,7 @@ critical gap: 0
 - [x] AC-4: `occupancyPermille` = 점유 칸 수 × 1000 / 14,400 (내림), `bitmap`은 1,800바이트, 칸 (col,row)의 비트 = `row*160+col`
 - [ ] AC-5 (D-15): 점유율이 700‰에 도달한 커맨드에서 상태가 COUNTDOWN, `countdown_started_at = now`, `scheduled_end_at = min(created+7d, now+6h)`
 - [ ] AC-6 (INV-03): COUNTDOWN에서 점유율이 내려가도 COUNTDOWN 유지, `countdown_started_at` 불변
-- [x] AC-7: 7일이 지나면 낙서가 없어도 `end_reason=MAX_LIFETIME`으로 종료되고 seq+1 페이지가 ACTIVE로 생성된다
+- [x] ~~AC-7: 7일이 지나면 낙서가 없어도 `end_reason=MAX_LIFETIME`으로 종료되고 seq+1 페이지가 ACTIVE로 생성된다~~ (D-69로 삭제, 변경 1)
 - [x] AC-8: 카운트다운 종료 시 `end_reason=OCCUPANCY`, `final_occupancy_permille`, `final_occupancy_bitmap` 저장
 - [ ] AC-9 (INV-04): 끝난 pageId로 `ApplyFootprint` → `PAGE_ENDED`, 상태 변화 없음
 - [ ] AC-10 (INV-11, SEC-01): 동시에 두 전이를 시도하면 하나만 성공 / 비종료 페이지 2개 INSERT가 DB에서 거절됨
@@ -153,6 +153,14 @@ critical gap: 0
 
 ## 10. 롤백
 PR revert. `V3__page.sql`은 새 테이블만 추가. 배포 전이므로 데이터 이전 없음.
+
+## 변경 1 (2026-12-11, 현 요청, D-69)
+- **무엇**: 7일 최대 수명을 없앤다. 페이지는 점유율이 문턱(70%)에 닿아 카운트다운(6시간)이 끝날 때만 넘어간다. 낙서가 없거나 적으면 몇 주가 지나도 같은 페이지다
+- **코드**: `PageRules`·`GraffitiProperties.Page`에서 `maxLifetime` 삭제, `PageLifecycle.scheduledEnd`는 카운트다운 전 `null`, `endReason` 삭제(이제 늘 `OCCUPANCY`). `PageTimer`는 종료 시각이 없으면 예약을 지우기만 하고, `EndPage`와 시작 복구(`PageBootstrap`)는 종료 시각 없는 페이지를 넘기지 않는다
+- **DB**: V14 — `max_lifetime_sec`·`scheduled_end_at` NULL 허용, 살아 있는 ACTIVE 페이지의 종료 시각 삭제, COUNTDOWN 페이지는 `시작 + countdown_duration_sec`로 다시 계산. `end_reason` ENUM의 `MAX_LIFETIME`은 옛 행 기록용으로 남긴다
+- **API**: `/api/pages/current`·`page:status`의 `scheduledEndAt`은 카운트다운 전 `null`. 프론트는 `null`이면 넘김 타이머를 걸지 않는다
+- **테스트**: AC-7 대신 "문턱 아래 페이지는 1년이 지나도 `EndPage`·재시작에 넘어가지 않는다"(`PageCommandProcessorIT.pageBelowTheThresholdNeverEndsByTime`, `PageBootstrapIT.restartLongAfterWithoutACountdownKeepsThePage`), `PageTimerTest`·`PageLifecycleTest` 갱신. 테스트에서 페이지를 넘길 때는 `FreshPage.turn`이 DB에서 카운트다운을 걸고 넘긴다
+- **다른 넘김 경로**: 없다. 관리자 수동 넘김 기능은 원래 없고, 넘김은 `PageTimer`와 시작 복구 두 곳이 같은 `EndPage`를 부를 뿐이다
 
 ## 결정 필요 (승인 시 함께 확정)
 1. 마이그레이션 번호 — 추천: 01 `V1__users.sql` + `V2__spring_session.sql`, 02 `V3__page.sql`

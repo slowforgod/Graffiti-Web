@@ -7,7 +7,7 @@ interface Props {
   occupancyPermille: number;
   // When the page started (09 D2: always shown as "YY/MM/DD부터").
   createdAt: string;
-  // Milliseconds until the page ends (D-15: the 7-day limit, or 6 hours after 70%).
+  // Milliseconds until the page ends: 6 hours after 70% (D-15, D-69), Infinity before the countdown.
   remainingMs: number;
   // The page's turn rules (D-15), for the hint before the countdown starts.
   thresholdPermille: number;

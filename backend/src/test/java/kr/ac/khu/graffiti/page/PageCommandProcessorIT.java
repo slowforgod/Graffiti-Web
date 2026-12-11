@@ -126,33 +126,43 @@ class PageCommandProcessorIT extends IntegrationTest {
         assertThat(next.seq()).isEqualTo(page.seq() + 1);
         assertThat(next.status()).isEqualTo(PageStatus.ACTIVE);
         assertThat(next.occupancyPermille()).isZero();
-        assertThat(next.scheduledEndAt()).isEqualTo(clock.instant().plus(props.page().maxLifetime()));
+        assertThat(next.scheduledEndAt()).isNull();
         assertThat(events.of(PageTurned.class)).containsExactly(new PageTurned(page.id(), next.id()));
     }
 
     @Test
-    void emptyPageEndsAtMaxLifetime() {
-        clock.set(page.scheduledEndAt());
-
-        run(new PageCommand.EndPage(page.id()));
-
-        assertThat(pages.findById(page.id()).orElseThrow().getEndReason()).isEqualTo(PageEndReason.MAX_LIFETIME);
-    }
-
-    @Test
-    void endPageBeforeTheScheduledEndKeepsThePage() {
-        clock.set(page.scheduledEndAt().minusSeconds(1));
+    void pageBelowTheThresholdNeverEndsByTime() {
+        // D-69: no 7-day limit. A new page has no end, and an end timer, however late, keeps it.
+        assertThat(page.scheduledEndAt()).isNull();
+        assertThat(pages.findById(page.id()).orElseThrow().getScheduledEndAt()).isNull();
+        run(apply(cells(0, thresholdCells() - 1), +1));
+        clock.advance(Duration.ofDays(365));
 
         PageSnapshot after = run(new PageCommand.EndPage(page.id()));
 
         assertThat(after.id()).isEqualTo(page.id());
         assertThat(after.status()).isEqualTo(PageStatus.ACTIVE);
+        assertThat(after.scheduledEndAt()).isNull();
+        assertThat(pages.findById(page.id()).orElseThrow().getStatus()).isEqualTo(PageStatus.ACTIVE);
+        assertThat(events.of(PageTurned.class)).isEmpty();
+    }
+
+    @Test
+    void endPageBeforeTheScheduledEndKeepsThePage() {
+        PageSnapshot countdown = run(apply(cells(0, thresholdCells()), +1));
+        clock.set(countdown.scheduledEndAt().minusSeconds(1));
+
+        PageSnapshot after = run(new PageCommand.EndPage(page.id()));
+
+        assertThat(after.id()).isEqualTo(page.id());
+        assertThat(after.status()).isEqualTo(PageStatus.COUNTDOWN);
         assertThat(events.of(PageTurned.class)).isEmpty();
     }
 
     @Test
     void commandsForAnEndedPageAreRejected() {
-        clock.set(page.scheduledEndAt());
+        PageSnapshot countdown = run(apply(cells(0, thresholdCells()), +1));
+        clock.set(countdown.scheduledEndAt());
         run(new PageCommand.EndPage(page.id()));
 
         assertPageEnded(() -> run(apply(cells(0, 1), +1)));
@@ -192,14 +202,14 @@ class PageCommandProcessorIT extends IntegrationTest {
     void databaseAllowsOnlyOneLivePage() {
         assertThatThrownBy(() -> tx.executeWithoutResult(s -> pages.saveAndFlush(
                 Page.newActive(page.seq() + 100, page.geometry(), page.chunkSize(),
-                        new PageRules(700, Duration.ofHours(6), Duration.ofDays(7)), clock.instant()))))
+                        new PageRules(700, Duration.ofHours(6)), clock.instant()))))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
     void conditionalTransitionSucceedsOnceAndQueueRejectsAStaleState() {
-        Integer first = tx.execute(s -> pages.startCountdown(page.id(), clock.instant(), page.scheduledEndAt()));
-        Integer second = tx.execute(s -> pages.startCountdown(page.id(), clock.instant(), page.scheduledEndAt()));
+        Integer first = tx.execute(s -> pages.startCountdown(page.id(), clock.instant(), clock.instant().plus(Duration.ofHours(6))));
+        Integer second = tx.execute(s -> pages.startCountdown(page.id(), clock.instant(), clock.instant().plus(Duration.ofHours(6))));
         assertThat(first).isEqualTo(1);
         assertThat(second).isZero();
 

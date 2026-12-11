@@ -28,7 +28,7 @@ disable-model-invocation: true
 | 헬스체크 | `curl -s -o /dev/null -w "%{http_code}" https://<도메인>/actuator/health` | 200, 본문에 상세 정보 없음 |
 | 정적 파일 | `curl -sI https://<도메인>/` | 200, HTTPS |
 | HTTP → HTTPS | `curl -sI http://<도메인>/` | 301/308 |
-| 현재 페이지 | `curl -s https://<도메인>/api/pages/current` | 200, `status`와 `scheduledEndAt` 존재 |
+| 현재 페이지 | `curl -s https://<도메인>/api/pages/current` | 200, `status` 존재(`scheduledEndAt`은 카운트다운 전 `null`, D-69) |
 | WebSocket | STOMP CONNECT → `/topic/page.{id}.meta` 구독 성공 (브라우저나 간단한 스크립트) | 연결 성공 |
 | 잘못된 Origin | `Origin: https://evil.example`로 `/ws` 연결 | 거절 (SEC-03) |
 | actuator 노출 | `/actuator/env`, `/actuator/beans` | 404 (SEC-10) |

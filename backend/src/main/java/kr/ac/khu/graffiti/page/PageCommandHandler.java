@@ -251,7 +251,7 @@ class PageCommandHandler {
             set.addAll(grid.apply(c.footprint(), +1).set());
             clear.addAll(grid.apply(c.old().footprint(), -1).clear());
             if (PageLifecycle.shouldStartCountdown(state.status(), grid.occupancyPermille(), state.rules())) {
-                endAt[0] = PageLifecycle.scheduledEnd(state.createdAt(), now, state.rules());
+                endAt[0] = PageLifecycle.scheduledEnd(now, state.rules());
                 requireOneRow(pages.startCountdown(state.id(), now, endAt[0]), state);
             }
             return newId;
@@ -283,13 +283,15 @@ class PageCommandHandler {
     PageSnapshot endPage(PageCommand.EndPage c) {
         PageState state = requireCurrent(c.pageId());
         Instant now = now();
-        if (now.isBefore(state.scheduledEndAt())) {
-            // A timer that fired early: keep the page and let the listener schedule it again.
+        if (state.scheduledEndAt() == null || now.isBefore(state.scheduledEndAt())) {
+            // A timer that fired early, or a page whose countdown has not started (D-69): keep the page
+            // and let the listener schedule it again.
             publishStatus(state);
             return state.snapshot();
         }
 
-        PageEndReason reason = PageLifecycle.endReason(state.createdAt(), state.countdownStartedAt(), state.rules());
+        // Only the countdown ends a page now (D-69).
+        PageEndReason reason = PageEndReason.OCCUPANCY;
         Page created = tx.execute(s -> {
             requireOneRow(pages.end(state.id(), state.status(), now, reason, state.grid().occupancyPermille(),
                     state.grid().bitmap()), state);
@@ -334,7 +336,7 @@ class PageCommandHandler {
         Instant now = now();
         boolean countdown = PageLifecycle.shouldStartCountdown(state.status(), grid.occupancyPermille(),
                 state.rules());
-        Instant endAt = countdown ? PageLifecycle.scheduledEnd(state.createdAt(), now, state.rules()) : null;
+        Instant endAt = countdown ? PageLifecycle.scheduledEnd(now, state.rules()) : null;
 
         T result = null;
         if (countdown || published != null) {
@@ -376,7 +378,7 @@ class PageCommandHandler {
         GraffitiProperties.Canvas canvas = props.canvas();
         GraffitiProperties.Page page = props.page();
         PageRules rules = new PageRules(PageRules.thresholdToPermille(page.countdownThreshold()),
-                page.countdownDuration(), page.maxLifetime());
+                page.countdownDuration());
         return Page.newActive(seq, new CellGeometry(canvas.width(), canvas.height(), canvas.cellSize()),
                 canvas.chunkSize(), rules, now);
     }

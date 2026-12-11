@@ -2,34 +2,22 @@ package kr.ac.khu.graffiti.page;
 
 import java.time.Instant;
 
-/** Page state rules (D-15, INV-03): one direction only, and the countdown is never cancelled. */
+/** Page state rules (D-15, D-69, INV-03): one direction only, and the countdown is never cancelled. */
 public final class PageLifecycle {
 
     private PageLifecycle() {
     }
 
-    /** {@code min(created + maxLifetime, countdownStarted + countdownDuration)}. */
-    public static Instant scheduledEnd(Instant createdAt, Instant countdownStartedAt, PageRules rules) {
-        Instant lifetimeEnd = createdAt.plus(rules.maxLifetime());
-        if (countdownStartedAt == null) {
-            return lifetimeEnd;
-        }
-        Instant countdownEnd = countdownStartedAt.plus(rules.countdownDuration());
-        return countdownEnd.isBefore(lifetimeEnd) ? countdownEnd : lifetimeEnd;
+    /**
+     * {@code countdownStarted + countdownDuration}, or {@code null} before the countdown: a page has no
+     * time limit of its own and turns only after its countdown (D-69).
+     */
+    public static Instant scheduledEnd(Instant countdownStartedAt, PageRules rules) {
+        return countdownStartedAt == null ? null : countdownStartedAt.plus(rules.countdownDuration());
     }
 
     public static boolean shouldStartCountdown(PageStatus status, int occupancyPermille, PageRules rules) {
         return status == PageStatus.ACTIVE && occupancyPermille >= rules.countdownThresholdPermille();
-    }
-
-    public static PageEndReason endReason(Instant createdAt, Instant countdownStartedAt, PageRules rules) {
-        if (countdownStartedAt == null) {
-            return PageEndReason.MAX_LIFETIME;
-        }
-        Instant countdownEnd = countdownStartedAt.plus(rules.countdownDuration());
-        return countdownEnd.isAfter(createdAt.plus(rules.maxLifetime()))
-                ? PageEndReason.MAX_LIFETIME
-                : PageEndReason.OCCUPANCY;
     }
 
     public static boolean canTransition(PageStatus from, PageStatus to) {

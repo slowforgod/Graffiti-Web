@@ -6,8 +6,11 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-// Milliseconds until the page ends; 0 once it is due.
-export function untilEnd(scheduledEndAt: string, offsetMs: number, now: number = Date.now()): number {
+// Milliseconds until the page ends; 0 once it is due. A page has no end before its countdown starts (D-69): Infinity.
+export function untilEnd(scheduledEndAt: string | null, offsetMs: number, now: number = Date.now()): number {
+  if (scheduledEndAt === null) {
+    return Infinity;
+  }
   const end = Date.parse(scheduledEndAt);
   return Number.isNaN(end) ? 0 : Math.max(0, end - (now + offsetMs));
 }

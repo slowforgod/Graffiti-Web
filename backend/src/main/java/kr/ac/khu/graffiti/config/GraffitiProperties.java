@@ -84,12 +84,11 @@ public record GraffitiProperties(
     public record Page(
             @Positive @DecimalMax("1.0") double countdownThreshold,
             @NotNull Duration countdownDuration,
-            @NotNull Duration maxLifetime,
             @NotNull Duration countdownWarning) {
 
-        @AssertTrue(message = "countdown-duration, max-lifetime and countdown-warning must be positive")
+        @AssertTrue(message = "countdown-duration and countdown-warning must be positive")
         public boolean isDurationsPositive() {
-            return isPositive(countdownDuration) && isPositive(maxLifetime) && isPositive(countdownWarning);
+            return isPositive(countdownDuration) && isPositive(countdownWarning);
         }
     }
 

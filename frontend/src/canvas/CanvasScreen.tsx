@@ -468,6 +468,9 @@ function PageCanvas({
   // Keeps the status bar and the countdown current. Past the end, page:turned should come at once; if it
   // does not (a missed event), the current page is asked for after a grace period.
   useEffect(() => {
+    if (endMs === Infinity) {
+      return; // No end before the countdown (D-69); page:status brings one.
+    }
     const timer =
       endMs > 0
         ? setTimeout(() => setNow(Date.now()), Math.min(endMs, nextTick(endMs, warningMs)))
