@@ -33,7 +33,7 @@ main에 머지되고 CI가 통과하면 `.github/workflows/deploy.yml`이 이미
 | `LETSENCRYPT_EMAIL` | 인증서 만료 알림을 받을 주소 |
 | `DB_USERNAME`, `DB_PASSWORD`, `DB_ROOT_PASSWORD` | 새로 만든 긴 무작위 값 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 아래 5번에서 만든 값 |
-| `ADMIN_EMAILS` | 관리자 학교 이메일, 쉼표로 구분 |
+| `ADMIN_EMAILS` | 관리자 Google 계정 이메일, 쉼표로 구분. `@gmail.com`이거나 Google Workspace 주소여야 함 (D-23, D-61). 바꾼 뒤 `docker compose up -d`로 app을 다시 띄워야 적용 |
 
 ## 4. GitHub 설정 (Settings → Secrets and variables → Actions)
 | 종류 | 이름 | 값 |
