@@ -148,16 +148,16 @@ Search Before Building:
 | `wishLength.ts` | 순수. `Intl.Segmenter`로 W-04와 같은 세기·검사 |
 | `wish-length-cases.json` | 글자 수 사례(이모지, 결합 문자, 공백, 제어 문자). 이 파일 하나를 프론트와 백엔드 테스트가 함께 읽는다 |
 | `kst.ts` | 순수. 화면에 쓰는 날짜·시각을 기기 시간대와 상관없이 한국 시각으로(W-12) |
-| `treeLayout.ts` | 순수. 카드 자리(W-08), 이미지 이어 붙이기 높이 계산, 눈금 |
+| `treeLayout.ts` | 순수. 카드 자리(W-08), 눈금, 이미지 쌓기(`stackArt`: 밑동 → 가지 층을 치마처럼 겹쳐 위로 → 꼭대기. 위 조각이 항상 앞, 층마다 폭 같음, 층 간격은 10cm(5장)이되 층이 낮은 좁은 화면에서는 빈틈이 없도록 더 촘촘히) |
 | `TreeScreen.tsx` | 화면 전체. 10초 갱신(`document.hidden`이면 쉼), 상태(공개 전, 마감) 안내, 시작 창 |
-| `TreeView.tsx` | 꼭대기·가지 반복·밑동 이미지와 카드 |
+| `TreeView.tsx` | `stackArt`대로 놓은 이미지와 카드. 이미지 비율은 파일에서 읽음. 가지 그림이 여러 장이면 `LAYER_ART`에 추가해 번갈아 씀 |
 | `WishCard.tsx` | 종이 이미지 위 글(React 텍스트), 내 카드 강조. 긴 글은 카드에 들어갈 때까지 글자를 줄임(12px→8px, AC-20) |
 | `HeightRuler.tsx`, `MiniTree.tsx` | 미터 표시와 눈금, 작은 트리(누르면 스크롤) |
 | `WishComposer.tsx` | 쓰기·고치기, 남은 글자 수, 에러 문구 |
 | `MyWishes.tsx` | 내 소원(숨겨진 것 표시), 고치기·지우기, "이 기기 기록 모두 지우기"(기존 `withdraw()`) |
 | `KeywordPanel.tsx` | 키워드 분포("M월 D일 기준"), 잠김 안내 |
 | `christmas.css` | 소원 화면 스타일(낙서장 `app.css`와 따로) |
-| `assets/` | `card-paper.png`, `tree-top.png`, `tree-branch.png`(세로로 반복), `tree-trunk.png`. 처음엔 임시 도형 PNG. 현이 준 이미지로 **같은 이름의 파일을 덮어쓰면 끝**(코드 수정 없음) |
+| `assets/` | `card-paper.png`, `tree-top.png`, `tree-branch.png`(겹쳐 쌓는 가지 층), `tree-trunk.png`. 처음엔 임시 도형 PNG. 현이 준 이미지로 **같은 이름의 파일을 덮어쓰면 끝**(코드 수정 없음) |
 | `admin/WishAdminScreen.tsx` | 목록(검색, 수정됨, 상태), 숨기기·복구, 기록 펼치기, 내려받기, 키워드 올리기. 휴대폰 한 줄 목록 |
 | `admin/wishAdminApi.ts`, `admin/KeywordUpload.tsx` | 관리자 API, 파일 고르기 → 미리보기 → 올리기 |
 

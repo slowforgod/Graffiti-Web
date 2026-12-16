@@ -114,24 +114,15 @@
 .tree-art {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
+  z-index: 0;
 }
 
-.tree-top,
-.tree-trunk {
+/* Every piece is the full width of the tree, so the tree keeps one width as it grows (stackArt). */
+.tree-art img {
+  position: absolute;
+  left: 0;
   display: block;
-  flex: 0 0 auto;
   width: 100%;
-  height: auto;
-}
-
-.tree-branches {
-  flex: 1 1 auto;
-  background-image: url('./assets/tree-branch.png');
-  background-repeat: repeat-y;
-  background-size: 100% auto;
-  background-position: top center;
 }
 
 .wish-card {
