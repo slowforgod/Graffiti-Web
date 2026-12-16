@@ -126,7 +126,9 @@ describe('App', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '내 정보' }));
     await userEvent.click(screen.getByRole('button', { name: '이 기기 기록 모두 지우기' }));
-    expect(screen.getByRole('alertdialog', { name: '이 기기 기록을 모두 지울까요?' })).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: '이 기기 기록을 모두 지울까요?' })).toHaveTextContent(
+      '이 브라우저에서 그린 낙서, 누른 좋아요, 건 소원이 모두 지워지고 되돌릴 수 없어요.',
+    );
     await userEvent.click(screen.getByRole('button', { name: '예' }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: '내 정보' })).not.toBeInTheDocument());

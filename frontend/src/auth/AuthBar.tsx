@@ -81,7 +81,7 @@ export default function AuthBar({ me, onLogout, onWithdraw, menuOpen, onMenu, mi
             <h2 id="withdraw-title">{guest ? '이 기기 기록을 모두 지울까요?' : '탈퇴하시겠어요?'}</h2>
             <p>
               {guest
-                ? '이 브라우저에서 그린 낙서와 누른 좋아요가 모두 지워지고 되돌릴 수 없어요.'
+                ? '이 브라우저에서 그린 낙서, 누른 좋아요, 건 소원이 모두 지워지고 되돌릴 수 없어요.'
                 : '작성한 낙서와 좋아요가 모두 지워지고 되돌릴 수 없어요.'}
             </p>
             {failed && (
