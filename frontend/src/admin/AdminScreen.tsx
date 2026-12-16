@@ -168,7 +168,7 @@ export default function AdminScreen({ me, onClose }: Props) {
         {me.authenticated && me.guest && (
           <p>관리자로 로그인하면 이 브라우저의 게스트 기록(내 낙서)과는 연결이 끊겨요.</p>
         )}
-        <a href="/">캔버스로 돌아가기</a>
+        <a href="/graffiti">캔버스로 돌아가기</a>
       </section>
     );
   }
@@ -183,7 +183,7 @@ export default function AdminScreen({ me, onClose }: Props) {
             닫기
           </button>
         ) : (
-          <a href="/">캔버스로</a>
+          <a href="/graffiti">캔버스로</a>
         )}
       </header>
       <nav className="admin-tabs" aria-label="검토 목록">

@@ -79,6 +79,22 @@ describe('AdminScreen', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  // The wish tree may take over / (W-02), so the way back to the canvas is /graffiti (19 AC-5).
+  it('links back to the canvas at /graffiti, signed in or not', async () => {
+    route({
+      '/api/admin/doodles?moderation=HELD': () => reply({ items: [], page: 0, size: 20, total: 0 }),
+      '/api/pages/current': () => reply({ config: TEST_CONFIG }),
+    });
+    const { unmount } = await act(async () => render(<AdminScreen me={admin} />));
+    expect(screen.getByRole('link', { name: '캔버스로' })).toHaveAttribute('href', '/graffiti');
+    unmount();
+
+    await act(async () => {
+      render(<AdminScreen me={{ ...admin, role: 'USER' } as Me} />);
+    });
+    expect(screen.getByRole('link', { name: '캔버스로 돌아가기' })).toHaveAttribute('href', '/graffiti');
+  });
+
   it('lists held doodles and publishes or rejects them', async () => {
     route({
       '/api/admin/doodles?moderation=HELD': () => reply({ items: [item('5', 'HELD'), item('6', 'HELD')], page: 0, size: 20, total: 2 }),

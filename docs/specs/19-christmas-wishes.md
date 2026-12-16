@@ -125,7 +125,7 @@ PROPOSED 의존: W-03(차단·관리자), W-04(세는 방법), W-08(자리 공�
 설정값 (`application.yml`의 `graffiti.wish`, 모두 `WishProperties`):
 ```
 opens-at: 2026-12-17T06:00:00+09:00   closes-at: 2027-01-01T00:00:00+09:00   root-redirect: true
-max-length: 50   max-code-points: 200   max-per-guest: 3   creates-per-minute: 20
+max-length: 50   max-code-points: 500   max-per-guest: 3   creates-per-minute: 20
 poll-interval: 10s   board-max-age: 5s   admin-page-size: 20
 tree: { base-height-cm: 100, step-cm: 10, cards-per-step: 5 }
 keywords: { max-keywords: 30, keyword-max-length: 20, max-file-bytes: 65536 }
@@ -173,6 +173,7 @@ Search Before Building:
 | `frontend/public/privacy.html` | §1 수집 항목에 소원 글, §2 보관, §3 Anthropic 국외 이전, 실명·연락처 금지 안내 | W-13 |
 | `backend/.../config/SecurityConfig.java` | `GET /api/wishes`, `GET /api/wishes/season` 공개 | 비로그인도 트리를 봄 |
 | `backend/.../common/error/ErrorCode.java` | 소원 에러 코드 7개(소원 `API.md` §1) | 공통 에러 형식 재사용 |
+| `backend/src/test/.../common/error/ErrorCodeTest.java` | 위 7개를 기대 표에 추가(소원 `API.md` §1을 따름) | 에러 코드 표와 enum이 같은지 지키는 기존 테스트 |
 | `backend/src/main/resources/application.yml` | `graffiti.wish` 블록 | W-14 INV-10 |
 | 새 마이그레이션 `V15__wish.sql` | 소원 `DB.md` §1 | 폴더 밖 허용 항목 |
 | 문서: `docs/DECISIONS.md`(D-70), `docs/API.md`(§1 `DELETE /api/me` 범위, 화면 경로), `docs/DB.md`(탈퇴 시 외래 키로 소원 삭제), `docs/ARCHITECTURE.md`(배포 그림의 화면 경로 한 줄), `TODOS.md` | 소원 때문에 낙서장 동작이 바뀌는 부분만. **명세 PR에서 이미 반영**(구현 때는 실제 동작과 다르면만 고침) | 문서 분리 규칙 |
@@ -221,7 +222,7 @@ critical gap: **0**
 - [ ] AC-8: 게스트가 / 50자 글을 쓰면 / 201. 51자는 400(`TOO_LONG`)
 - [ ] AC-9: 게스트가 / 이모지 50개(👨‍👩‍👧, 🇰🇷 포함)를 쓰면 / 201(각각 한 글자). 51개는 400
 - [ ] AC-10: `wish-length-cases.json`의 모든 사례에서 / 화면과 서버가 글자 수를 세면 / 결과와 허용 여부가 같다
-- [ ] AC-11: 게스트가 / 줄바꿈이나 제어 문자를 넣으면 / 400(`CONTROL_CHAR`). 결합 문자로 코드 포인트 200개를 넘기면 400(`TOO_MANY_CODE_POINTS`)
+- [ ] AC-11: 게스트가 / 줄바꿈이나 제어 문자를 넣으면 / 400(`CONTROL_CHAR`). 결합 문자로 코드 포인트 500개를 넘기면 400(`TOO_MANY_CODE_POINTS`)
 - [ ] AC-12: 게스트가 / `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`를 쓰면 / 트리·내 소원·관리자 화면에 글자 그대로 보이고 스크립트가 실행되지 않는다
 
 **높이와 카드**

@@ -58,6 +58,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/feedback").permitAll()
                         // Anyone may become a guest (D-68); CSRF, Turnstile and the per-minute cap still apply.
                         .requestMatchers(HttpMethod.POST, "/api/guest").permitAll()
+                        // Anyone may look at the wish tree (19-christmas-wishes, W-02); writing needs a guest.
+                        .requestMatchers(HttpMethod.GET, "/api/wishes", "/api/wishes/season").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .csrf(c -> c
