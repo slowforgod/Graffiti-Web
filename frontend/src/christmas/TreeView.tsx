@@ -1,6 +1,6 @@
 import topArt from './assets/tree-top.png';
 import trunkArt from './assets/tree-trunk.png';
-import { layoutCards, pxPerCm, TOP_ART_CM, TRUNK_ART_CM } from './treeLayout';
+import { layoutCards, pxPerCm } from './treeLayout';
 import type { TreeConfig } from './treeLayout';
 import WishCard from './WishCard';
 
@@ -14,7 +14,8 @@ interface Props {
 // Gap between cards that share a band, in pixels.
 const CARD_GAP_PX = 6;
 
-// The tree drawn to scale: the top, the branch art repeated to fill the height, the trunk, and the cards at the
+// The tree drawn to scale: the top and the trunk at their own proportions, the branch art repeated to fill the
+// height between them, and the cards at the
 // places W-08 gives them. Replacing the PNGs under assets/ with files of the same name changes the art (AC-19).
 export default function TreeView({ wishes, heightCm, tree, mineIds }: Props) {
   const scale = pxPerCm(tree);
@@ -22,9 +23,9 @@ export default function TreeView({ wishes, heightCm, tree, mineIds }: Props) {
   return (
     <div className="tree-view" style={{ height: `${heightCm * scale}px` }}>
       <div className="tree-art" aria-hidden="true">
-        <img className="tree-top" src={topArt} alt="" style={{ height: `${TOP_ART_CM * scale}px` }} />
-        <div className="tree-branches" style={{ top: `${TOP_ART_CM * scale}px`, bottom: `${TRUNK_ART_CM * scale}px` }} />
-        <img className="tree-trunk" src={trunkArt} alt="" style={{ height: `${TRUNK_ART_CM * scale}px` }} />
+        <img className="tree-top" src={topArt} alt="" />
+        <div className="tree-branches" />
+        <img className="tree-trunk" src={trunkArt} alt="" />
       </div>
       {layoutCards(wishes, tree).map((slot) => (
         <WishCard
