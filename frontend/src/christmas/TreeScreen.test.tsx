@@ -80,7 +80,7 @@ afterEach(() => {
 describe('TreeScreen', () => {
   it('shows the tree, its height in metres, and no link to the graffiti board (AC-6, AC-14)', async () => {
     render(<TreeScreen />);
-    expect(await screen.findByText('소원 5')).toBeInTheDocument();
+    expect(await screen.findAllByRole('button', { name: '소원 보기' })).toHaveLength(5);
     expect(screen.getByText('1.1m', { selector: 'strong' })).toBeInTheDocument();
     const hrefs = screen.queryAllByRole('link').map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(['/privacy.html']);
@@ -132,7 +132,9 @@ describe('TreeScreen', () => {
     await userEvent.click(await screen.findByRole('button', { name: '소원 걸기' }));
     await userEvent.type(screen.getByRole('textbox', { name: '소원' }), '가족 모두 건강하기{Enter}');
 
-    expect(await screen.findByRole('article', { name: '내 소원' })).toHaveTextContent('가족 모두 건강하기');
+    await userEvent.click(await screen.findByRole('button', { name: '내 소원 보기' }));
+    expect(screen.getByRole('article', { name: '내 소원' })).toHaveTextContent('가족 모두 건강하기');
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(calls('GET /api/wishes')).toHaveLength(1);
     expect(screen.getByText('1.2m', { selector: 'strong' })).toBeInTheDocument();
     expect(calls('POST /api/wishes')[0]![1]).toMatchObject({ body: JSON.stringify({ text: '가족 모두 건강하기' }) });
@@ -151,18 +153,28 @@ describe('TreeScreen', () => {
     await waitFor(() => expect(calls('GET /api/wishes/mine')).toHaveLength(2));
   });
 
+  it('hangs a tag, not the text, and shows the wish on a note when the tag is pressed (현 2026-12-17)', async () => {
+    route('GET /api/wishes', { heightCm: 100, count: 1, wishes: [{ id: '1', text: '취직하기' }] });
+    render(<TreeScreen />);
+    await userEvent.click(await screen.findByRole('button', { name: '소원 보기' }));
+    expect(screen.getByRole('dialog', { name: '소원' })).toHaveTextContent('취직하기');
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '소원' })).not.toBeInTheDocument();
+    expect(screen.queryByText('취직하기')).not.toBeInTheDocument();
+  });
+
   it('reads other people\'s cards every 10 seconds while the tab is visible, and says so after 3 failures (W-09)', async () => {
     vi.useFakeTimers();
     route('GET /api/wishes', board(5), board(6), () => reply({}, 500));
     render(<TreeScreen />);
     await act(() => vi.advanceTimersByTimeAsync(0));
-    expect(screen.getByText('소원 5')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '소원 보기' })).toHaveLength(5);
 
     await act(() => vi.advanceTimersByTimeAsync(9999));
     expect(calls('GET /api/wishes')).toHaveLength(1);
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(calls('GET /api/wishes')).toHaveLength(2);
-    expect(screen.getByText('소원 6')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '소원 보기' })).toHaveLength(6);
     expect(calls('GET /api/wishes')[1]![1]).toMatchObject({ cache: 'no-cache' });
 
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
@@ -172,10 +184,10 @@ describe('TreeScreen', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(20000));
     expect(screen.queryByText('새 소원을 불러오지 못하고 있어요')).not.toBeInTheDocument();
-    expect(screen.getByText('소원 6')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '소원 보기' })).toHaveLength(6);
     await act(() => vi.advanceTimersByTimeAsync(10000));
     expect(screen.getByText('새 소원을 불러오지 못하고 있어요')).toBeInTheDocument();
-    expect(screen.getByText('소원 6')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '소원 보기' })).toHaveLength(6);
   });
 
   it('keeps keywords locked until I have a wish on the tree (AC-38)', async () => {
@@ -195,6 +207,7 @@ describe('TreeScreen', () => {
     });
     render(<TreeScreen />);
     expect(await screen.findByText('12월 20일 기준')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '내 소원 보기' }));
     expect(screen.getByRole('article', { name: '내 소원' })).toHaveTextContent('소원 3');
   });
 
@@ -220,7 +233,7 @@ describe('TreeScreen', () => {
     expect(await screen.findByText('1.1m', { selector: 'strong' })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: '지우기' }));
     await userEvent.click(screen.getByRole('button', { name: '예' }));
-    await waitFor(() => expect(screen.queryByRole('article', { name: '내 소원' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', { name: '내 소원 보기' })).not.toBeInTheDocument());
     expect(screen.getByText('1.0m', { selector: 'strong' })).toBeInTheDocument();
   });
 
@@ -234,7 +247,8 @@ describe('TreeScreen', () => {
     const field = screen.getByRole('textbox', { name: '소원' });
     await userEvent.clear(field);
     await userEvent.type(field, '새 소원{Enter}');
-    expect(await screen.findByRole('article', { name: '내 소원' })).toHaveTextContent('새 소원');
+    await userEvent.click(await screen.findByRole('button', { name: '내 소원 보기' }));
+    expect(screen.getByRole('article', { name: '내 소원' })).toHaveTextContent('새 소원');
   });
 
   it('clears this browser\'s records and goes back to a visitor (W-13)', async () => {

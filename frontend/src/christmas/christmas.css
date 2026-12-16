@@ -125,31 +125,88 @@
   width: 100%;
 }
 
-.wish-card {
+.xmas .wish-tag {
   position: absolute;
-  box-sizing: border-box;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   width: 46%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* The back of image 6 at a tenth of its size (152 × 181 px) at most, and never taller than the wish's own
+   2 cm on the tree, so tags hang side by side instead of covering each other and the branches. */
+.wish-tag img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: min(152px, 100%);
+  max-height: 181px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.wish-tag.mine img {
+  filter: drop-shadow(0 0 6px var(--xmas-gold)) drop-shadow(0 0 2px var(--xmas-gold));
+}
+
+.wish-note {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.wish-note > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* A wish written on the note (image 5): the words sit inside its inner frame, below the string hole and above
+   the little tree. Padding is in parts of the note's own width (700 px in the picture): the hole ends at 190 and
+   the ribbon starts at 778 of 1261. CSS percentages would be of the parent's width, so the width is a variable. */
+.wish-card {
+  --memo-w: min(300px, 80vw);
+  box-sizing: border-box;
+  width: var(--memo-w);
+  aspect-ratio: 700 / 1261;
   margin: 0;
-  padding: 16px 8px 4px;
+  padding: calc(var(--memo-w) * 0.31) calc(var(--memo-w) * 0.15) calc(var(--memo-w) * 0.72);
   overflow: hidden;
-  background: var(--xmas-paper) url('./assets/card-paper.png') center / 100% 100% no-repeat;
+  background: url('./assets/wish-memo.png') center / 100% 100% no-repeat;
   color: #3a2b1a;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 
 .wish-card p {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: 18px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
 
 .wish-card.mine {
-  outline: 3px solid var(--xmas-gold);
-  box-shadow: 0 0 14px rgba(244, 197, 66, 0.8);
-  z-index: 1;
+  filter: drop-shadow(0 0 10px var(--xmas-gold));
+}
+
+.wish-note-close {
+  min-width: 96px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  color: #222;
+  font: inherit;
 }
 
 .mini-tree {
@@ -363,15 +420,37 @@
   clip-path: inset(50%);
 }
 
+/* The wish is written on the note (image 5), inside its inner frame (same parts as .wish-card). */
+.wish-composer-memo {
+  --memo-w: min(220px, 60vw);
+  box-sizing: border-box;
+  width: var(--memo-w);
+  aspect-ratio: 700 / 1261;
+  margin: 0 auto;
+  padding: calc(var(--memo-w) * 0.31) calc(var(--memo-w) * 0.15) calc(var(--memo-w) * 0.72);
+  display: flex;
+  flex-direction: column;
+  background: url('./assets/wish-memo.png') center / 100% 100% no-repeat;
+}
+
+/* Fills the frame on the note, so up to 50 characters show without scrolling. */
 .wish-composer textarea {
   box-sizing: border-box;
+  flex: 1;
+  min-height: 0;
   width: 100%;
-  padding: 10px;
-  border: 1px solid #bbb;
-  border-radius: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3a2b1a;
   font: inherit;
   font-size: 16px;
+  line-height: 1.4;
   resize: none;
+}
+
+.wish-composer textarea:focus {
+  outline: none;
 }
 
 .wish-composer-count {
