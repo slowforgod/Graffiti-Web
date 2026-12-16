@@ -171,3 +171,22 @@ graffiti:
       secret-key: ${TURNSTILE_SECRET_KEY:}   # blank: no check (local only, never a public deploy)
       verify-url: https://challenges.cloudflare.com/turnstile/v0/siteverify
       timeout: 3s
+  wish:   # 19-christmas-wishes, docs/christmas/DECISIONS.md (bound by wish/WishProperties, W-14)
+    opens-at: 2026-12-17T06:00:00+09:00   # W-12; before this / shows the graffiti board and nothing may be written
+    closes-at: 2027-01-01T00:00:00+09:00  # W-12; from this only reading and deleting your own
+    root-redirect: true       # W-02; false sends / back to the graffiti board after the season
+    max-length: 50            # W-04, letters as seen (grapheme clusters)
+    max-code-points: 500      # W-04; wish.text is VARCHAR(500)
+    max-per-guest: 3          # W-05; at most 9 (wish.slot CHECK)
+    creates-per-minute: 20    # W-06, new wishes per wall-clock minute, everyone together
+    poll-interval: 10s        # W-09, how often the tree page reads other people's wishes
+    board-max-age: 5s         # W-09, how stale the cached tree may be after a cascade delete
+    admin-page-size: 20       # W-11
+    tree:                     # W-08
+      base-height-cm: 100
+      step-cm: 10
+      cards-per-step: 5
+    keywords:                 # W-10, the uploaded keyword result
+      max-keywords: 30
+      keyword-max-length: 20
+      max-file-bytes: 65536
