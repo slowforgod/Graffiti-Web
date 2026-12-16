@@ -4,7 +4,28 @@ import type { Me } from './me';
 import { becomeGuest } from './me';
 import { renderTurnstile } from './turnstile';
 
+// The words of the dialog; the board's are the default. The wish tree passes its own (W-13).
+export interface GuestStartCopy {
+  title: string;
+  intro: string;
+  kept: string;
+  purpose: string;
+  retention: string;
+  // An extra line under the list, such as a warning about what not to write.
+  note?: string;
+}
+
+const BOARD_COPY: GuestStartCopy = {
+  title: '낙서 시작하기',
+  intro: '로그인 없이 그릴 수 있어요. 작성자는 다른 사람에게 보이지 않아요.',
+  kept: '그린 낙서, 누른 좋아요, 이 브라우저의 접속 쿠키',
+  purpose: '낙서장 운영, 부적절한 낙서 검사와 삭제',
+  retention:
+    '"이 기기 기록 모두 지우기"를 누를 때까지. 쿠키를 지우거나 30일 동안 오지 않으면 이 브라우저에서 내 낙서를 다시 고를 수 없어요(낙서는 남아요).',
+};
+
 interface Props {
+  copy?: GuestStartCopy;
   // Null: the server checks no Turnstile token (local development), so no widget is shown.
   siteKey: string | null;
   onStarted: (me: Me) => void;
@@ -22,7 +43,7 @@ const ERRORS: Record<string, string> = {
 
 // The first time someone draws or likes, they become a guest (D-68): what is kept and for how long, the
 // Turnstile check, and "시작하기", which is the agreement (18-anonymous §5.1). No login.
-export default function GuestStart({ siteKey, onStarted, onCancel }: Props) {
+export default function GuestStart({ copy = BOARD_COPY, siteKey, onStarted, onCancel }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [token, setToken] = useState<string | null>(null);
   const [widgetFailed, setWidgetFailed] = useState(false);
@@ -55,19 +76,17 @@ export default function GuestStart({ siteKey, onStarted, onCancel }: Props) {
   const ready = siteKey === null || token !== null;
   return (
     <section className="consent-screen" role="dialog" aria-modal="true" aria-labelledby="guest-start-title">
-      <h2 id="guest-start-title">낙서 시작하기</h2>
-      <p>로그인 없이 그릴 수 있어요. 작성자는 다른 사람에게 보이지 않아요.</p>
+      <h2 id="guest-start-title">{copy.title}</h2>
+      <p>{copy.intro}</p>
       <dl>
         <dt>남는 것</dt>
-        <dd>그린 낙서, 누른 좋아요, 이 브라우저의 접속 쿠키</dd>
+        <dd>{copy.kept}</dd>
         <dt>이용 목적</dt>
-        <dd>낙서장 운영, 부적절한 낙서 검사와 삭제</dd>
+        <dd>{copy.purpose}</dd>
         <dt>보관 기간</dt>
-        <dd>
-          "이 기기 기록 모두 지우기"를 누를 때까지. 쿠키를 지우거나 30일 동안 오지 않으면 이 브라우저에서 내 낙서를 다시
-          고를 수 없어요(낙서는 남아요).
-        </dd>
+        <dd>{copy.retention}</dd>
       </dl>
+      {copy.note !== undefined && <p>{copy.note}</p>}
       <p className="consent-policy">
         <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
           개인정보 처리방침
