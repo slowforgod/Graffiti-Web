@@ -8,7 +8,7 @@
 - **참고 문서**: 결정 [`docs/christmas/DECISIONS.md`](../christmas/DECISIONS.md)(W-xx) · API [`docs/christmas/API.md`](../christmas/API.md) · 테이블 [`docs/christmas/DB.md`](../christmas/DB.md). 이 명세는 그 내용을 복사하지 않고 번호로 가리킨다. **구조와 흐름은 이 명세(§5)가 원본이다**
 
 ## 1. 왜 (Why)
-연말(2026-12-19 ~ 12-31)에 사람들의 소원을 모아 한 그루 트리에 걸고, 무엇을 바라는지 키워드 분포로 보여 주려 한다. 낙서장보다 참여가 쉬운(글 한 줄) 시즌 행사로 첫 화면(`/`)을 바꾸고, 낙서장은 `/graffiti`에서 그대로 운영한다.
+연말(2026-12-17 ~ 12-31)에 사람들의 소원을 모아 한 그루 트리에 걸고, 무엇을 바라는지 키워드 분포로 보여 주려 한다. 낙서장보다 참여가 쉬운(글 한 줄) 시즌 행사로 첫 화면(`/`)을 바꾸고, 낙서장은 `/graffiti`에서 그대로 운영한다.
 
 ## 2. 근거 문서
 | 종류 | ID | 이 명세와의 관계 |
@@ -25,7 +25,7 @@
 | API | 낙서장 `API.md` §1 `DELETE /api/me` | 지우는 범위에 소원 추가(문서만, 코드는 외래 키) |
 | DB | 소원 `DB.md` §1 | `V15__wish.sql`: `wish`, `wish_action`, `wish_keyword_report` |
 
-PROPOSED 의존: W-03(차단·관리자), W-04(세는 방법), W-08(자리 공식), W-09(캐시·ETag), W-10(파일 형식), W-11(로그인 흐름·기록), W-12(공개 0시), W-13(문구·외래 키). 승인하면 함께 ACCEPTED로 본다.
+PROPOSED 의존: W-03(차단·관리자), W-04(세는 방법), W-08(자리 공식), W-09(캐시·ETag), W-10(파일 형식), W-11(로그인 흐름·기록), W-13(문구·외래 키). 승인하면 함께 ACCEPTED로 본다.
 
 ## 3. 범위
 **포함**
@@ -124,7 +124,7 @@ PROPOSED 의존: W-03(차단·관리자), W-04(세는 방법), W-08(자리 공�
 
 설정값 (`application.yml`의 `graffiti.wish`, 모두 `WishProperties`):
 ```
-opens-at: 2026-12-19T00:00:00+09:00   closes-at: 2027-01-01T00:00:00+09:00   root-redirect: true
+opens-at: 2026-12-17T06:00:00+09:00   closes-at: 2027-01-01T00:00:00+09:00   root-redirect: true
 max-length: 50   max-code-points: 200   max-per-guest: 3   creates-per-minute: 20
 poll-interval: 10s   board-max-age: 5s   admin-page-size: 20
 tree: { base-height-cm: 100, step-cm: 10, cards-per-step: 5 }
@@ -243,10 +243,10 @@ critical gap: **0**
 - [ ] AC-26: 개인 한도나 글 검증에 걸린 요청은 / 분당 자리를 쓰지 않는다
 
 **일정 (한국 시간)**
-- [ ] AC-27: 2026-12-18 23:59:59.999 KST에 / 쓰면 / 403 `WISH_NOT_OPEN`. 12-19 00:00:00.000에는 201
+- [ ] AC-27: 2026-12-17 05:59:59.999 KST에 / 쓰면 / 403 `WISH_NOT_OPEN`. 06:00:00.000에는 201
 - [ ] AC-28: 2026-12-31 23:59:59.999 KST에 / 쓰기·고치기 / 성공. 2027-01-01 00:00:00.000에는 403 `WISH_CLOSED`
 - [ ] AC-29: 마감 뒤 / 트리 보기, 내 소원 보기, 본인 지우기, 키워드 보기 / 성공
-- [ ] AC-30: 공개 전 `/christmas`를 열면 / "12월 19일에 열려요" 안내가 보이고 쓰기 버튼이 없다
+- [ ] AC-30: 공개 전 `/christmas`를 열면 / "12월 17일 오전 6시에 열려요" 안내가 보이고 쓰기 버튼이 없다
 
 **권한과 보안**
 - [ ] AC-31: 다른 게스트가 / 내 소원을 고치거나 지우면 / 403 `FORBIDDEN`(SEC-07)

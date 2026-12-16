@@ -482,5 +482,5 @@
 
 ### D-70 크리스마스 소원 트리는 별도 결정 원장을 쓴다 — ACCEPTED (현, 2026-12-16)
 - **결정**: 소원 트리(`/christmas`)의 결정은 `docs/christmas/DECISIONS.md`(W-01부터)에 둔다. 낙서장 규칙과 다른 점(INV·SEC 예외)은 그 문서 W-14에만 적용되고 낙서장에는 영향이 없다
-- **낙서장에 생기는 변화**: 공개(2026-12-19) 뒤 `/`는 `/christmas`로 가고 낙서장은 `/graffiti`에서 그대로 동작한다(W-02). 게스트의 "이 기기 기록 모두 지우기"(`DELETE /api/me`)는 소원도 함께 지운다(W-13, `wish`의 외래 키 `ON DELETE CASCADE`라 낙서장 코드는 바뀌지 않음)
+- **낙서장에 생기는 변화**: 공개(2026-12-17 06:00 KST) 뒤 `/`는 `/christmas`로 가고 낙서장은 `/graffiti`에서 그대로 동작한다(W-02). 게스트의 "이 기기 기록 모두 지우기"(`DELETE /api/me`)는 소원도 함께 지운다(W-13, `wish`의 외래 키 `ON DELETE CASCADE`라 낙서장 코드는 바뀌지 않음)
 - **명세**: `specs/19-christmas-wishes.md`
