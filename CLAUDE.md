@@ -18,6 +18,9 @@
 | 지금 구현할 기능 | `docs/specs/NN-*.md` (상태가 APPROVED인 것만 구현) |
 | 자체 ML 모더레이션 | `docs/DECISIONS.md` D-34~D-40, `ARCHITECTURE.md` §4.7, `API.md` §7 |
 | 미룬 것 | `TODOS.md` |
+| 크리스마스 소원 트리 작업 | `.claude/rules/christmas.md`와 `docs/specs/19-christmas-wishes.md`를 먼저 읽기 |
+
+**소원 트리 작업**(`wish/`, `christmas/`, `docs/christmas/`)에는 `.claude/rules/christmas.md`가 이 파일보다 우선한다. §3 범위, §4 불변 조건, §6-11 문서 갱신 위치는 소원에 적용하지 않는다(예외는 `docs/christmas/DECISIONS.md` W-14). 보안(§5), 테스트(§6-6·7·9), 커밋(§6-10), 코드 규칙(§7)은 소원에도 그대로 적용한다.
 
 **문서가 기준이다.** 코드와 문서가 다르면 문서가 맞다. 문서에 없거나 모호하면 추측하지 말고 멈춰서 질문한다(`NEEDS_CONTEXT`).
 
