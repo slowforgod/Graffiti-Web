@@ -173,6 +173,7 @@ Search Before Building:
 | `frontend/public/privacy.html` | §1 수집 항목에 소원 글, §2 보관, §3 Anthropic 국외 이전, 실명·연락처 금지 안내 | W-13 |
 | `backend/.../config/SecurityConfig.java` | `GET /api/wishes`, `GET /api/wishes/season` 공개 | 비로그인도 트리를 봄 |
 | `backend/.../common/error/ErrorCode.java` | 소원 에러 코드 7개(소원 `API.md` §1) | 공통 에러 형식 재사용 |
+| `backend/src/test/.../common/error/ErrorCodeTest.java` | 위 7개를 기대 표에 추가(소원 `API.md` §1을 따름) | 에러 코드 표와 enum이 같은지 지키는 기존 테스트 |
 | `backend/src/main/resources/application.yml` | `graffiti.wish` 블록 | W-14 INV-10 |
 | 새 마이그레이션 `V15__wish.sql` | 소원 `DB.md` §1 | 폴더 밖 허용 항목 |
 | 문서: `docs/DECISIONS.md`(D-70), `docs/API.md`(§1 `DELETE /api/me` 범위, 화면 경로), `docs/DB.md`(탈퇴 시 외래 키로 소원 삭제), `docs/ARCHITECTURE.md`(배포 그림의 화면 경로 한 줄), `TODOS.md` | 소원 때문에 낙서장 동작이 바뀌는 부분만. **명세 PR에서 이미 반영**(구현 때는 실제 동작과 다르면만 고침) | 문서 분리 규칙 |
