@@ -147,10 +147,11 @@ Search Before Building:
 | `wishApi.ts` | 소원 API 호출(기존 `api/client.ts`의 `apiFetch`, `ApiError`) |
 | `wishLength.ts` | 순수. `Intl.Segmenter`로 W-04와 같은 세기·검사 |
 | `wish-length-cases.json` | 글자 수 사례(이모지, 결합 문자, 공백, 제어 문자). 이 파일 하나를 프론트와 백엔드 테스트가 함께 읽는다 |
+| `kst.ts` | 순수. 화면에 쓰는 날짜·시각을 기기 시간대와 상관없이 한국 시각으로(W-12) |
 | `treeLayout.ts` | 순수. 카드 자리(W-08), 이미지 이어 붙이기 높이 계산, 눈금 |
 | `TreeScreen.tsx` | 화면 전체. 10초 갱신(`document.hidden`이면 쉼), 상태(공개 전, 마감) 안내, 시작 창 |
 | `TreeView.tsx` | 꼭대기·가지 반복·밑동 이미지와 카드 |
-| `WishCard.tsx` | 종이 이미지 위 글(React 텍스트), 내 카드 강조 |
+| `WishCard.tsx` | 종이 이미지 위 글(React 텍스트), 내 카드 강조. 긴 글은 카드에 들어갈 때까지 글자를 줄임(12px→8px, AC-20) |
 | `HeightRuler.tsx`, `MiniTree.tsx` | 미터 표시와 눈금, 작은 트리(누르면 스크롤) |
 | `WishComposer.tsx` | 쓰기·고치기, 남은 글자 수, 에러 문구 |
 | `MyWishes.tsx` | 내 소원(숨겨진 것 표시), 고치기·지우기, "이 기기 기록 모두 지우기"(기존 `withdraw()`) |
@@ -170,6 +171,7 @@ Search Before Building:
 | `frontend/src/admin/AdminScreen.tsx` | "캔버스로" 링크 `href="/"` → `"/graffiti"` (2곳) | `/`가 트리가 되면 낙서장으로 못 돌아감(W-02) |
 | `frontend/src/auth/GuestStart.tsx` | 선택 prop `copy`(제목, 소개, 남는 것, 목적, 보관 기간, 추가 안내). 없으면 지금 문구 그대로 | 시작 창 재사용(W-13). 복사 금지 |
 | `frontend/src/auth/AuthBar.tsx` | 게스트 기록 지우기 확인 문구에 "건 소원" 추가 | 지우는 범위가 넓어짐(W-13) |
+| `frontend/src/App.test.tsx`, `frontend/src/admin/AdminScreen.test.tsx`, `frontend/src/auth/GuestStart.test.tsx` | 위 세 파일의 바뀐 문구·링크·`copy` prop을 확인하는 단언 추가(기존 단언은 지우지 않음) | 기존 화면의 바뀐 동작을 테스트로 지킴 |
 | `frontend/public/privacy.html` | §1 수집 항목에 소원 글, §2 보관, §3 Anthropic 국외 이전, 실명·연락처 금지 안내 | W-13 |
 | `backend/.../config/SecurityConfig.java` | `GET /api/wishes`, `GET /api/wishes/season` 공개 | 비로그인도 트리를 봄 |
 | `backend/.../common/error/ErrorCode.java` | 소원 에러 코드 7개(소원 `API.md` §1) | 공통 에러 형식 재사용 |
@@ -325,8 +327,10 @@ QA 시나리오(`/gf-qa 19`): 휴대폰·데스크톱 두 브라우저로 게스
 ---
 
 ## 리뷰 기록 (/gf-review가 추가)
+- 2026-12-16 · 70a0f32+dirty · CRITICAL 0 · INFO 2 · AUTO-FIX 1(§5.3·§5.4 파일 목록) · ASK 1(트리 캐시와 화면 갱신이 엇갈리면 내 새 카드가 다음 갱신(최대 10초)까지 빠져 보일 수 있음) · DONE_WITH_CONCERNS
 
 ## QA 기록 (/gf-qa가 추가)
+- 2026-12-16 · 로컬(MySQL 8.4, jar + Vite), 휴대폰 390×844·PC 1280×800 · 버그 1(휴대폰에서 50자 글이 카드 아래로 잘림 → 70a0f32, 회귀 테스트 `WishCard fits its text in the card`) · 공개 전/중/마감 경계, 0·5·100·500장, 관리자, 기기 기록 지우기 확인. 캡처는 저장소 밖
 
 ## 보안 감사 기록 (/gf-security가 추가, 해당 시)
 
