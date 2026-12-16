@@ -333,5 +333,24 @@ QA 시나리오(`/gf-qa 19`): 휴대폰·데스크톱 두 브라우저로 게스
 - 2026-12-16 · 로컬(MySQL 8.4, jar + Vite), 휴대폰 390×844·PC 1280×800 · 버그 1(휴대폰에서 50자 글이 카드 아래로 잘림 → 70a0f32, 회귀 테스트 `WishCard fits its text in the card`) · 공개 전/중/마감 경계, 0·5·100·500장, 관리자, 기기 기록 지우기 확인. 캡처는 저장소 밖
 
 ## 보안 감사 기록 (/gf-security가 추가, 해당 시)
+- 2026-12-16 · ebfdc3b · 범위: W-14가 적용한다고 한 SEC + 예외 3개. 소원 테스트 88개 실행(실패 0, 스킵 0) · DONE_WITH_CONCERNS
+
+| SEC | 판정 | 근거 |
+|---|---|---|
+| 01 | PASS | `WishStore` 전부 이름 붙은 파라미터. 문자열로 붙는 것은 상수 열 목록과 고정 `WHERE`뿐, 검색어는 `ESCAPE '!'` · `listsByLastChangeWithSearchAndTheEditedMark` |
+| 02 | PASS | 작성자는 `@CurrentUser`(세션)만, 본문은 `{"text"}` 하나만 허용 · `refusesAnythingButTheText`, `checksTheTextOnTheServer`, `nobodyChangesSomeoneElsesWish` |
+| 03 | PASS | 기존 CSRF 설정 그대로 · `changesNeedTheCsrfToken` |
+| 05(예외) | PASS | 서버는 LLM을 부르지 않음. 키워드 파일은 엄격 파싱 · `KeywordReportParserTest`, `previewsThenPublishesAKeywordResultAndKeepsTheLastGoodOne` |
+| 06 | PASS | diff에 비밀값 없음, 새 환경변수 없음 |
+| 07 | PASS | `/api/admin/**` 경로 가드 + 핸들러마다 `Access.ADMIN` · `theAdminApiRefusesEveryoneElse`, `writingNeedsASession` |
+| 08 | PASS | 쓰기는 기존 `ApiGuards.writes()`(사용자별 초당 상한, `/api/**`), 새 소원은 분당 20개(W-06), nginx `/api/` IP당 20r/s · `twentyNewWishesAMinuteForEveryoneTogether` |
+| 09 | PARTIAL 🟡 | 공개 `GET /api/wishes`는 IP 제한·5초 캐시·ETag가 있으나 **목록 상한이 없음**(트리 전체를 보여 주는 설계, W-08·W-09). 걸 수 있는 양이 분당 20개로 묶여 하루 최대 28,800개 · `anUnchangedTreeIsNotSentAgain` |
+| 12(예외) | PASS | 소원 폴더에 `dangerouslySetInnerHTML`·`innerHTML` 없음, React 텍스트 노드 · `WishCard (W-07, AC-12)`, 실행 앱에서 `<img onerror>` 글이 글자로 보이고 실행 안 됨 |
+| 13 | PASS | 트리·내보내기에 작성자 없음, 소원 패키지에 로그 없음 · `theTreeShowsNoAuthor`, `exportsNumbersAndTextOfHangingWishes` |
+| 14(예외) | PASS | 숨기기·복구를 같은 트랜잭션에서 `wish_action`에 기록 · `hidesAndRestoresAndKeepsARecord` |
+| 15 | PASS | 쓰기마다 DB에서 차단 확인(`Access.AUTHOR`) · `aBannedGuestWritesNoWish` |
+| 16 | PASS | 새 의존성 없음(`package.json`, `build.gradle` 변경 없음) |
+| 18 | PASS | 기존 게스트 시작(Turnstile, 분당 상한)을 그대로 씀, 문구만 `copy` prop |
+| 10·11·17 | 해당 없음 | 인프라·ML 변경 없음 |
 
 ## 배포 기록 (/gf-deploy-check가 추가)
