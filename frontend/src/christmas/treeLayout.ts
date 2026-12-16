@@ -71,3 +71,54 @@ export function rulerTicks(heightCm: number): { cm: number; label: string | null
 export function pxPerCm(tree: TreeConfig): number {
   return (CARD_ROW_PX * rowsPerBand(tree)) / tree.stepCm;
 }
+
+// How the tree art is stacked. Each picture is drawn the full width of the tree, so the widest part of each is
+// the same and the tree does not get narrower as it grows. The trunk with its spread-out lowest branches sits at the
+// foot, branch layers go up from it like the tiers of a skirt, and the top with its star ends the tree. A higher
+// piece is always in front, so its hanging branches cover the straight top edge of the piece under it.
+export interface ArtSizes {
+  // Height ÷ width of each picture, read from the files themselves.
+  topRatio: number;
+  layerRatio: number;
+  trunkRatio: number;
+}
+
+export interface ArtPiece {
+  kind: 'top' | 'layer' | 'trunk';
+  bottomPx: number;
+  heightPx: number;
+  z: number;
+  // Which layer picture, when there are several: they are taken in turn.
+  variant: number;
+}
+
+// The first layer starts this far up the trunk piece, so it covers the cut top of the trunk's branches.
+const TRUNK_SHOWN = 0.55;
+// A layer starts at most this far up the one under it, so the lower one's top edge is always covered.
+const LAYER_STEP_MAX = 0.62;
+// The last layer ends this far up the top piece, under its branches.
+const TOP_COVERS = 0.45;
+
+export function stackArt(heightPx: number, widthPx: number, stepPx: number, sizes: ArtSizes, variants = 1): ArtPiece[] {
+  const trunkH = widthPx * sizes.trunkRatio;
+  const layerH = widthPx * sizes.layerRatio;
+  const topH = widthPx * sizes.topRatio;
+  // One layer for each step of the tree where a layer is tall enough; closer together on a narrow screen.
+  const step = Math.min(stepPx, layerH * LAYER_STEP_MAX);
+  const first = trunkH * TRUNK_SHOWN;
+  const lastTop = heightPx - topH * TOP_COVERS;
+
+  const bottoms: number[] = [];
+  for (let y = first; y + layerH < lastTop; y += step) {
+    bottoms.push(y);
+  }
+  // The last layer is set against the top piece, wherever the steps end.
+  bottoms.push(Math.max(lastTop - layerH, first));
+
+  const pieces: ArtPiece[] = [{ kind: 'trunk', bottomPx: 0, heightPx: trunkH, z: 0, variant: 0 }];
+  bottoms.forEach((bottomPx, k) =>
+    pieces.push({ kind: 'layer', bottomPx, heightPx: layerH, z: k + 1, variant: k % Math.max(variants, 1) }),
+  );
+  pieces.push({ kind: 'top', bottomPx: heightPx - topH, heightPx: topH, z: bottoms.length + 1, variant: 0 });
+  return pieces;
+}

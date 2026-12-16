@@ -63,16 +63,18 @@ export default function WishComposer({ mode, initialText = '', maxLength, onSubm
         <label className="wish-composer-label" htmlFor="wish-composer-text">
           소원
         </label>
-        <textarea
-          id="wish-composer-text"
-          value={text}
-          rows={3}
-          autoFocus
-          placeholder="실명과 연락처는 쓰지 마세요"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKeyDown}
-          disabled={busy}
-        />
+        <div className="wish-composer-memo">
+          <textarea
+            id="wish-composer-text"
+            value={text}
+            rows={3}
+            autoFocus
+            placeholder="실명과 연락처는 쓰지 마세요"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            disabled={busy}
+          />
+        </div>
         <p className={reason === 'TOO_LONG' ? 'wish-composer-count over' : 'wish-composer-count'}>
           {length}/{maxLength}
         </p>

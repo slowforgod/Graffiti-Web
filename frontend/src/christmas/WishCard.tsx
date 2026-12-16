@@ -6,12 +6,13 @@ interface Props {
   style?: CSSProperties;
 }
 
-// The card is a fixed row of the tree, so a long wish on a narrow phone shrinks to fit rather than being cut (AC-20).
-const FONT_PX = 12;
-const MIN_FONT_PX = 8;
+// The note has a fixed frame, so a long wish shrinks to fit inside it rather than being cut (AC-20).
+const FONT_PX = 18;
+const MIN_FONT_PX = 12;
 const FONT_STEP_PX = 0.5;
 
-// A wish on paper. The text is a React text node only, so markup in it shows as letters (W-07).
+// A wish on the note (image 5), shown when its tag is pressed (W-15). The text is a React text node only, so markup
+// in it shows as letters (W-07).
 export default function WishCard({ text, mine, style }: Props) {
   const card = useRef<HTMLElement>(null);
   const body = useRef<HTMLParagraphElement>(null);
