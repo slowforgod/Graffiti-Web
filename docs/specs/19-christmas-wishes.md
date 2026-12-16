@@ -1,6 +1,6 @@
 # 19-christmas-wishes: 크리스마스 소원 트리
 
-- **상태**: APPROVED
+- **상태**: IN_PROGRESS
 - **승인자**: 현 / 승인일: 2026-12-17 (KST)
 - **브랜치**: `feat/19-christmas-wishes`
 - **선행 명세**: 18-anonymous(게스트, Turnstile, MERGED), 10a-admin-takedown(관리자 로그인)
