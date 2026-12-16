@@ -1,7 +1,7 @@
 # 19-christmas-wishes: 크리스마스 소원 트리
 
-- **상태**: DRAFT
-- **승인자**: (G1에서 기입) / 승인일:
+- **상태**: APPROVED
+- **승인자**: 현 / 승인일: 2026-12-17 (KST)
 - **브랜치**: `feat/19-christmas-wishes`
 - **선행 명세**: 18-anonymous(게스트, Turnstile, MERGED), 10a-admin-takedown(관리자 로그인)
 - **이 작업의 규칙**: [`.claude/rules/christmas.md`](../../.claude/rules/christmas.md)가 루트 `CLAUDE.md`보다 우선한다
