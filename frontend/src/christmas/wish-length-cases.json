@@ -1,0 +1,138 @@
+{
+  "maxLength": 50,
+  "maxCodePoints": 500,
+  "cases": [
+    {
+      "name": "empty",
+      "input": "",
+      "length": 0,
+      "reason": "BLANK"
+    },
+    {
+      "name": "spaces only",
+      "input": "   ",
+      "length": 0,
+      "reason": "BLANK"
+    },
+    {
+      "name": "tab, ideographic space and nbsp only",
+      "input": "\t　  ",
+      "length": 0,
+      "reason": "BLANK"
+    },
+    {
+      "name": "one letter",
+      "input": "a",
+      "length": 1,
+      "reason": null
+    },
+    {
+      "name": "50 latin",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "length": 50,
+      "reason": null
+    },
+    {
+      "name": "51 latin",
+      "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "length": 51,
+      "reason": "TOO_LONG"
+    },
+    {
+      "name": "50 hangul",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "length": 50,
+      "reason": null
+    },
+    {
+      "name": "51 hangul",
+      "input": "가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가",
+      "length": 51,
+      "reason": "TOO_LONG"
+    },
+    {
+      "name": "50 hangul with outer spaces",
+      "input": "  가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가　",
+      "length": 50,
+      "reason": null
+    },
+    {
+      "name": "inner spaces count",
+      "input": "가 나",
+      "length": 3,
+      "reason": null
+    },
+    {
+      "name": "25 family + 25 flag emoji",
+      "input": "👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷",
+      "length": 50,
+      "reason": null
+    },
+    {
+      "name": "50 family emoji",
+      "input": "👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧",
+      "length": 50,
+      "reason": null
+    },
+    {
+      "name": "51 family emoji",
+      "input": "👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧👨‍👩‍👧",
+      "length": 51,
+      "reason": "TOO_LONG"
+    },
+    {
+      "name": "skin tone thumbs up",
+      "input": "👍🏽",
+      "length": 1,
+      "reason": null
+    },
+    {
+      "name": "keycap",
+      "input": "1️⃣",
+      "length": 1,
+      "reason": null
+    },
+    {
+      "name": "combining acute",
+      "input": "é",
+      "length": 1,
+      "reason": null
+    },
+    {
+      "name": "decomposed hangul syllable",
+      "input": "각",
+      "length": 1,
+      "reason": null
+    },
+    {
+      "name": "newline inside",
+      "input": "가족\n건강",
+      "length": 5,
+      "reason": "CONTROL_CHAR"
+    },
+    {
+      "name": "tab inside",
+      "input": "가족\t건강",
+      "length": 5,
+      "reason": "CONTROL_CHAR"
+    },
+    {
+      "name": "one letter with 600 combining marks",
+      "input": "á́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́́",
+      "length": 1,
+      "reason": "TOO_MANY_CODE_POINTS"
+    },
+    {
+      "name": "html stays text",
+      "input": "<script>alert(1)</script>",
+      "length": 25,
+      "reason": null
+    },
+    {
+      "name": "mixed",
+      "input": "올해 꼭 삼성들어가기 🎄",
+      "length": 13,
+      "reason": null
+    }
+  ]
+}
