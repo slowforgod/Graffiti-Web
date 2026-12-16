@@ -1,0 +1,164 @@
+/* /christmas/admin (W-11). Kept apart from the canvas app.css. Phone first: 390px wide, no side scroll. */
+.wish-admin {
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #fff;
+  font-size: 15px;
+}
+
+.wish-admin *,
+.wish-admin *::before,
+.wish-admin *::after {
+  box-sizing: border-box;
+}
+
+.wish-admin h1 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.wish-admin h2 {
+  font-size: 16px;
+  margin: 16px 0 8px;
+}
+
+.wish-admin button,
+.wish-admin-button,
+.wish-admin input {
+  min-height: 40px;
+  font-size: 15px;
+}
+
+.wish-admin-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wish-admin-export {
+  margin-top: 12px;
+}
+
+.wish-admin-button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid #1b5e20;
+  border-radius: 8px;
+  color: #1b5e20;
+  text-decoration: none;
+}
+
+.wish-admin-file {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.wish-admin-file input {
+  max-width: 100%;
+}
+
+.wish-admin-preview ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wish-admin-preview li {
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #e8f5e9;
+}
+
+.wish-admin-search {
+  display: flex;
+  gap: 8px;
+}
+
+.wish-admin-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+.wish-admin-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.wish-admin-row {
+  padding: 8px 0;
+  border-bottom: 1px solid #eceff3;
+}
+
+.wish-admin-row.is-hidden .wish-admin-text {
+  color: #888;
+}
+
+.wish-admin-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wish-admin-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.wish-admin-meta {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.wish-admin-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.wish-admin-badge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #fff3e0;
+  color: #e65100;
+  font-size: 12px;
+}
+
+.wish-admin-badge.is-hidden {
+  background: #eceff1;
+  color: #455a64;
+}
+
+.wish-admin-muted {
+  color: #666;
+}
+
+.wish-admin-history {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.wish-admin-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0 24px;
+}
