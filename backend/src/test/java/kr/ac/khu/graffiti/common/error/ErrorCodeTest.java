@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class ErrorCodeTest {
 
-    // Mirrors the table in docs/API.md §0. Update both together.
+    // Mirrors the table in docs/API.md §0 (and docs/christmas/API.md §1 for wishes). Update both together.
     private static final Map<String, Integer> API_DOC = Map.ofEntries(
             Map.entry("UNAUTHENTICATED", 401),
             Map.entry("CONSENT_REQUIRED", 403),
@@ -29,7 +29,15 @@ class ErrorCodeTest {
             Map.entry("TURNSTILE_FAILED", 403),
             Map.entry("TURNSTILE_UNAVAILABLE", 503),
             Map.entry("GUEST_PAUSED", 503),
-            Map.entry("INTERNAL", 500));
+            Map.entry("INTERNAL", 500),
+            // The wish tree's codes mirror docs/christmas/API.md §1 instead (19-christmas-wishes).
+            Map.entry("WISH_NOT_OPEN", 403),
+            Map.entry("WISH_CLOSED", 403),
+            Map.entry("WISH_LIMIT_REACHED", 409),
+            Map.entry("WISH_HIDDEN", 409),
+            Map.entry("WISH_BUSY", 429),
+            Map.entry("WISH_KEYWORDS_LOCKED", 403),
+            Map.entry("WISH_KEYWORDS_INVALID", 400));
 
     @Test
     void matchesApiDocumentTable() {
