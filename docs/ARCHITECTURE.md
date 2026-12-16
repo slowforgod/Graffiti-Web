@@ -398,6 +398,7 @@ EC2 (메모리 4GB급, D-36) 보안 그룹: 80/443, 22는 팀원과 배포용 (S
 /opt/graffiti: compose.yml(deploy/compose.yml 복사본), .env(사람이 작성, SEC-06), image.env(배포가 작성)
 
   web (nginx, :80 :443) ─┬─ /                 dist (SPA, index.html 폴백, assets 1년 캐시)
+                         │                    화면: /graffiti 낙서장, /admin, /christmas 소원 트리(D-70, / 는 시즌에 /christmas로)
                          ├─ /api /oauth2 /login ─▶ app:8080   limit_req, X-Forwarded-Proto/For
                          ├─ /ws               ─▶ app:8080   Upgrade, IP당 연결 수 제한
                          ├─ /actuator/health  ─▶ app:8080   (그 밖의 /actuator는 404)

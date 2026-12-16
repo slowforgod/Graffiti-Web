@@ -222,7 +222,7 @@ CREATE TABLE ml_prediction (                                -- V6, 07b. 그림 d
 ```
 
 - `doodle_chunk`는 doodle을 **저장할 때** 함께 넣습니다(PUBLISHED, REJECTED, HELD 모두). 관리자가 보류·거부를 게시하면 이 행을 그대로 써서 청크에 알립니다. HIDDEN이나 DELETED가 돼도 행은 남기며, 조회할 때 `doodle.status='PUBLISHED'`로 거릅니다.
-- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고(차단된 Google 계정이면 그 전에 `banned_account`에 `SHA2(google_sub, 256)`·차단 시각·사유를 남김, D-65), 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다.
+- 행은 삭제하지 않습니다(INV-07). 예외는 탈퇴(D-63): `JdbcPostStore.deleteAccount`가 한 트랜잭션에서 외래 키 순서대로 그 사람의 `doodle_like`(누른 것, 받은 것), `ml_prediction`, `moderation_action`(그 사람·그 낙서 대상), `doodle_chunk`, `doodle`, `users`를 지우고(차단된 Google 계정이면 그 전에 `banned_account`에 `SHA2(google_sub, 256)`·차단 시각·사유를 남김, D-65), 그 사람이 관리자로 남긴 조치의 `actor_id`와 남의 낙서의 `removed_by`는 NULL로 바꿉니다. `users` 행이 지워질 때 소원 트리 테이블(`wish`, `wish_action`)의 그 사람 행은 외래 키 `ON DELETE CASCADE`로 함께 지워집니다(D-70, `docs/christmas/DB.md` §3).
 
 ## 3. payload JSON 형식
 
