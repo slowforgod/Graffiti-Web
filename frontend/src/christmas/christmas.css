@@ -69,12 +69,12 @@
   text-align: center;
 }
 
-/* Ruler on the left, the tree filling the rest, room on the right for the small tree. */
+/* Ruler on the left, the tree in the middle, the small tree on the right staying in view while the tree scrolls. */
 .xmas-stage {
   position: relative;
   display: flex;
   gap: 4px;
-  margin: 16px 52px 0 6px;
+  margin: 16px 6px 0;
 }
 
 .height-ruler {
@@ -114,29 +114,20 @@
 .tree-art {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .tree-top,
 .tree-trunk {
-  position: absolute;
-  left: 0;
   display: block;
+  flex: 0 0 auto;
   width: 100%;
-  object-fit: fill;
-}
-
-.tree-top {
-  top: 0;
-}
-
-.tree-trunk {
-  bottom: 0;
+  height: auto;
 }
 
 .tree-branches {
-  position: absolute;
-  left: 0;
-  right: 0;
+  flex: 1 1 auto;
   background-image: url('./assets/tree-branch.png');
   background-repeat: repeat-y;
   background-size: 100% auto;
@@ -148,7 +139,7 @@
   box-sizing: border-box;
   width: 46%;
   margin: 0;
-  padding: 14px 8px 6px;
+  padding: 16px 8px 4px;
   overflow: hidden;
   background: var(--xmas-paper) url('./assets/card-paper.png') center / 100% 100% no-repeat;
   color: #3a2b1a;
@@ -171,11 +162,12 @@
 }
 
 .mini-tree {
-  position: fixed;
-  right: 8px;
-  top: 50%;
+  position: sticky;
+  top: 40vh;
   z-index: 4;
-  transform: translateY(-50%);
+  align-self: flex-start;
+  flex: 0 0 40px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;

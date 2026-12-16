@@ -21,10 +21,8 @@ export interface CardSlot {
 const FIRST_BAND_BELOW_TOP_CM = 20;
 const RULER_TICK_CM = 10;
 const RULER_LABEL_CM = 100;
-// Drawing sizes: one row of cards is this tall on screen, and the top and trunk art take these heights.
-export const CARD_ROW_PX = 96;
-export const TOP_ART_CM = 20;
-export const TRUNK_ART_CM = 15;
+// Drawing size: one row of cards is this tall on screen, enough for 50 Korean letters on a phone (AC-20).
+export const CARD_ROW_PX = 116;
 
 export function treeHeightCm(count: number, tree: TreeConfig): number {
   return tree.baseHeightCm + tree.stepCm * Math.floor(count / tree.cardsPerStep);

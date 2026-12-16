@@ -8,7 +8,7 @@ import KeywordPanel from './KeywordPanel';
 import { kstDayTime } from './kst';
 import MiniTree from './MiniTree';
 import MyWishes from './MyWishes';
-import { formatMeters, pxPerCm, treeHeightCm } from './treeLayout';
+import { formatMeters, layoutCards, pxPerCm, treeHeightCm } from './treeLayout';
 import TreeView from './TreeView';
 import type { Board, MyWish, MyWishes as Mine, Season } from './wishApi';
 import { createWish, deleteWish, fetchBoard, fetchMine, fetchSeason, updateWish } from './wishApi';
@@ -187,6 +187,20 @@ export default function TreeScreen() {
     box.scrollTo?.({ top: Math.max(y, 0), behavior: 'smooth' });
   };
 
+  // The highest band can sit up to 30 cm under the top (W-08), so the page opens on the newest cards, not on the
+  // empty tip. Once, on the first tree that arrives.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || season === null || board === null) {
+      return;
+    }
+    opened.current = true;
+    const highest = Math.max(...layoutCards(board.wishes, season.tree).map((c) => c.bottomCm + c.heightCm));
+    if (Number.isFinite(highest)) {
+      jump(highest);
+    }
+  });
+
   const full = mine !== null && mine.used >= mine.limit;
   const hasActive = mineIds.size > 0;
 
@@ -214,8 +228,8 @@ export default function TreeScreen() {
           <div className="xmas-stage" ref={stage}>
             <HeightRuler heightCm={board.heightCm} pxPerCm={pxPerCm(season.tree)} />
             <TreeView wishes={board.wishes} heightCm={board.heightCm} tree={season.tree} mineIds={mineIds} />
+            <MiniTree heightCm={board.heightCm} onJump={jump} />
           </div>
-          <MiniTree heightCm={board.heightCm} onJump={jump} />
         </>
       )}
       <div className="xmas-panels">
