@@ -48,7 +48,7 @@
 | POST | `/api/auth/logout` | 로그인(동의 전 허용) | 세션 무효화. 204 |
 | GET | `/api/me` | 공개 | 비로그인이면 `{ "authenticated": false, "turnstileSiteKey": "..." }`(키가 없으면 `null`, D-68) |
 | POST | `/api/guest` | 공개(CSRF 필요) | 게스트 되기(D-68, 18). 본문 `{ "turnstileToken": "..." }`. 이미 세션 사용자면 그 사용자. 아니면 관리자 일시 중지 `503 GUEST_PAUSED` → Turnstile 실패 `403 TURNSTILE_FAILED` / Cloudflare 오류·시간 초과 `503 TURNSTILE_UNAVAILABLE` → 분당 `graffiti.guest.creations-per-minute`(60, 모두 합쳐) 초과 `429 RATE_LIMITED` → `users`에 게스트 행(동의 시각 = 지금)을 만들고 새 세션 ID에 로그인. 응답은 `GET /api/me`와 같은 형식 |
-| DELETE | `/api/me` | 로그인(동의 전·차단 상태 허용) | 탈퇴(D-63). 계정과 그 사람의 낙서·좋아요·검사 기록을 DB에서 지우고, 현재 페이지의 게시된 낙서는 `doodle:removed`로 내린다. 이 세션과 다른 세션을 끝낸다. 204 |
+| DELETE | `/api/me` | 로그인(동의 전·차단 상태 허용) | 탈퇴(D-63). 계정과 그 사람의 낙서·좋아요·검사 기록, 소원 트리의 소원과 그 숨김 기록(외래 키로, D-70)을 DB에서 지우고, 현재 페이지의 게시된 낙서는 `doodle:removed`로 내린다. 이 세션과 다른 세션을 끝낸다. 204 |
 | POST | `/api/me/consent` | 로그인(동의 전 허용) | 개인정보 동의 기록. 응답은 `GET /api/me`와 같은 형식. 다시 호출해도 최초 시각 유지 |
 
 - 모든 `/api/**`는 비로그인이면 리다이렉트가 아니라 401 `UNAUTHENTICATED`입니다(`GET /api/me`, `POST /api/guest` 제외).
@@ -205,7 +205,7 @@
 - `restore`: `200 { "doodle": { "id", "kind", "bbox", "payload" } }`. 게시와 같이 큐 안에서 점유율 반영, 청크마다 `doodle:published`, `moderation_action(ADMIN, APPROVE|RESTORE)`. 끝난 페이지면 `409 PAGE_ENDED`(보류 그대로), 이미 처리됐으면 `409 STATE_CONFLICT`, 없으면 `404`
 - `reject`: `200 { "id", "status": "REJECTED" }`, `moderation_action(ADMIN, REJECT)`. PUBLISHED였으면(필터가 놓친 낙서, D-47) 큐 안에서 칸을 빼고 청크마다 `doodle:removed`(현재 페이지일 때만), `removed_at`/`removed_by` 기록, `detail = {"from": "PUBLISHED"}`. `moderation_state`와 payload는 그대로. HELD·PUBLISHED가 아니면 `409 STATE_CONFLICT`
 - `actions`: `{ "items": [{ "id", "actorType", "actorId", "action", "targetDoodleId", "targetUserId", "reason", "detail", "createdAt" }], "page", "size", "total" }`
-- 관리자 화면은 `/admin`(nginx가 `index.html`로 응답). 미리보기는 캔버스(Konva)로만 그림(SEC-12)
+- 관리자 화면은 `/admin`(nginx가 `index.html`로 응답). 낙서장 화면은 `/graffiti`, `/`는 소원 트리 시즌에 `/christmas`로 간다(D-70). 미리보기는 캔버스(Konva)로만 그림(SEC-12)
 
 관리자는 메인 캔버스에서도 아무 doodle이나 선택해 `DELETE /api/admin/doodles/{id}`를 호출할 수 있습니다.
 
