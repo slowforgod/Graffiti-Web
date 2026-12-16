@@ -76,5 +76,15 @@
 - **Why**: 완전 익명(D-68)에서는 쿠키를 지우거나 기기를 바꾸면 내 낙서를 다시 고를 수 없다
 - **Context**: `specs/18-anonymous.md` §3 제외. "로그인 선택"(B안)으로 다시 검토 가능
 
+### 소원 트리: 로그인 후 `/christmas/admin`으로 돌아오기
+- **What**: 관리자 Google 로그인 성공·실패 뒤 출발한 화면(`/admin` 또는 `/christmas/admin`)으로 돌려보내기(허용 목록)
+- **Why**: 지금은 항상 `/admin`으로 가서 소원 관리자는 주소를 다시 열어야 한다
+- **Context**: W-11, `specs/19-christmas-wishes.md` §3 제외. `LoginSuccessHandler`·`LoginFailureHandler`를 고쳐야 함(보안 검토 필요)
+
+### 소원 트리: 시즌 뒤 소원 정리
+- **What**: 마감 뒤 일정 기간이 지나면 소원 글을 지우거나 보관 기간을 처리방침에 날짜로 적기
+- **Why**: 지금 보관 기간은 "기기 기록 지우기를 누를 때까지"라 시즌이 끝나도 글이 남는다
+- **Context**: W-13, `docs/christmas/DB.md` §3
+
 ### 수익 구조
 - 설계 범위 밖 (D-04)
