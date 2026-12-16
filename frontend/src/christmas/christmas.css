@@ -1,0 +1,436 @@
+/* The wish tree (/christmas). Everything is scoped under .xmas so the graffiti board's app.css rules stay as they
+   are; body is overflow: hidden there, so this page scrolls inside its own fixed box. Mobile portrait first. */
+
+.xmas {
+  --xmas-night: #0f2a3d;
+  --xmas-red: #c8323c;
+  --xmas-gold: #f4c542;
+  --xmas-paper: #fff8e4;
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: linear-gradient(#0b1f2e, var(--xmas-night) 40%, #17384f);
+  color: #f5f7fa;
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.xmas-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 12px 16px 10px;
+  background: rgba(11, 31, 46, 0.92);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+
+.xmas-header h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+}
+
+.xmas-height {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.xmas-height strong {
+  color: var(--xmas-gold);
+  font-size: 22px;
+}
+
+.xmas-count {
+  color: #b9c7d3;
+}
+
+.xmas-notice {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(244, 197, 66, 0.16);
+  color: #ffe7a3;
+  font-size: 15px;
+}
+
+.xmas-banner {
+  position: sticky;
+  top: 78px;
+  z-index: 5;
+  margin: 8px 16px 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #7a2730;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Ruler on the left, the tree filling the rest, room on the right for the small tree. */
+.xmas-stage {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: 16px 52px 0 6px;
+}
+
+.height-ruler {
+  position: relative;
+  flex: 0 0 34px;
+  border-right: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.ruler-tick {
+  position: absolute;
+  right: 0;
+  width: 6px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.ruler-tick.major {
+  width: 12px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.ruler-label {
+  position: absolute;
+  right: 14px;
+  top: -8px;
+  font-size: 12px;
+  color: #dfe7ee;
+}
+
+.tree-view {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tree-art {
+  position: absolute;
+  inset: 0;
+}
+
+.tree-top,
+.tree-trunk {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  object-fit: fill;
+}
+
+.tree-top {
+  top: 0;
+}
+
+.tree-trunk {
+  bottom: 0;
+}
+
+.tree-branches {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background-image: url('./assets/tree-branch.png');
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+  background-position: top center;
+}
+
+.wish-card {
+  position: absolute;
+  box-sizing: border-box;
+  width: 46%;
+  margin: 0;
+  padding: 14px 8px 6px;
+  overflow: hidden;
+  background: var(--xmas-paper) url('./assets/card-paper.png') center / 100% 100% no-repeat;
+  color: #3a2b1a;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.wish-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.wish-card.mine {
+  outline: 3px solid var(--xmas-gold);
+  box-shadow: 0 0 14px rgba(244, 197, 66, 0.8);
+  z-index: 1;
+}
+
+.mini-tree {
+  position: fixed;
+  right: 8px;
+  top: 50%;
+  z-index: 4;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 40px;
+  height: 180px;
+  padding: 6px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(11, 31, 46, 0.75);
+  color: #fff;
+  cursor: pointer;
+}
+
+.mini-tree-shape {
+  flex: 1 1 auto;
+  width: 100%;
+  background: linear-gradient(var(--xmas-gold) 0 6%, #2f8a4c 6% 92%, #6e4628 92%);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.mini-tree-height {
+  font-size: 10px;
+}
+
+.xmas-panels {
+  margin: 24px 16px 0;
+  display: grid;
+  gap: 16px;
+}
+
+.keyword-panel,
+.my-wishes {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.keyword-panel h2,
+.my-wishes h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+
+.keyword-as-of,
+.keyword-locked {
+  color: #c9d5df;
+  font-size: 14px;
+}
+
+.keyword-list,
+.my-wishes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.keyword-list li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.keyword-bar {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--xmas-gold);
+}
+
+.my-wishes-used {
+  margin-left: 6px;
+  color: #c9d5df;
+  font-size: 14px;
+  font-weight: normal;
+}
+
+.my-wish {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 248, 228, 0.95);
+  color: #3a2b1a;
+}
+
+.my-wish p {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.my-wish.hidden {
+  opacity: 0.7;
+}
+
+.my-wish-hidden {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #555;
+  color: #fff;
+  font-size: 12px;
+}
+
+.my-wish-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.xmas button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  cursor: pointer;
+}
+
+.xmas button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.xmas button.primary {
+  background: var(--xmas-red);
+  border-color: var(--xmas-red);
+  color: #fff;
+  font-weight: 700;
+}
+
+.my-wishes-wipe {
+  margin-top: 12px;
+}
+
+.xmas-footer {
+  padding: 8px 0 16px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.xmas-footer a {
+  color: #b9c7d3;
+}
+
+/* The write button sits low in the middle, in reach of a thumb (AC-20). */
+.xmas-write {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.xmas-write button.primary {
+  min-width: 180px;
+  min-height: 52px;
+  border-radius: 26px;
+  font-size: 18px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.xmas-write-note {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(11, 31, 46, 0.9);
+  font-size: 13px;
+}
+
+.wish-composer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: #fff;
+  color: #222;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wish-composer h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.wish-composer-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wish-composer textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bbb;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  resize: none;
+}
+
+.wish-composer-count {
+  margin: 4px 0;
+  text-align: right;
+  color: #666;
+  font-size: 13px;
+}
+
+.wish-composer-count.over,
+.wish-composer [role='alert'] {
+  color: #b3261e;
+}
+
+.wish-composer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.xmas .consent-screen,
+.xmas .withdraw-confirm {
+  color: #222;
+}
+
+@media (min-width: 720px) {
+  .xmas-stage {
+    max-width: 640px;
+    margin: 24px auto 0;
+  }
+
+  .xmas-panels {
+    max-width: 640px;
+    margin: 32px auto 0;
+  }
+
+  .wish-composer {
+    left: 50%;
+    right: auto;
+    bottom: 50%;
+    width: 480px;
+    transform: translate(-50%, 50%);
+    border-radius: 18px;
+  }
+}
