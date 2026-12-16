@@ -11,7 +11,7 @@ CREATE TABLE wish (
   id          BIGINT       NOT NULL AUTO_INCREMENT,
   user_id     BIGINT       NOT NULL,                 -- 쓴 게스트(users.id). 공개 응답에 넣지 않음(SEC-13)
   slot        TINYINT      NOT NULL,                 -- 1..max-per-guest. (user_id, slot) 유일 = 개인 한도(W-05)
-  text        VARCHAR(200) NOT NULL,                 -- 앞뒤 공백을 뗀 글. 50자(자소 클러스터), 200 코드 포인트 이하(W-04)
+  text        VARCHAR(500) NOT NULL,                 -- 앞뒤 공백을 뗀 글. 50자(자소 클러스터), 500 코드 포인트 이하(W-04)
   status      ENUM('ACTIVE','HIDDEN') NOT NULL DEFAULT 'ACTIVE',
   created_at  DATETIME(3)  NOT NULL,
   updated_at  DATETIME(3)  NOT NULL,                 -- 쓰기·고치기·숨기기·복구 때 갱신(관리자 목록 순서)

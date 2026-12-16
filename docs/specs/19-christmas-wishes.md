@@ -125,7 +125,7 @@ PROPOSED 의존: W-03(차단·관리자), W-04(세는 방법), W-08(자리 공�
 설정값 (`application.yml`의 `graffiti.wish`, 모두 `WishProperties`):
 ```
 opens-at: 2026-12-17T06:00:00+09:00   closes-at: 2027-01-01T00:00:00+09:00   root-redirect: true
-max-length: 50   max-code-points: 200   max-per-guest: 3   creates-per-minute: 20
+max-length: 50   max-code-points: 500   max-per-guest: 3   creates-per-minute: 20
 poll-interval: 10s   board-max-age: 5s   admin-page-size: 20
 tree: { base-height-cm: 100, step-cm: 10, cards-per-step: 5 }
 keywords: { max-keywords: 30, keyword-max-length: 20, max-file-bytes: 65536 }
@@ -221,7 +221,7 @@ critical gap: **0**
 - [ ] AC-8: 게스트가 / 50자 글을 쓰면 / 201. 51자는 400(`TOO_LONG`)
 - [ ] AC-9: 게스트가 / 이모지 50개(👨‍👩‍👧, 🇰🇷 포함)를 쓰면 / 201(각각 한 글자). 51개는 400
 - [ ] AC-10: `wish-length-cases.json`의 모든 사례에서 / 화면과 서버가 글자 수를 세면 / 결과와 허용 여부가 같다
-- [ ] AC-11: 게스트가 / 줄바꿈이나 제어 문자를 넣으면 / 400(`CONTROL_CHAR`). 결합 문자로 코드 포인트 200개를 넘기면 400(`TOO_MANY_CODE_POINTS`)
+- [ ] AC-11: 게스트가 / 줄바꿈이나 제어 문자를 넣으면 / 400(`CONTROL_CHAR`). 결합 문자로 코드 포인트 500개를 넘기면 400(`TOO_MANY_CODE_POINTS`)
 - [ ] AC-12: 게스트가 / `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`를 쓰면 / 트리·내 소원·관리자 화면에 글자 그대로 보이고 스크립트가 실행되지 않는다
 
 **높이와 카드**
