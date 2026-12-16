@@ -52,4 +52,38 @@ describe('GuestStart', () => {
     expect(screen.getByRole('button', { name: '시작하기' })).toBeDisabled();
     expect(onStarted).not.toHaveBeenCalled();
   });
+
+  it('keeps the board wording when no copy is given', () => {
+    render(<GuestStart siteKey={null} onStarted={vi.fn()} onCancel={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: '낙서 시작하기' });
+    expect(dialog).toHaveTextContent('그린 낙서, 누른 좋아요, 이 브라우저의 접속 쿠키');
+    expect(dialog).toHaveTextContent('낙서장 운영, 부적절한 낙서 검사와 삭제');
+  });
+
+  it('shows the copy it is given, keeping the policy link and the start button (W-13)', () => {
+    render(
+      <GuestStart
+        siteKey={null}
+        onStarted={vi.fn()}
+        onCancel={vi.fn()}
+        copy={{
+          title: '소원 걸기 시작하기',
+          intro: '로그인 없이 소원을 걸 수 있어요.',
+          kept: '건 소원 글',
+          purpose: '소원 트리 운영',
+          retention: '지울 때까지',
+          note: '실명과 연락처를 쓰지 마세요.',
+        }}
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: '소원 걸기 시작하기' });
+    expect(dialog).toHaveTextContent('로그인 없이 소원을 걸 수 있어요.');
+    expect(dialog).toHaveTextContent('건 소원 글');
+    expect(dialog).toHaveTextContent('소원 트리 운영');
+    expect(dialog).toHaveTextContent('지울 때까지');
+    expect(dialog).toHaveTextContent('실명과 연락처를 쓰지 마세요.');
+    expect(dialog).not.toHaveTextContent('낙서장 운영');
+    expect(screen.getByRole('link', { name: '개인정보 처리방침' })).toHaveAttribute('href', '/privacy.html');
+    expect(screen.getByRole('button', { name: '시작하기' })).toBeEnabled();
+  });
 });
